@@ -36,6 +36,21 @@ npm run build
 npm run test:e2e     # needs a build first; E2E_URL=<site> tests a deployed site
 ```
 
-## Delivery
-- Branch, open a pull request, merge when CI passes. A push to `main` deploys to GitHub Pages.
-- `main` always holds the last playable version. Verify the live URL after each deployment.
+## Autonomous delivery (standing owner authorization, 26 December 2026)
+The owner authorizes Claude Code to implement, test, commit, push, open pull requests and merge verified changes into `main` of `sarawutekcrane/go-sensei` without asking each time, subject to available permissions. Ask only when a permission or a material decision really requires it.
+
+For every completed playable improvement:
+1. Run the required tests and verify the build.
+2. Make sure existing working functionality is preserved.
+3. Merge into `main` through a pull request once CI passes.
+4. Let GitHub Actions build and deploy to GitHub Pages, and follow the workflow until it finishes.
+5. Verify that the live website works: https://sarawutekcrane.github.io/go-sensei/
+6. Report to the owner in Thai: deployed version, commit, test results and remaining limitations.
+
+If a deployment fails, investigate and fix it within the approved scope. Never force-push, bypass security controls or use paid services without approval. `main` always holds the last playable version.
+
+## Mobile-first layout
+- Phones come first: check 320, 375, 390 and 430 px wide, portrait and landscape, with safe areas.
+- During play the board fills the screen width (height in landscape) and the page does not scroll. Only essential information and frequent controls stay visible; everything else goes in the menu sheet.
+- Home, setup, game, scoring, result, replay and settings are separate screens. Match settings are chosen before play and stay locked.
+- Opening a menu never resets or permanently covers the match.

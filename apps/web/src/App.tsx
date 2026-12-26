@@ -24,11 +24,11 @@ export function App() {
     return () => removeEventListener('hashchange', l);
   }, []);
 
-  const [name, arg] = route;
+  const [name, arg, view] = route;
   return (
     <>
       {updateReady && <div className="banner" role="status">{t('updateReady')}<button className="btn small" onClick={applyUpdate}>{t('updateNow')}</button></div>}
-      {name === 'local' ? <Setup /> : name === 'game' && arg ? <GameLoader key={arg} id={arg} /> : name === 'history' ? <History />
+      {name === 'local' ? <Setup /> : name === 'game' && arg ? <GameLoader key={arg} id={arg} view={view} /> : name === 'history' ? <History />
         : name === 'settings' ? <SettingsScreen /> : <Home />}
     </>
   );

@@ -19,7 +19,7 @@ interface Props {
 export function Board({ size, board, label, coordinates = true, lastMove, ghost, owner, dead, seki, onPoint }: Props) {
   const id = useId();
   const [cursor, setCursor] = useState<Point | null>(null);
-  const pad = coordinates ? 1.25 : 0.75;
+  const pad = coordinates ? 1.05 : 0.6;
   const min = -pad;
   const span = size - 1 + pad * 2;
 
@@ -72,8 +72,8 @@ export function Board({ size, board, label, coordinates = true, lastMove, ghost,
         <g className="board-coords" aria-hidden="true">
           {lines.map((i) => (
             <g key={i}>
-              <text x={i} y={-0.78}>{columnLabel(i)}</text><text x={i} y={end + 0.78}>{columnLabel(i)}</text>
-              <text x={-0.82} y={i}>{size - i}</text><text x={end + 0.82} y={i}>{size - i}</text>
+              <text x={i} y={-0.76}>{columnLabel(i)}</text><text x={i} y={end + 0.76}>{columnLabel(i)}</text>
+              <text x={-0.76} y={i}>{size - i}</text><text x={end + 0.76} y={i}>{size - i}</text>
             </g>
           ))}
         </g>
