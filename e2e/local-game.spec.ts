@@ -150,6 +150,15 @@ test('imports an SGF for replay, lets play continue, and explains a refused file
   await page.getByRole('slider').fill('3');
   await expect(stone(page, 'B-G3')).toBeVisible();
   await page.getByRole('button', { name: 'เมนู' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'กลับ' }).click();
+  await expect(page.getByText('เกมจากไฟล์ SGF')).toBeVisible();
+  await page.goto('#/'); // Only the player's own games are offered to continue.
+  await expect(page.getByRole('button', { name: 'เล่นกับ AI' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'เล่นเกมที่ค้างไว้ต่อ' })).toHaveCount(0);
+  await page.goto('#/history');
+  await page.getByRole('button', { name: /เกมจากไฟล์ SGF/ }).click();
+  await page.getByRole('button', { name: 'เมนู' }).click();
   await page.getByRole('button', { name: 'เล่นต่อจากตาสุดท้าย' }).click();
   await expect(stone(page, 'B-G3')).toBeVisible();
   await expect(page.getByRole('slider')).toHaveCount(0);

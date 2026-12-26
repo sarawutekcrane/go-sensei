@@ -5,11 +5,11 @@ import type { MessageKey } from './messages.ts';
 import { useSettings, type Settings } from './settings.tsx';
 import type { GameResult } from './storage.ts';
 
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+export function Page({ title, back = '', children }: { title: string; back?: string; children: ReactNode }) {
   const { t } = useSettings();
   return (
     <main className="page">
-      <header className="topbar"><button className="btn quiet" onClick={() => go('')}>‹ {t('back')}</button><h1>{title}</h1></header>
+      <header className="topbar"><button className="btn quiet" onClick={() => go(back)}>‹ {t('back')}</button><h1>{title}</h1></header>
       {children}
     </main>
   );

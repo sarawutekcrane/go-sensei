@@ -27,7 +27,7 @@ export function Replay({ record }: { record: GameRecord }) {
   const labels = mistake ? [mistake.best, mistake.played].flatMap((p, k) => (p === 'pass' ? [] : [{ ...p, text: k === 0 ? 'A' : '×' }])) : [];
 
   return (
-    <MatchLayout toolsFirst variant={coach ? 'flow' : 'fixed'} state={state} ai={record.ai} board={
+    <MatchLayout toolsFirst back={record.result ? `game/${record.id}` : 'history'} variant={coach ? 'flow' : 'fixed'} state={state} ai={record.ai} board={
       <Board size={size} board={state.board} label={t('replayAt', { n: at, m: end })} coordinates={settings.coordinates} lastMove={state.lastMove} labels={labels} />
     } tools={(zoom) => (
       <>

@@ -21,7 +21,7 @@ export function OnlineMatch({ code, token }: { code: string; token: string }) {
   const { room, status } = connection;
   if (status === 'gone' || status === 'denied') {
     return (
-      <Page title={t('playFriend')}>
+      <Page back="online" title={t('playFriend')}>
         <div className="form">
           <p className="alert" role="alert">{t('online-missing')}</p>
           <button className="btn" onClick={() => { forget(code); go('online'); }}>{t('removeRoom')}</button>
@@ -29,7 +29,7 @@ export function OnlineMatch({ code, token }: { code: string; token: string }) {
       </Page>
     );
   }
-  if (!room) return <Page title={t('playFriend')}><p className="help" role="status">{t('connecting')}</p></Page>;
+  if (!room) return <Page back="online" title={t('playFriend')}><p className="help" role="status">{t('connecting')}</p></Page>;
   if (room.result) return <Finished room={room} />;
   if (!room.seated.B || !room.seated.W) return <Waiting room={room} online={status === 'open'} />;
   return <Live room={room} connection={connection} send={send} />;
@@ -44,7 +44,7 @@ function Waiting({ room, online }: { room: RoomView; online: boolean }) {
   const { size, rules, komi, handicap, time } = room.config;
   const copy = () => navigator.clipboard.writeText(link).then(() => setCopied(true), () => undefined);
   return (
-    <Page title={t('waitingTitle')}>
+    <Page back="online" title={t('waitingTitle')}>
       <div className="form">
         <p role="status">{t(online ? 'waitingFriend' : 'reconnecting')}</p>
         <p className="code big-code" data-testid="room-code">{room.code}</p>

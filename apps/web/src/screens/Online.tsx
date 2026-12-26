@@ -14,7 +14,7 @@ export function Online({ code }: { code?: string }) {
   if (!ONLINE_URL) return <Page title={t('playFriend')}><p className="help">{t('onlineNotYet')}</p></Page>;
   if (code === undefined) return <Lobby />;
   const valid = readCode(code);
-  return valid ? <RoomDoor key={valid} code={valid} /> : <Page title={t('playFriend')}><p className="alert" role="alert">{t('online-missing')}</p></Page>;
+  return valid ? <RoomDoor key={valid} code={valid} /> : <Page back="online" title={t('playFriend')}><p className="alert" role="alert">{t('online-missing')}</p></Page>;
 }
 
 function Lobby() {
@@ -80,7 +80,7 @@ function RoomDoor({ code }: { code: string }) {
     setBusy(false);
   };
   return (
-    <Page title={t('playFriend')}>
+    <Page back="online" title={t('playFriend')}>
       <div className="form">
         <p>{t('invited')} <strong className="code">{code}</strong></p>
         {error && <p className="alert" role="alert">{t(error)}</p>}

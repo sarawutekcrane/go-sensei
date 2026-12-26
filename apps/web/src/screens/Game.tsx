@@ -48,7 +48,7 @@ function Match({ initial, view }: { initial: GameRecord; view?: string }) {
     if (clock === null) return loseOnTime(); // The time ran out just before this move.
     setState(next);
     setResult(nextResult);
-    save({ ...record, ...(clock && { clock }), actions: [...next.actions], result: nextResult, review: undefined }); // A review describes other moves.
+    save({ ...record, ...(clock && { clock }), actions: [...next.actions], imported: undefined, result: nextResult, review: undefined }); // A review describes other moves.
   };
   /** Lets a game finish on a device where KataGo cannot run, for example because it is out of memory. */
   const useLight = () => {

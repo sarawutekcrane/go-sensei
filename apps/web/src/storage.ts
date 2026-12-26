@@ -27,6 +27,8 @@ export interface GameRecord {
   createdAt: number;
   updatedAt: number;
   config: GameConfig;
+  /** Read from a file, and not played on since. */
+  imported?: boolean;
   actions: Action[];
   result: GameResult | null;
   /** Time left in a timed game on this device. */

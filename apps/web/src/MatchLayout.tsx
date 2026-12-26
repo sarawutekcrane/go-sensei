@@ -61,7 +61,7 @@ function useBoardZoom() {
  * The board fills the space left by a slim top bar and the controls. "fixed" keeps everything on one screen;
  * "flow" lets longer content, such as the score count, scroll below a full-width board.
  */
-export function MatchLayout({ state, ai, names, turn, clocks, board, children, tools, menu, title, variant = 'fixed', toolsFirst = false }: {
+export function MatchLayout({ state, ai, names, turn, clocks, board, children, tools, menu, title, variant = 'fixed', toolsFirst = false, back }: {
   state: GameState;
   ai?: Opponent;
   /** Player names, when they are not simply the colours. */
@@ -79,6 +79,8 @@ export function MatchLayout({ state, ai, names, turn, clocks, board, children, t
   variant?: 'fixed' | 'flow';
   /** Keeps the toolbar next to the board when long content follows. */
   toolsFirst?: boolean;
+  /** Where the arrow leads, when that is not the home screen. */
+  back?: string;
 }) {
   const { t } = useSettings();
   const name = useColorName();
@@ -92,12 +94,12 @@ export function MatchLayout({ state, ai, names, turn, clocks, board, children, t
   return (
     <main className={`match ${variant} ${clocks ? 'timed' : ''}`}>
       <header className="match-bar">
-        <button className="btn quiet icon" aria-label={t('home')} onClick={() => go('')}>
+        <button className="btn quiet icon" aria-label={t(back === undefined ? 'home' : 'back')} onClick={() => go(back ?? '')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
         {title ? <h1>{title}</h1> : (['B', 'W'] as const).map((c) => (
           <div key={c} className={`player ${turn === c ? 'active' : ''}`}>
-            <StoneIcon color={c} /><strong>{names ? names[c] : !ai ? name(c) : ai.human === c ? t('you') : 'AI'}</strong><span aria-label={t('captured', { n: captures[c] })}>{t('capturedShort', { n: captures[c] })}</span>
+            <StoneIcon color={c} /><strong>{names ? names[c] : !ai ? name(c) : ai.human === c ? t('you') : 'AI'}</strong><span aria-label={t('captured', { n: captures[c] })}><i>{t('capturedWord')} </i>{captures[c]}</span>
           </div>
         ))}
         <button className="btn quiet icon" aria-label={t('menu')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
