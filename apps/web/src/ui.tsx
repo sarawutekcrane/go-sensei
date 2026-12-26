@@ -1,7 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import type { Color } from '@go-sensei/rules';
+import type { Color, ScoreResult } from '@go-sensei/rules';
 import { go } from './App.tsx';
-import { useSettings } from './settings.tsx';
+import type { MessageKey } from './messages.ts';
+import { useSettings, type Settings } from './settings.tsx';
 import type { GameResult } from './storage.ts';
 
 export function Page({ title, children }: { title: string; children: ReactNode }) {
@@ -53,9 +54,63 @@ export function Confirm({ text, action, onConfirm, onClose }: { text: string; ac
 
 export const StoneIcon = ({ color }: { color: Color }) => <span className={`stone-icon ${color}`} aria-hidden="true" />;
 
+export function useColorName() {
+  const { t } = useSettings();
+  return (c: Color) => t(c === 'B' ? 'black' : 'white');
+}
+
+/** A bottom sheet on phones and a small dialog on wide screens. Closes by button, Escape or tapping outside. */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const { t } = useSettings();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current!;
+    d.showModal();
+    return () => d.close();
+  }, []);
+  return (
+    <dialog ref={ref} className="sheet" aria-label={title} onCancel={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+      <div className="sheet-body">
+        <header><h2>{title}</h2><button className="btn quiet" onClick={onClose}>{t('close')}</button></header>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+/** Display options that are safe to change during a match; shared by Settings and the in-game menu. */
+export function BoardOptions() {
+  const { settings, update, t } = useSettings();
+  return (
+    <>
+      <Choice<Settings['confirm']> label={t('confirmMove')} value={settings.confirm} onChange={(confirm) => update({ confirm })} options={[{ value: 'auto', text: t('confirmAuto') }, { value: 'on', text: t('on') }, { value: 'off', text: t('off') }]} />
+      <Choice label={t('coordinates')} value={settings.coordinates ? 'on' : 'off'} onChange={(v) => update({ coordinates: v === 'on' })} options={[{ value: 'on', text: t('on') }, { value: 'off', text: t('off') }]} />
+      <Choice<Settings['theme']> label={t('theme')} value={settings.theme} onChange={(theme) => update({ theme })} options={[{ value: 'classic', text: t('themeClassic') }, { value: 'dark', text: t('themeDark') }]} />
+    </>
+  );
+}
+
+export function ScoreTable({ result }: { result: ScoreResult }) {
+  const { t } = useSettings();
+  const name = useColorName();
+  const { black, white, method } = result;
+  const rows: [MessageKey, number, number][] = method === 'area'
+    ? [['rowStones', black.stones, white.stones], ['rowTerritory', black.territory, white.territory]]
+    : [['rowTerritory', black.territory, white.territory], ['rowPrisoners', black.prisoners, white.prisoners]];
+  rows.push(['rowKomi', black.komi, white.komi]);
+  if (white.handicapBonus > 0) rows.push(['rowHandicap', 0, white.handicapBonus]);
+  return (
+    <table className="score" data-testid="score">
+      <thead><tr><th>{result.winner ? t('leads', { c: name(result.winner), n: result.margin }) : t('draw')}</th><th>{t('black')}</th><th>{t('white')}</th></tr></thead>
+      <tbody>{rows.map(([k, b, w]) => <tr key={k}><th>{t(k)}</th><td>{b}</td><td>{w}</td></tr>)}</tbody>
+      <tfoot><tr><th>{t('rowTotal')}</th><td>{black.total}</td><td>{white.total}</td></tr></tfoot>
+    </table>
+  );
+}
+
 export function useResultText() {
   const { t } = useSettings();
-  const name = (c: Color) => t(c === 'B' ? 'black' : 'white');
+  const name = useColorName();
   return (r: GameResult | null) => {
     if (!r) return t('unfinished');
     if (r.kind === 'no-result') return t('endedNoResult');

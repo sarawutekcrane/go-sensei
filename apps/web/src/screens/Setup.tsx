@@ -51,7 +51,7 @@ export function Setup() {
         </div>
         <p className="help">{t('komiHelp')} {t('lockedRules')}</p>
         {failed && <p className="alert" role="alert">{t('saveFailed')}</p>}
-        <button className="btn primary" onClick={start}>{t('start')}</button>
+        <div className="form-action"><button className="btn primary big" onClick={start}>{t('start')}</button></div>
       </div>
     </Page>
   );

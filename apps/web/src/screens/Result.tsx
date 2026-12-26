@@ -1,0 +1,45 @@
+import { score, toSgf, type GameState } from '@go-sensei/rules';
+import { go } from '../App.tsx';
+import { Board } from '../Board.tsx';
+import { useSettings } from '../settings.tsx';
+import type { GameRecord } from '../storage.ts';
+import { Page, ScoreTable, StoneIcon, useResultText } from '../ui.tsx';
+
+function downloadSgf(record: GameRecord) {
+  const r = record.result;
+  const re = !r ? undefined : r.kind === 'no-result' ? 'Void' : r.kind === 'resign' ? `${r.winner}+R` : r.winner ? `${r.winner}+${r.margin}` : '0';
+  const date = new Date(record.createdAt).toISOString().slice(0, 10);
+  const url = URL.createObjectURL(new Blob([toSgf(record.config, record.actions, { result: re, date })], { type: 'application/x-go-sgf' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `go-sensei-${date}.sgf`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export function Result({ record, state }: { record: GameRecord; state: GameState }) {
+  const { t } = useSettings();
+  const resultText = useResultText();
+  const { config, result } = record;
+  const marks = result?.kind === 'score' ? result.marks : null;
+  const count = marks && score(state, marks);
+
+  return (
+    <Page title={t('resultTitle')}>
+      <div className="result">
+        <h2>{result?.winner && <StoneIcon color={result.winner} />}<span data-testid="result">{resultText(result)}</span></h2>
+        <p className="help">{config.size}×{config.size} · {t(config.rules)} · {t('rowKomi')} {config.komi}</p>
+        <div className="result-board">
+          <Board size={config.size} board={state.board} coordinates={false} label={t('finalBoard')} owner={count?.owner}
+            dead={marks ? new Set(marks.dead) : undefined} seki={marks ? new Set(marks.seki) : undefined} />
+        </div>
+        {count && <ScoreTable result={count} />}
+        <button className="btn primary" onClick={() => go('local')}>{t('newGame')}</button>
+        <div className="row">
+          <button className="btn" onClick={() => go(`game/${record.id}/replay`)}>{t('watchReplay')}</button>
+          <button className="btn" onClick={() => downloadSgf(record)}>{t('exportSgf')}</button>
+        </div>
+      </div>
+    </Page>
+  );
+}

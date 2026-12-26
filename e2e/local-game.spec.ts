@@ -1,11 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-
-/** Clicks an intersection by geometry, the way a finger would. */
-async function tap(page: Page, x: number, y: number, size = 9) {
-  const box = (await page.getByTestId('board').boundingBox())!;
-  const span = size - 1 + 2.5;
-  await page.mouse.click(box.x + ((x + 1.25) / span) * box.width, box.y + ((y + 1.25) / span) * box.height);
-}
+import { stone, tap } from './helpers.ts';
 
 async function start(page: Page, opts: { size?: string; rules?: string } = {}) {
   await page.goto('');
@@ -16,14 +10,12 @@ async function start(page: Page, opts: { size?: string; rules?: string } = {}) {
   await expect(page.getByTestId('board')).toBeVisible();
 }
 
-const stone = (page: Page, name: string) => page.locator(`[data-stone="${name}"]`);
-
 test('captures, enforces ko, undoes and survives a reload', async ({ page }) => {
   await start(page);
   // Builds a ko: Black at B9 A8 B7, White at C9 D8 C7 then B8, and Black takes B8 from C8.
   for (const [x, y] of [[1, 0], [2, 0], [0, 1], [3, 1], [1, 2], [2, 2], [8, 8], [1, 1], [2, 1]] as const) await tap(page, x, y);
   await expect(stone(page, 'W-B8')).toHaveCount(0);
-  await expect(page.getByText('จับกิน 1')).toBeVisible();
+  await expect(page.getByLabel('จับกิน 1')).toBeVisible();
   await tap(page, 1, 1);
   await expect(page.getByText(/ติดโค/)).toBeVisible();
   await page.reload();
@@ -48,6 +40,7 @@ test('finishes a Japanese game by agreement and replays it', async ({ page }) =>
   await page.getByRole('button', { name: 'ดำยอมรับ' }).click();
   await page.getByRole('button', { name: 'ขาวยอมรับ' }).click();
   await expect(page.getByTestId('result')).toHaveText('ขาวชนะ 7.5 แต้ม');
+  await page.getByRole('button', { name: 'ดูรีเพลย์' }).click();
   await page.getByRole('slider').fill('1');
   await expect(page.locator('[data-stone]')).toHaveCount(1);
   await page.goto('#/history');
@@ -56,14 +49,14 @@ test('finishes a Japanese game by agreement and replays it', async ({ page }) =>
 
 test('19x19 previews before placing and maps touches correctly while zoomed', async ({ page }) => {
   await start(page, { size: '19×19' });
-  await tap(page, 15, 3, 19);
+  await tap(page, 15, 3);
   await expect(page.locator('[data-stone]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'วางที่ Q16' })).toBeEnabled();
-  await tap(page, 15, 3, 19);
+  await tap(page, 15, 3);
   await expect(stone(page, 'B-Q16')).toBeVisible();
   await page.getByRole('button', { name: 'ขยายกระดาน' }).click();
   await page.waitForTimeout(100);
-  await tap(page, 9, 9, 19);
+  await tap(page, 9, 9);
   await page.getByRole('button', { name: 'วางที่ K10' }).click();
   await expect(stone(page, 'W-K10')).toBeVisible();
 });
@@ -81,8 +74,64 @@ test('opens from cold and plays a game with the network off', async ({ page, con
   await expect(stone(cold, 'B-E5')).toBeVisible();
 });
 
-test('fits the viewport without sideways scrolling', async ({ page }) => {
+test('the in-game menu changes the display without touching the match', async ({ page }) => {
   await start(page);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  await tap(page, 4, 4);
+  await page.getByRole('button', { name: 'เมนู' }).click();
+  const sheet = page.getByRole('dialog', { name: 'เมนู' });
+  await sheet.getByRole('group', { name: 'พิกัดข้างกระดาน' }).getByText('ปิด', { exact: true }).click();
+  await sheet.getByText('มืด').click();
+  await sheet.getByRole('button', { name: 'เสร็จ' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(stone(page, 'B-E5')).toBeVisible();
+  await tap(page, 2, 2); // The wider board without coordinates must still map touches correctly.
+  await expect(stone(page, 'W-C7')).toBeVisible();
+  await page.getByRole('button', { name: 'เมนู' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-stone]')).toHaveCount(2);
 });
+
+test('pinching zooms the board and touches still land on the right point', async ({ page, context }) => {
+  await start(page, { size: '19×19' });
+  const box = (await page.getByTestId('board').boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', gap?: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: gap ? [{ x: cx - gap, y: cy, id: 0 }, { x: cx + gap, y: cy, id: 1 }] : [] });
+  await touch('touchStart', 40);
+  for (const gap of [50, 60, 70, 80]) await touch('touchMove', gap);
+  await touch('touchEnd');
+  const zoomed = (await page.getByTestId('board').boundingBox())!;
+  expect(zoomed.width / box.width).toBeCloseTo(2, 1);
+  expect(zoomed.x + zoomed.width / 2).toBeCloseTo(cx, -1); // The pinched point stays put.
+  await tap(page, 10, 8);
+  await expect(page.getByRole('button', { name: 'วางที่ L11' })).toBeEnabled();
+});
+
+const PORTRAIT = [[320, 568], [375, 667], [390, 844], [430, 932], [768, 1024]] as const;
+const LANDSCAPE = [[568, 320], [667, 375], [844, 390], [932, 430], [1280, 800]] as const;
+for (const [width, height] of [...PORTRAIT, ...LANDSCAPE]) {
+  test(`the board fills a ${width}x${height} screen with every control visible`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await start(page, { size: '19×19' });
+    const box = (await page.getByTestId('board').boundingBox())!;
+    // Portrait: full width, or all the height left on tablets. Landscape: full height.
+    if (width < 500) expect(box.width).toBeGreaterThanOrEqual(width * 0.98);
+    else expect(Math.max(box.width / width, box.height / height)).toBeGreaterThan(width > height ? 0.9 : 0.8);
+    const overflow = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]);
+    expect(overflow.every((n) => n <= 0)).toBe(true);
+    for (const name of ['ผ่านตา', 'ย้อน', 'ขยายกระดาน', /^วางที่/, 'เมนู', 'หน้าแรก']) {
+      await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+    }
+    // The outermost points must be reachable.
+    for (const [x, y, label] of [[0, 0, 'A19'], [18, 18, 'T1']] as const) {
+      await tap(page, x, y);
+      await expect(page.getByRole('button', { name: `วางที่ ${label}` })).toBeEnabled();
+    }
+    for (const path of ['', '#/local', '#/settings', '#/history']) {
+      await page.goto(path);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+  });
+}
