@@ -320,3 +320,14 @@ The owner accepted the P0 inspection and authorized development. These refine th
 - **P0.8** Order of work: (1) shared foundation, (2) Othello, (3) accounts and online services, (4) Thai checkers, (5) Makruk, (6) chess, (7) poker, (8) Thai Dummy, (9) final integration. This moves the shared account services ahead of Thai checkers compared with 8.4 and DEVELOPMENT_PLAN.
 - **P0.9** Free services only. The Go online service has priority: new games get their own Durable Object classes, conservative budgets and rate limits, and are reduced or paused first when shared limits come near.
 - **P0.10** A merge into `main` counts as a production change. Test environments must not be able to touch production rooms or databases.
+
+## P1 — One website and autonomous release, 26 December 2026
+Two later instructions from the owner. They win over 8.15, 8.16, 8.21, P0.3 and every other line that asks for approval, a separate preview or acceptance per game.
+
+- **P1.1** All games live on the existing site, https://sarawutekcrane.github.io/go-sensei/, with Go first. The owner is never asked to use a separate testing site. Existing links and invitation links keep working.
+- **P1.2** Each new game is released to production as soon as it is finished and has passed its tests and the regression tests of what it touches. No approval per game is needed. The owner is told, and work moves on at once to the next game.
+- **P1.3** The owner's testing, feedback and acceptance never block development.
+- **P1.4** The owner tests at any time and sends one consolidated list after all games are delivered. Feedback is kept by game in `FEEDBACK.md`. No redesign rounds before that list arrives.
+- **P1.5** These states are kept apart: development completed, ready for owner testing, awaiting consolidated feedback, feedback corrections completed, owner acceptance completed, approved for production release. With P1.2 the last one is standing approval once the tests pass.
+- **P1.6** Unchanged: Go and released games keep working, saved games and the installed app are preserved, unfinished features stay disabled, rollback stays possible, a failure in one game should not reach another, free services only.
+- **P1.7** Order: foundation, Othello, accounts and online services, Thai checkers, Makruk, chess, poker, Thai Dummy, remaining shared functions and integration.

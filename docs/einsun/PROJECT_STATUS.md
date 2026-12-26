@@ -2,33 +2,45 @@
 Central status of EinsUn Game Center. Go's own evidence and limits are in [../STATUS.md](../STATUS.md). Dates are Asia/Bangkok.
 
 ## Now
-| Milestone | Status |
-|---|---|
-| 1 Shared foundation | Done: game picker, new name, per-game loading and offline storage, preview flag |
-| 2 Othello | In progress |
-| 3 Accounts and online services | Not started |
-| 4 Thai checkers · 5 Makruk · 6 Chess · 7 Poker · 8 Thai Dummy | Not started |
-| 9 Final integration | Not started |
+| Milestone | Development | Owner testing |
+|---|---|---|
+| 1 Shared foundation | Completed and live | Awaiting consolidated feedback |
+| 2 Othello | Completed | Ready for owner testing on the production site |
+| 3 Accounts and online services | Next | |
+| 4 Thai checkers · 5 Makruk · 6 Chess · 7 Poker · 8 Thai Dummy | Not started | |
+| 9 Final integration | Not started | |
 
-Production has Go only. No new game has been approved for release.
+Owner acceptance is completed for no new game yet; it follows the consolidated list ([FEEDBACK.md](FEEDBACK.md)). All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
 
-## How the foundation works
-- `apps/web/src/games.ts` lists the games and whether each is open. A closed game's code is left out of the production build. The preview build (`VITE_PREVIEW=1`) opens games that are waiting for approval.
+## How it is built
+- `apps/web/src/games.ts` lists the games and whether each is open. A game that is not open is shown as in development and has no code on the site.
 - Each game is one entry module in `apps/web/src/games/`. It loads when opened, and the service worker then stores that game's files. Settings can remove them; saved games are kept.
-- Players who had the site before this change keep Go offline without opening it again.
+- `apps/web/src/boards` holds the screens every two-player board game shares: setup, play, result, online room, options, sounds. A game adds its rules, board, AI worker and texts.
+- `packages/board` holds the room rules for those games. On the server each game has its own Durable Object class and storage, and all of them together may open 200 rooms a day (`ROOM_BUDGET`), an estimate that keeps most of the free plan for Go.
+- New games save in their own database, `einsun-boards`. Go's saved games are not touched.
+
+## Othello: what is included
+Standard 8×8; AI with five levels or one that adapts, and three speeds; two players on one device; private online rooms with code and link, undo, pause and rematch by consent, and the waiting time the host chose; no clock, 5, 10 or 30 minutes, or 1 to 180 minutes; three board themes; legal moves, animation, sound, vibration, full screen and resource saver; automatic skip with a notice; disc counts, last move and number of legal moves; saved games; offline play.
+
+Known limits: levels have no rating. The AI was written for this project, because the free engines found (Edax, Egaroucid) are GPL programs without a ready browser build. Not tried on a real iPhone or iPad. iPhones offer no vibration and no full screen to web pages. Ranked and public matchmaking come with milestone 3.
 
 ## Evidence
 | Date | What | Result |
 |---|---|---|
-| 26 Dec 2026 | Browser tests at phone and desktop size, production build | 80 passed |
-| 26 Dec 2026 | Upgrade in one browser from the built baseline `0d8dc57` with a saved game, then network off | New home page, saved game and Go all opened |
+| 26 Dec 2026 | Foundation: browser tests at phone and desktop size | 80 passed |
+| 26 Dec 2026 | Foundation: upgrade in one browser from the built baseline `0d8dc57` with a saved game, then network off | New home page, saved game and Go all opened |
+| 26 Dec 2026 | Othello rules: positions counted to depth 7 against published numbers, shortest game | Match |
+| 26 Dec 2026 | Othello AI: each level against the one below | 36 of 40, 38 of 40, 20 of 20, 6 of 6 won |
+| 26 Dec 2026 | Othello in the browser: local, AI offline, clock, options, seven screen sizes; two and three players online on a local server | Passed |
+
+## Rollback
+Revert the merge commit. The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms.
 
 ## Open owner decisions
-- First release of Othello, once its preview is ready.
-- Before each game starts: Thai checkers and Makruk rule choices, poker rule profile, Dummy DR-I1 to DR-I7.
+Asked before each game starts: Thai checkers and Makruk rule choices, poker rule profile, Dummy DR-I1 to DR-I7.
 
 ## Next
-Othello: rules, AI, local play, online rooms, preview.
+Accounts, friends, matchmaking, ranking, statistics and leaderboards.
 
 ---
 

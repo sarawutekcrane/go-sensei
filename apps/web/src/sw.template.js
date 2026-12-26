@@ -68,7 +68,6 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
-  if (url.pathname.startsWith(`${BASE}preview/`)) return; // A separate copy of the site with its own service worker.
   const key = event.request.mode === 'navigate' && !SHELL.includes(url.pathname) ? BASE : event.request;
   event.respondWith(caches.open(CACHE).then((c) => c.match(key, { ignoreVary: true })).then((hit) => hit ?? fetch(event.request)));
 });

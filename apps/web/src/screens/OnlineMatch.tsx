@@ -1,34 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
 import { opponent, pointLabel, replay, score, whyIllegal, type Color, type Point } from '@go-sensei/rules';
 import { undoFor, type Command, type OfferKind, type RoomView } from '@go-sensei/online';
-import { go } from '../router.ts';
 import { Board } from '../Board.tsx';
 import { Clocks, useTimeText } from '../Clock.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
 import type { MessageKey } from '../messages.ts';
-import { forget, roomLink, useRoom, type Connection } from '../online.ts';
+import { rooms, type Connection } from '../online.ts';
 import { useSettings } from '../settings.tsx';
 import { loadGame, saveGame, type GameRecord } from '../storage.ts';
 import { Confirm, Page, ScoreTable, StoneIcon, useColorName } from '../ui.tsx';
 import { Result } from './Result.tsx';
+import { RoomGone, WaitingRoom } from './Rooms.tsx';
 
 type Send = (c: Command) => void;
 type LiveProps = { room: RoomView; connection: Connection; send: Send };
 
 export function OnlineMatch({ code, token }: { code: string; token: string }) {
   const { t } = useSettings();
-  const { send, ...connection } = useRoom(code, token);
+  const { send, ...connection } = rooms.useRoom(code, token);
   const { room, status } = connection;
-  if (status === 'gone' || status === 'denied') {
-    return (
-      <Page back="online" title={t('playFriend')}>
-        <div className="form">
-          <p className="alert" role="alert">{t('online-missing')}</p>
-          <button className="btn" onClick={() => { forget(code); go('online'); }}>{t('removeRoom')}</button>
-        </div>
-      </Page>
-    );
-  }
+  if (status === 'gone' || status === 'denied') return <RoomGone route="online" onRemove={() => rooms.forget(code)} />;
   if (!room) return <Page back="online" title={t('playFriend')}><p className="help" role="status">{t('connecting')}</p></Page>;
   if (room.result) return <Finished room={room} />;
   if (!room.seated.B || !room.seated.W) return <Waiting room={room} online={status === 'open'} />;
@@ -38,23 +29,11 @@ export function OnlineMatch({ code, token }: { code: string; token: string }) {
 function Waiting({ room, online }: { room: RoomView; online: boolean }) {
   const { t } = useSettings();
   const name = useColorName();
-  const [copied, setCopied] = useState(false);
-  const link = roomLink(room.code);
   const timeText = useTimeText();
   const { size, rules, komi, handicap, time } = room.config;
-  const copy = () => navigator.clipboard.writeText(link).then(() => setCopied(true), () => undefined);
   return (
-    <Page back="online" title={t('waitingTitle')}>
-      <div className="form">
-        <p role="status">{t(online ? 'waitingFriend' : 'reconnecting')}</p>
-        <p className="code big-code" data-testid="room-code">{room.code}</p>
-        {'share' in navigator && <button className="btn primary big" onClick={() => navigator.share({ title: 'EinsUn Game Center', url: link }).catch(() => undefined)}>{t('shareLink')}</button>}
-        <button className={`btn ${'share' in navigator ? '' : 'primary big'}`} onClick={copy}>{t(copied ? 'copied' : 'copyLink')}</button>
-        <p className="link">{link}</p>
-        <p className="help">{size}×{size} · {t(rules)} · {t('rowKomi')} {komi}{handicap > 0 && ` · ${t('handicap')} ${handicap}`} · {time ? timeText(time) : t('noTimeLimit')} · {t('youPlay', { c: name(room.you) })}</p>
-        <p className="help">{t('inviteHelp')}</p>
-      </div>
-    </Page>
+    <WaitingRoom code={room.code} online={online} link={rooms.link(room.code)} route="online"
+      details={`${size}×${size} · ${t(rules)} · ${t('rowKomi')} ${komi}${handicap > 0 ? ` · ${t('handicap')} ${handicap}` : ''} · ${time ? timeText(time) : t('noTimeLimit')} · ${t('youPlay', { c: name(room.you) })}`} />
   );
 }
 

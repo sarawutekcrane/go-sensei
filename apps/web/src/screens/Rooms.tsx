@@ -1,0 +1,135 @@
+import { useState, type ComponentType, type FormEvent } from 'react';
+import { ONLINE_URL } from '../env.ts';
+import type { MessageKey } from '../messages.ts';
+import { useOnline } from '../pwa.ts';
+import { OnlineError, readCode, type Rooms } from '../rooms.ts';
+import { go } from '../router.ts';
+import { useSettings } from '../settings.tsx';
+import { Confirm, Page } from '../ui.tsx';
+
+export const problemText = (e: unknown): MessageKey => `online-${e instanceof OnlineError ? e.problem : 'unreachable'}`;
+
+/** What differs between the games. */
+export interface RoomPlace {
+  rooms: Pick<Rooms<never, never, never>, 'memberships' | 'forget' | 'join' | 'link'>;
+  /** Addresses in the app: the game's home, its rooms, and where a new room is set up. */
+  home: string;
+  route: string;
+  newRoute: string;
+  Match: ComponentType<{ code: string; token: string }>;
+}
+
+/** Finding, joining and returning to rooms. The same for every game. */
+export function RoomScreens({ code, place }: { code?: string; place: RoomPlace }) {
+  const { t } = useSettings();
+  if (!ONLINE_URL) return <Page back={place.home} title={t('playFriend')}><p className="help">{t('onlineNotYet')}</p></Page>;
+  if (code === undefined) return <Lobby {...place} />;
+  const valid = readCode(code);
+  return valid ? <RoomDoor key={valid} code={valid} place={place} /> : <Page back={place.route} title={t('playFriend')}><p className="alert" role="alert">{t('online-missing')}</p></Page>;
+}
+
+function Lobby({ rooms: { memberships, forget }, home, route, newRoute }: RoomPlace) {
+  const { t, settings } = useSettings();
+  const online = useOnline();
+  const [text, setText] = useState('');
+  const [bad, setBad] = useState(false);
+  const [rooms, setRooms] = useState(memberships);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const date = new Intl.DateTimeFormat(settings.lang === 'th' ? 'th-TH' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  const open = (e: FormEvent) => {
+    e.preventDefault();
+    const code = readCode(text);
+    setBad(!code);
+    if (code) go(`${route}/${code}`);
+  };
+  return (
+    <Page back={home} title={t('playFriend')}>
+      <div className="form">
+        {!online && <p className="alert" role="alert">{t('onlineNeedsNet')}</p>}
+        <button className="btn primary big" onClick={() => go(newRoute)}>{t('createRoom')}</button>
+        <form className="join" onSubmit={open}>
+          <label htmlFor="room-code">{t('haveCode')}</label>
+          <div className="row">
+            <input id="room-code" value={text} onChange={(e) => setText(e.target.value)} placeholder="ABCDE23456" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} />
+            <button className="btn" type="submit">{t('openRoom')}</button>
+          </div>
+          {bad && <p className="alert" role="alert">{t('badCode')}</p>}
+        </form>
+        <p className="help">{t('onlineAbout')}</p>
+      </div>
+      {Object.keys(rooms).length > 0 && <h2 className="list-title">{t('yourRooms')}</h2>}
+      <ul className="games">
+        {Object.entries(rooms).sort(([, a], [, b]) => b.at - a.at).map(([code, m]) => (
+          <li key={code}>
+            <button className="game-link" onClick={() => go(`${route}/${code}`)}><strong className="code">{code}</strong><small>{date.format(m.at)}</small></button>
+            <button className="btn quiet" onClick={() => setLeaving(code)}>{t('delete')}</button>
+          </li>
+        ))}
+      </ul>
+      {leaving && <Confirm text={t('confirmForget')} action={t('delete')} onClose={() => setLeaving(null)}
+        onConfirm={() => { forget(leaving); setRooms(memberships()); setLeaving(null); }} />}
+    </Page>
+  );
+}
+
+/** An invitation link takes a seat only after a tap, so link previews and wrong taps do not use it up. */
+function RoomDoor({ code, place: { rooms: { memberships, join: joinRoom }, route, Match } }: { code: string; place: RoomPlace }) {
+  const { t } = useSettings();
+  const [member, setMember] = useState(() => memberships()[code]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<MessageKey | null>(null);
+  if (member?.joined) return <Match code={code} token={member.token} />;
+  const join = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await joinRoom(code);
+      setMember(memberships()[code]);
+    } catch (e) {
+      setError(problemText(e));
+    }
+    setBusy(false);
+  };
+  return (
+    <Page back={route} title={t('playFriend')}>
+      <div className="form">
+        <p>{t('invited')} <strong className="code">{code}</strong></p>
+        {error && <p className="alert" role="alert">{t(error)}</p>}
+        <button className="btn primary big" disabled={busy} onClick={join}>{t(busy ? 'connecting' : 'joinRoom')}</button>
+      </div>
+    </Page>
+  );
+}
+
+/** Shown to the player who made the room until the other one arrives. */
+export function WaitingRoom({ code, online, link, route, details }: { code: string; online: boolean; link: string; route: string; details: string }) {
+  const { t } = useSettings();
+  const [copied, setCopied] = useState(false);
+  const copy = () => navigator.clipboard.writeText(link).then(() => setCopied(true), () => undefined);
+  return (
+    <Page back={route} title={t('waitingTitle')}>
+      <div className="form">
+        <p role="status">{t(online ? 'waitingFriend' : 'reconnecting')}</p>
+        <p className="code big-code" data-testid="room-code">{code}</p>
+        {'share' in navigator && <button className="btn primary big" onClick={() => navigator.share({ title: 'EinsUn Game Center', url: link }).catch(() => undefined)}>{t('shareLink')}</button>}
+        <button className={`btn ${'share' in navigator ? '' : 'primary big'}`} onClick={copy}>{t(copied ? 'copied' : 'copyLink')}</button>
+        <p className="link">{link}</p>
+        <p className="help">{details}</p>
+        <p className="help">{t('inviteHelp')}</p>
+      </div>
+    </Page>
+  );
+}
+
+/** The room has expired, or this device lost its place in it. */
+export function RoomGone({ onRemove, route }: { onRemove: () => void; route: string }) {
+  const { t } = useSettings();
+  return (
+    <Page back={route} title={t('playFriend')}>
+      <div className="form">
+        <p className="alert" role="alert">{t('online-missing')}</p>
+        <button className="btn" onClick={() => { onRemove(); go(route); }}>{t('removeRoom')}</button>
+      </div>
+    </Page>
+  );
+}

@@ -1,5 +1,4 @@
 import { Component, Suspense, lazy, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
-import { PREVIEW } from './env.ts';
 import type { GameId } from './games.ts';
 import { applyUpdate, keepOffline, usePwa } from './pwa.ts';
 import { useRoute } from './router.ts';
@@ -12,11 +11,13 @@ type GameScreen = LazyExoticComponent<ComponentType<{ route: string[] }>>;
 
 /** Loaded when the player opens the game, then kept on the device for offline play. */
 const Go: GameScreen = lazy(() => import('./games/go.tsx'));
+const Othello: GameScreen = lazy(() => import('./games/othello.tsx'));
 
 const GO_ROUTES = new Set(['go', 'local', 'ai', 'online-new', 'online', 'offline-ai', 'game', 'learn', 'puzzles', 'history']);
 
 function gameFor(name = ''): { id: GameId; Screen: GameScreen } | null {
   if (GO_ROUTES.has(name)) return { id: 'go', Screen: Go };
+  if (name === 'othello') return { id: 'othello', Screen: Othello };
   return null;
 }
 
@@ -56,7 +57,6 @@ export function App() {
   const game = gameFor(route[0]);
   return (
     <>
-      {PREVIEW && <p className="preview-note">{t('previewSite')}</p>}
       {updateReady && <div className="banner" role="status">{t('updateReady')}<button className="btn small" onClick={applyUpdate}>{t('updateNow')}</button></div>}
       {game ? (
         <LoadGuard key={game.id} fallback={<LoadFailed />}>
