@@ -12,7 +12,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'checkers', name: 'checkersGame', about: 'aboutCheckers', open: true },
   { id: 'makruk', name: 'makrukGame', about: 'aboutMakruk', open: true },
   { id: 'chess', name: 'chessGame', about: 'aboutChess', open: true },
-  { id: 'poker', name: 'pokerGame', about: 'aboutPoker', open: false },
+  { id: 'poker', name: 'pokerGame', about: 'aboutPoker', open: true },
   { id: 'dummy', name: 'dummyGame', about: 'aboutDummy', open: false },
 ];
 

@@ -58,4 +58,4 @@ export function adapt({ level, streak }: Options['auto'], won: boolean | null): 
 
 const { deviceMemory = 8, hardwareConcurrency = 8 } = navigator as { deviceMemory?: number; hardwareConcurrency?: number };
 const weak = deviceMemory <= 3 || hardwareConcurrency <= 2;
-export const saving = (o: Options) => o.saver === 'on' || (o.saver === 'auto' && weak);
+export const saving = (o: Pick<Options, 'saver'>) => o.saver === 'on' || (o.saver === 'auto' && weak);

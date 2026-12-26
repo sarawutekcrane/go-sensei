@@ -7,14 +7,15 @@
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": false },
+  // STEP_BUDGET is the most steps a day at all card tables; each stores about one of the plan's 100,000 rows.
   // ROOM_BUDGET is the most rooms a day for all games other than Go, so that Go keeps its share of the free plan.
-  "vars": { "ALLOWED_ORIGINS": "https://sarawutekcrane.github.io", "ROOM_BUDGET": 200, "AUTH_PROJECT": "", "AUTH_KEYS": "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com" },
+  "vars": { "ALLOWED_ORIGINS": "https://sarawutekcrane.github.io", "ROOM_BUDGET": 200, "STEP_BUDGET": 40000, "AUTH_PROJECT": "", "AUTH_KEYS": "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com" },
   // Members, friends and results. Cloudflare creates the database on the first deployment.
   "d1_databases": [{ "binding": "DB" }],
   "triggers": { "crons": ["30 20 * * *"] },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "OTHELLO_ROOMS", "class_name": "OthelloRoom" }, { "name": "CHECKERS_ROOMS", "class_name": "CheckersRoom" }, { "name": "MAKRUK_ROOMS", "class_name": "MakrukRoom" }, { "name": "CHESS_ROOMS", "class_name": "ChessRoom" }, { "name": "BUDGET", "class_name": "Budget" }, { "name": "LOUNGE", "class_name": "Lounge" }] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "OTHELLO_ROOMS", "class_name": "OthelloRoom" }, { "name": "CHECKERS_ROOMS", "class_name": "CheckersRoom" }, { "name": "MAKRUK_ROOMS", "class_name": "MakrukRoom" }, { "name": "CHESS_ROOMS", "class_name": "ChessRoom" }, { "name": "POKER_ROOMS", "class_name": "PokerRoom" }, { "name": "BUDGET", "class_name": "Budget" }, { "name": "LOUNGE", "class_name": "Lounge" }] },
   // Applied migrations are never edited or removed; a rollback keeps them.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }, { "tag": "v2", "new_sqlite_classes": ["OthelloRoom", "Budget"] }, { "tag": "v3", "new_sqlite_classes": ["Lounge"] }, { "tag": "v4", "new_sqlite_classes": ["CheckersRoom"] }, { "tag": "v5", "new_sqlite_classes": ["MakrukRoom"] }, { "tag": "v6", "new_sqlite_classes": ["ChessRoom"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }, { "tag": "v2", "new_sqlite_classes": ["OthelloRoom", "Budget"] }, { "tag": "v3", "new_sqlite_classes": ["Lounge"] }, { "tag": "v4", "new_sqlite_classes": ["CheckersRoom"] }, { "tag": "v5", "new_sqlite_classes": ["MakrukRoom"] }, { "tag": "v6", "new_sqlite_classes": ["ChessRoom"] }, { "tag": "v7", "new_sqlite_classes": ["PokerRoom"] }],
   // Per address and per minute, at each Cloudflare location.
   "ratelimits": [
     { "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
@@ -24,10 +25,10 @@
   "env": {
     // Used only by the browser tests on this machine.
     "test": {
-      "vars": { "ALLOWED_ORIGINS": "http://localhost:4174 http://localhost:5173", "ROOM_BUDGET": 1000, "AUTH_PROJECT": "test-project", "AUTH_KEYS": "http://localhost:8788/keys" },
+      "vars": { "ALLOWED_ORIGINS": "http://localhost:4174 http://localhost:5173", "ROOM_BUDGET": 1000, "STEP_BUDGET": 40000, "AUTH_PROJECT": "test-project", "AUTH_KEYS": "http://localhost:8788/keys" },
       "d1_databases": [{ "binding": "DB", "database_name": "test", "database_id": "test" }],
-      "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "OTHELLO_ROOMS", "class_name": "OthelloRoom" }, { "name": "CHECKERS_ROOMS", "class_name": "CheckersRoom" }, { "name": "MAKRUK_ROOMS", "class_name": "MakrukRoom" }, { "name": "CHESS_ROOMS", "class_name": "ChessRoom" }, { "name": "BUDGET", "class_name": "Budget" }, { "name": "LOUNGE", "class_name": "Lounge" }] },
-      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "OthelloRoom", "Budget", "Lounge", "CheckersRoom", "MakrukRoom", "ChessRoom"] }],
+      "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "OTHELLO_ROOMS", "class_name": "OthelloRoom" }, { "name": "CHECKERS_ROOMS", "class_name": "CheckersRoom" }, { "name": "MAKRUK_ROOMS", "class_name": "MakrukRoom" }, { "name": "CHESS_ROOMS", "class_name": "ChessRoom" }, { "name": "POKER_ROOMS", "class_name": "PokerRoom" }, { "name": "BUDGET", "class_name": "Budget" }, { "name": "LOUNGE", "class_name": "Lounge" }] },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "OthelloRoom", "Budget", "Lounge", "CheckersRoom", "MakrukRoom", "ChessRoom", "PokerRoom"] }],
       "ratelimits": [
         { "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 1000, "period": 60 } },
         { "name": "JOIN_LIMIT", "namespace_id": "1002", "simple": { "limit": 1000, "period": 60 } },

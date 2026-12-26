@@ -256,12 +256,23 @@ export class Budget extends DurableObject<object> {
     this.ctx.storage.kv.put('rooms', { day, used: used + 1 });
     return true;
   }
+
+  /** Counts the steps that card tables may still make today. */
+  takeSteps(count: number, limit: number): boolean {
+    const day = Math.floor(Date.now() / DAY);
+    const last = this.ctx.storage.kv.get<{ day: number; used: number }>('steps');
+    const used = last?.day === day ? last.used : 0;
+    if (used + count > limit) return false;
+    this.ctx.storage.kv.put('steps', { day, used: used + count });
+    return true;
+  }
 }
 
-export interface BoardRoute {
+export interface RoomRoute {
   /** The room with this code. */
-  room(code: string): RoomStub;
-  readSettings(value: unknown): RoomSettings | null;
+  room(code: string): Pick<RoomStub, 'join' | 'fetch'>;
+  /** Checks a request for a new room. The function it returns makes the room, or gives false if the code is in use. */
+  plan(body: Record<string, unknown>, token: string): ((code: string, person: Person | null) => Promise<boolean>) | null;
   createLimit: RateLimit;
   joinLimit: RateLimit;
   /** False once today's rooms are used up. */
@@ -271,21 +282,22 @@ export interface BoardRoute {
 }
 
 /** Handles /<game>/rooms, /<game>/rooms/<code>/join and /<game>/rooms/<code>/ws. */
-export async function boardRoute(request: Request, address: string, path: readonly string[], route: BoardRoute): Promise<Response> {
+export async function roomRoute(request: Request, address: string, path: readonly string[], route: RoomRoute): Promise<Response> {
   const [rooms, code, action, extra] = path;
   if (rooms !== 'rooms' || extra !== undefined) return new Response(null, { status: 404 });
   const allowed = await (code === undefined ? route.createLimit : route.joinLimit).limit({ key: address });
   if (!allowed.success) return Response.json({ error: 'too-many' }, { status: 429 });
   if (code === undefined) {
     if (request.method !== 'POST') return new Response(null, { status: 405 });
-    const { settings, first, token, open } = (await readBody(request)) ?? {};
-    const checked = route.readSettings(settings);
-    if (!checked || typeof token !== 'string' || !TOKEN.test(token) || (first !== 0 && first !== 1)) return Response.json({ error: 'invalid' }, { status: 400 });
+    const body = (await readBody(request)) ?? {};
+    const { token } = body;
+    const create = typeof token === 'string' && TOKEN.test(token) ? route.plan(body, token) : null;
+    if (!create) return Response.json({ error: 'invalid' }, { status: 400 });
     if (!(await route.budget())) return Response.json({ error: 'full-today' }, { status: 503 });
     const person = await route.person();
     for (;;) {
       const fresh = newCode();
-      if (await route.room(fresh).create(fresh, checked, first, token, person, open === true)) return Response.json({ code: fresh }, { status: 201 });
+      if (await create(fresh, person)) return Response.json({ code: fresh }, { status: 201 });
     }
   }
   if (!CODE.test(code)) return Response.json({ error: 'missing' }, { status: 404 });

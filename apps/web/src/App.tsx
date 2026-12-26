@@ -17,6 +17,7 @@ const Othello: GameScreen = lazy(() => import('./games/othello.tsx'));
 const Checkers: GameScreen = lazy(() => import('./games/checkers.tsx'));
 const Makruk: GameScreen = lazy(() => import('./games/makruk.tsx'));
 const Chess: GameScreen = lazy(() => import('./games/chess.tsx'));
+const Poker: GameScreen = lazy(() => import('./games/poker.tsx'));
 /** Account, friends and rankings. */
 const Members = lazy(() => import('./members/index.tsx'));
 const MEMBER_ROUTES = new Set(['account', 'friends', 'player', 'ranking']);
@@ -29,6 +30,7 @@ function gameFor(name = ''): { id: GameId; Screen: GameScreen } | null {
   if (name === 'checkers') return { id: 'checkers', Screen: Checkers };
   if (name === 'makruk') return { id: 'makruk', Screen: Makruk };
   if (name === 'chess') return { id: 'chess', Screen: Chess };
+  if (name === 'poker') return { id: 'poker', Screen: Poker };
   return null;
 }
 

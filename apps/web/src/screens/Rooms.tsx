@@ -1,4 +1,6 @@
 import { useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
+import type { OpenRoom } from '@go-sensei/board';
+import { useApi } from '../account/api.ts';
 import { invite } from '../account/lounge.ts';
 import { ONLINE_URL } from '../env.ts';
 import type { GameId } from '../games.ts';
@@ -22,6 +24,10 @@ export interface RoomPlace {
   Match: ComponentType<{ code: string; token: string }>;
   /** More ways to find a game, shown above the player's own rooms. */
   more?: ReactNode;
+  /** Words that differ for tables with more than two seats. */
+  title?: MessageKey;
+  about?: MessageKey;
+  create?: MessageKey;
 }
 
 /** Finding, joining and returning to rooms. The same for every game. */
@@ -33,7 +39,7 @@ export function RoomScreens({ code, place }: { code?: string; place: RoomPlace }
   return valid ? <RoomDoor key={valid} code={valid} place={place} /> : <Page back={place.route} title={t('playFriend')}><p className="alert" role="alert">{t('online-missing')}</p></Page>;
 }
 
-function Lobby({ rooms: { memberships, forget }, home, route, newRoute, more }: RoomPlace) {
+function Lobby({ rooms: { memberships, forget }, home, route, newRoute, more, title = 'playFriend', about = 'onlineAbout', create = 'createRoom' }: RoomPlace) {
   const { t, settings } = useSettings();
   const online = useOnline();
   const [text, setText] = useState('');
@@ -48,10 +54,10 @@ function Lobby({ rooms: { memberships, forget }, home, route, newRoute, more }: 
     if (code) go(`${route}/${code}`);
   };
   return (
-    <Page back={home} title={t('playFriend')}>
+    <Page back={home} title={t(title)}>
       <div className="form">
         {!online && <p className="alert" role="alert">{t('onlineNeedsNet')}</p>}
-        <button className="btn primary big" onClick={() => go(newRoute)}>{t('createRoom')}</button>
+        <button className="btn primary big" onClick={() => go(newRoute)}>{t(create)}</button>
         <form className="join" onSubmit={open}>
           <label htmlFor="room-code">{t('haveCode')}</label>
           <div className="row">
@@ -60,7 +66,7 @@ function Lobby({ rooms: { memberships, forget }, home, route, newRoute, more }: 
           </div>
           {bad && <p className="alert" role="alert">{t('badCode')}</p>}
         </form>
-        <p className="help">{t('onlineAbout')}</p>
+        <p className="help">{t(about)}</p>
       </div>
       {more}
       {Object.keys(rooms).length > 0 && <h2 className="list-title">{t('yourRooms')}</h2>}
@@ -107,19 +113,29 @@ function RoomDoor({ code, place: { rooms: { memberships, join: joinRoom }, route
   );
 }
 
-/** Shown to the player who made the room until the other one arrives. */
-export function WaitingRoom({ game, code, online, link, route, details }: { game: GameId; code: string; online: boolean; link: string; route: string; details: string }) {
+/** The code and link of a room, to send to other people. */
+export function InviteLink({ code, link }: { code: string; link: string }) {
   const { t } = useSettings();
   const [copied, setCopied] = useState(false);
   const copy = () => navigator.clipboard.writeText(link).then(() => setCopied(true), () => undefined);
   return (
+    <>
+      <p className="code big-code" data-testid="room-code">{code}</p>
+      {'share' in navigator && <button className="btn primary big" onClick={() => navigator.share({ title: 'EinsUn Game Center', url: link }).catch(() => undefined)}>{t('shareLink')}</button>}
+      <button className={`btn ${'share' in navigator ? '' : 'primary big'}`} onClick={copy}>{t(copied ? 'copied' : 'copyLink')}</button>
+      <p className="link">{link}</p>
+    </>
+  );
+}
+
+/** Shown to the player who made the room until the other one arrives. */
+export function WaitingRoom({ game, code, online, link, route, details }: { game: GameId; code: string; online: boolean; link: string; route: string; details: string }) {
+  const { t } = useSettings();
+  return (
     <Page back={route} title={t('waitingTitle')}>
       <div className="form">
         <p role="status">{t(online ? 'waitingFriend' : 'reconnecting')}</p>
-        <p className="code big-code" data-testid="room-code">{code}</p>
-        {'share' in navigator && <button className="btn primary big" onClick={() => navigator.share({ title: 'EinsUn Game Center', url: link }).catch(() => undefined)}>{t('shareLink')}</button>}
-        <button className={`btn ${'share' in navigator ? '' : 'primary big'}`} onClick={copy}>{t(copied ? 'copied' : 'copyLink')}</button>
-        <p className="link">{link}</p>
+        <InviteLink code={code} link={link} />
         <p className="help">{details}</p>
         <InviteFriends onInvite={(friend) => invite(friend, game, code)} />
         <p className="help">{t('inviteHelp')}</p>
@@ -129,14 +145,31 @@ export function WaitingRoom({ game, code, online, link, route, details }: { game
 }
 
 /** The room has expired, or this device lost its place in it. */
-export function RoomGone({ onRemove, route }: { onRemove: () => void; route: string }) {
+export function RoomGone({ onRemove, route, text = 'online-missing' }: { onRemove: () => void; route: string; text?: MessageKey }) {
   const { t } = useSettings();
   return (
     <Page back={route} title={t('playFriend')}>
       <div className="form">
-        <p className="alert" role="alert">{t('online-missing')}</p>
+        <p className="alert" role="alert">{t(text)}</p>
         <button className="btn" onClick={() => { onRemove(); go(route); }}>{t('removeRoom')}</button>
       </div>
     </Page>
+  );
+}
+
+/** Rooms whose players wait for anyone to join. */
+export function OpenRooms({ game }: { game: GameId }) {
+  const { t } = useSettings();
+  const { data, again } = useApi<{ rooms: OpenRoom[] }>(`lounge/${game}`);
+  const rooms = data?.rooms ?? [];
+  const time = (s: number | null) => (s === null ? t('noTimeLimit') : s < 120 ? t('seconds', { n: s }) : t('minutes', { n: Math.round(s / 60) }));
+  return (
+    <section>
+      <h2 className="list-title">{t('openRooms')} <button className="btn quiet" onClick={again}>{t('refresh')}</button></h2>
+      {rooms.length === 0 && <p className="help">{t('noOpenRooms')}</p>}
+      <ul className="games">{rooms.map((r) => (
+        <li key={r.code}><button className="game-link" onClick={() => go(`${game}/online/${r.code}`)}><strong>{r.host ?? t('guest')}</strong><small>{time(r.settings.time)}</small></button></li>
+      ))}</ul>
+    </section>
   );
 }

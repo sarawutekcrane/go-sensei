@@ -17,6 +17,13 @@ Two friends play on separate devices through a room link. No account is needed. 
 - The host sets how long a disconnected player is waited for. After that the other player may end the game and win, or go on waiting.
 - All of them together may open `ROOM_BUDGET` rooms a day. When it is used up, new rooms wait until 00:00 UTC and Go's rooms still open.
 
+## Card tables
+- Address `/poker/rooms`. `card-room.ts` runs the table of `packages/cards`: seats, deals, turns, computer players and time.
+- A person gets a view made for their seat. The deck and the closed cards of others are never sent.
+- A table stores each step once. Waits under 10 seconds use a timer in memory, with an alarm as a spare.
+- Tables take their steps from a shared daily budget, `STEP_BUDGET`, 300 at a time.
+- A table without people closes, and is deleted a day after its last change.
+
 ## Privacy and limits
 - A player is known only by a random secret kept on their device. The server stores its SHA-256, never the secret. No name, email or address is stored. Clearing the browser's data loses access to unfinished rooms.
 - A room has two seats. Others cannot watch, and a room code is one of about 10^15.

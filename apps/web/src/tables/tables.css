@@ -1,0 +1,79 @@
+/* Screens shared by the card games. */
+.table-game { --felt: #1c6b4a; --felt-edge: #0f4630; --on-felt: #f2f7f3; --gold: #f1c75b; }
+.table-game[data-look='blue'] { --felt: #245a8c; --felt-edge: #143a5e; }
+.table-game[data-look='red'] { --felt: #8a2f3a; --felt-edge: #581a22; }
+.table-game .match-bar h1 { font-size: 1rem; }
+.next-in { color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
+.countdown { font-variant-numeric: tabular-nums; }
+.table-game .board-area { container-type: size; padding: 0 6px; place-items: stretch; }
+.table-game .controls { align-content: start; min-height: 172px; }
+.felt { min-width: 0; min-height: 0; border-radius: 22px; background: var(--felt); box-shadow: inset 0 0 0 5px var(--felt-edge); color: var(--on-felt); padding: 10px 8px; }
+.plain .felt { box-shadow: none; }
+.turn-line { min-height: 1.6em; }
+.table-game .tools .btn { line-height: 1.25; white-space: normal; }
+.table-game .tools .btn small { display: block; font-weight: 400; font-size: 0.75rem; }
+.chairs { display: grid; gap: 8px; }
+.seat-list { list-style: none; display: grid; gap: 4px; }
+.seat-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); }
+.seat-list li > span:first-child { display: grid; line-height: 1.35; }
+.seat-list small { color: var(--muted); }
+.seat-list select { min-height: 44px; max-width: 56%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+
+/* Cards */
+.card { display: block; width: 100%; height: auto; border-radius: 9%; }
+.card .paper { fill: #fffdf7; stroke: #2b3a37; stroke-opacity: 0.55; }
+.card text { font: 700 14px system-ui, sans-serif; text-anchor: middle; letter-spacing: -1px; }
+.card.small text { font-size: 34px; }
+.card.red { fill: #c0271f; }
+.card.black { fill: #16211f; }
+.card .frame { fill: #f3ecd6; stroke: currentColor; stroke-width: 0.6; color: #a08b4d; }
+.card .gold { fill: #e0ac3b; stroke: #6d4d0c; stroke-width: 0.6; }
+.card .skin { fill: #f3d3ae; }
+.card .hair { fill: #6b4423; }
+.card .pattern { fill: #23445f; }
+.card .lattice { fill: none; stroke: #7fa3bf; stroke-width: 1.1; }
+.card.dim { opacity: 0.45; }
+.table-game:not(.plain) .card { animation: card-in 0.28s ease-out; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); }
+.table-game:not(.plain) .card:not(.back) { animation-name: card-turn; }
+@keyframes card-in { from { transform: translateY(-24px); opacity: 0; } }
+@keyframes card-turn { from { transform: scaleX(0.05); } }
+@media (prefers-reduced-motion: reduce) { .table-game .card { animation: none !important; } }
+
+/* Poker */
+.poker-felt { display: grid; gap: 4px; grid-template: 'topleft top topright' auto 'left pot right' auto 'open open open' auto 'own own own' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-content: space-evenly; }
+.poker-seat { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 2px; min-width: 0; padding: 5px 6px 5px 8px; border: 2px solid transparent; border-radius: 12px; background: rgb(0 0 0 / 0.28); line-height: 1.25; }
+.poker-seat.active { border-color: var(--gold); }
+.poker-seat.won { border-color: var(--gold); background: rgb(0 0 0 / 0.5); }
+.poker-seat.folded .seat-text, .poker-seat.free { opacity: 0.65; }
+.seat-text { display: grid; min-width: 0; font-size: 0.8125rem; }
+.seat-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat-text small { min-height: 1.25em; font-size: 0.6875rem; white-space: nowrap; }
+.stack { font-variant-numeric: tabular-nums; }
+.seat-text .urgent { color: var(--gold); }
+.hole { flex: none; display: flex; gap: 1px; }
+.hole .card { width: clamp(20px, 6.9cqmin, 46px); }
+.hole .back + .back { margin-left: clamp(-14px, -3cqmin, -8px); }
+.own .hole { gap: 6px; }
+.own .hole .card { width: clamp(46px, 15.5cqmin, 104px); margin: 0; }
+.poker-seat.own { justify-self: center; gap: 16px; min-width: 70%; padding: 6px 12px; }
+.own .seat-text { font-size: 0.9375rem; }
+.own .seat-text small { font-size: 0.8125rem; }
+.own .rank { color: var(--gold); white-space: normal; }
+.dealer { position: absolute; top: -8px; left: -4px; width: 20px; height: 20px; border-radius: 50%; background: #fffdf7; color: #16211f; font: 700 0.75rem/20px system-ui, sans-serif; text-align: center; }
+.bet { position: absolute; right: -2px; bottom: -9px; z-index: 1; padding: 0 7px; border-radius: 10px; background: var(--gold); color: #2a1e02; font: 700 0.75rem/18px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.own .bet { right: auto; left: 50%; top: -11px; bottom: auto; transform: translateX(-50%); }
+.pot { grid-area: pot; align-self: center; min-height: 1.6em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.open-cards { grid-area: open; display: flex; justify-content: center; gap: 5px; }
+.open-cards > * { width: clamp(38px, 16cqmin, 96px); }
+.slot { aspect-ratio: 60 / 84; border: 1px dashed rgb(255 255 255 / 0.3); border-radius: 9%; }
+.poker-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.poker-actions .tools .btn { min-height: 48px; }
+.raise-row { display: flex; align-items: center; gap: 8px; }
+.poker-actions .presets .btn { padding-inline: 2px; font-size: 0.875rem; white-space: nowrap; }
+.raise-row input { flex: 1; min-width: 0; min-height: 44px; accent-color: var(--accent); }
+.raise-row .btn { flex: 0 0 48px; font-size: 1.25rem; line-height: 1; }
+.hand-result { list-style: none; display: grid; gap: 2px; }
+.hand-result li { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; }
+.hand-result small { color: var(--muted); }
+.hand-ranks { margin: 0; padding-left: 1.5em; }
+@media (min-aspect-ratio: 11/10) { .table-game .board-area { padding: 6px; } }

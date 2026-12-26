@@ -8,10 +8,12 @@ import { checkers } from '@go-sensei/checkers';
 import { chess } from '@go-sensei/chess';
 import { makruk } from '@go-sensei/makruk';
 import { othello } from '@go-sensei/othello';
+import { poker } from '@go-sensei/poker';
 import type { Color, GameConfig } from '@go-sensei/rules';
 import { accountRoute, memberOf, type ApiEnv } from './accounts/api.ts';
 import { cleanUp } from './accounts/results.ts';
-import { Budget, boardRoom, boardRoute, type RoomStub } from './board-room.ts';
+import { Budget, boardRoom, roomRoute, type RoomRoute, type RoomStub } from './board-room.ts';
+import { cardRoom, readPlan, type CardStub } from './card-room.ts';
 import { lounge } from './lounge.ts';
 import { DAY, MAX_MESSAGES, MAX_SOCKETS, WINDOW, newCode, readBody, sha256 } from './shared.ts';
 
@@ -20,9 +22,11 @@ export class CheckersRoom extends boardRoom('checkers', checkers) {}
 export class ChessRoom extends boardRoom('chess', chess) {}
 export class MakrukRoom extends boardRoom('makruk', makruk) {}
 export class OthelloRoom extends boardRoom('othello', othello) {}
+export class PokerRoom extends cardRoom('poker', poker) {}
 
 /** The rooms of a game other than Go, by the game's name in addresses. */
 const roomsOf = (env: Env, game: string) => (game === 'othello' ? env.OTHELLO_ROOMS : game === 'checkers' ? env.CHECKERS_ROOMS : game === 'makruk' ? env.MAKRUK_ROOMS : game === 'chess' ? env.CHESS_ROOMS : null);
+const tablesOf = (env: Env, game: string) => (game === 'poker' ? { game: poker, rooms: env.POKER_ROOMS } : null);
 const takeRoom = (env: Env) => env.BUDGET.getByName('rooms').take(env.ROOM_BUDGET);
 export class Lounge extends lounge<Env>((env) => ({
   roomOf: (game, code) => (roomsOf(env, game)?.getByName(code) as unknown as RoomStub | undefined) ?? null,
@@ -38,11 +42,14 @@ interface Env extends ApiEnv {
   CHESS_ROOMS: DurableObjectNamespace<ChessRoom>;
   MAKRUK_ROOMS: DurableObjectNamespace<MakrukRoom>;
   OTHELLO_ROOMS: DurableObjectNamespace<OthelloRoom>;
+  POKER_ROOMS: DurableObjectNamespace<PokerRoom>;
   LOUNGE: DurableObjectNamespace<Lounge>;
   API_LIMIT: RateLimit;
   BUDGET: DurableObjectNamespace<Budget>;
   /** Most rooms per day for all games other than Go. */
   ROOM_BUDGET: number;
+  /** Most steps per day at all card tables. */
+  STEP_BUDGET: number;
 }
 
 interface Stored {
@@ -193,14 +200,39 @@ export class GameRoom extends DurableObject<Env> {
   }
 }
 
+/** How rooms of a game other than Go are found and made, or null if there is no such game. */
+function roomKind(env: Env, name: string): Pick<RoomRoute, 'room' | 'plan'> | null {
+  const boards = roomsOf(env, name);
+  if (boards) {
+    const room = (code: string) => boards.getByName(code) as unknown as RoomStub;
+    return {
+      room,
+      plan: ({ settings, first, open }, token) => {
+        const checked = readSettings(settings);
+        return checked && (first === 0 || first === 1) ? (code, person) => room(code).create(code, checked, first, token, person, open === true) : null;
+      },
+    };
+  }
+  const tables = tablesOf(env, name);
+  if (!tables) return null;
+  const room = (code: string) => tables.rooms.getByName(code) as unknown as CardStub;
+  return {
+    room,
+    plan: (body, token) => {
+      const plan = readPlan(tables.game, body);
+      return plan && ((code, person) => room(code).create(code, plan, token, person));
+    },
+  };
+}
+
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const [, rooms, code, action, extra, ...more] = new URL(request.url).pathname.split('/');
   const address = request.headers.get('CF-Connecting-IP') ?? 'unknown';
   const path = [rooms, code, action, extra, ...more].filter((x) => x !== undefined);
-  const game = roomsOf(env, rooms ?? '');
-  if (game) {
-    return boardRoute(request, address, path.slice(1), {
-      room: (c) => game.getByName(c) as unknown as RoomStub, readSettings, createLimit: env.CREATE_LIMIT, joinLimit: env.JOIN_LIMIT, budget: () => takeRoom(env),
+  const kind = roomKind(env, rooms ?? '');
+  if (kind) {
+    return roomRoute(request, address, path.slice(1), {
+      ...kind, createLimit: env.CREATE_LIMIT, joinLimit: env.JOIN_LIMIT, budget: () => takeRoom(env),
       person: async () => {
         const token = /^Bearer (.+)$/.exec(request.headers.get('Authorization') ?? '')?.[1];
         // A room must open even when the members' database does not answer; the game then counts for nobody.
