@@ -3,7 +3,7 @@ import { useMember } from './account/auth.ts';
 import { Component, Suspense, lazy, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 import { GAMES, type GameId } from './games.ts';
 import { applyUpdate, keepOffline, usePwa } from './pwa.ts';
-import { go, useRoute } from './router.ts';
+import { go, roomAddress, useRoute } from './router.ts';
 import { Hub } from './screens/Hub.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
 import { useSettings } from './settings.tsx';
@@ -21,7 +21,7 @@ const Poker: GameScreen = lazy(() => import('./games/poker.tsx'));
 const Dummy: GameScreen = lazy(() => import('./games/dummy.tsx'));
 /** Account, friends and rankings. */
 const Members = lazy(() => import('./members/index.tsx'));
-const MEMBER_ROUTES = new Set(['account', 'friends', 'player', 'ranking']);
+const MEMBER_ROUTES = new Set(['account', 'friends', 'player', 'ranking', 'admin']);
 
 const GO_ROUTES = new Set(['go', 'local', 'ai', 'online-new', 'online', 'offline-ai', 'game', 'learn', 'puzzles', 'history']);
 
@@ -74,7 +74,7 @@ function Invites() {
   const close = () => dismissInvite(invite.code);
   return (
     <div className="banner" role="alert">{t('invitedYou', { n: invite.from.name, g: t(game.name) })}
-      <button className="btn small" onClick={() => { close(); go(`${game.id === 'go' ? '' : `${game.id}/`}online/${invite.code}`); }}>{t('joinRoom')}</button>
+      <button className="btn small" onClick={() => { close(); go(roomAddress(game.id, invite.code)); }}>{t('joinRoom')}</button>
       <button className="btn small" onClick={close}>{t('notNow')}</button>
     </div>
   );

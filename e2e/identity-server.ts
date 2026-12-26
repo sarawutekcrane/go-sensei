@@ -26,7 +26,7 @@ const session = (p: Person) => {
 };
 const readToken = (token: string) => byId(JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString()).sub);
 const add = (email: string, more: Partial<Person>): Person => {
-  const p: Person = { id: `uid-${people.size}-${Math.random().toString(36).slice(2)}`, email, password: null, verified: false, ...more };
+  const p: Person = { id: email === 'owner@example.com' ? 'uid-owner' : `uid-${people.size}-${Math.random().toString(36).slice(2)}`, email, password: null, verified: false, ...more };
   people.set(email, p);
   return p;
 };

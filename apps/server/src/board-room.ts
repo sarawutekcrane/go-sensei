@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { matchedRoom, newRoom, rival, roomRules, sideOf, type BoardGame, type OpenRoom, type Person, type Player, type Room, type RoomSettings, type RoomView, type ServerMessage } from '@go-sensei/board';
 import { CLOSE_DENIED, CLOSE_GONE, CLOSE_TOO_FAST, CODE, TOKEN } from '@go-sensei/online';
+import type { Problems, Usage } from './accounts/admin.ts';
 import { recordMatch, type FinishedMatch } from './accounts/results.ts';
 import { DAY, MAX_MESSAGES, MAX_SOCKETS, WINDOW, newCode, readBody, sha256 } from './shared.ts';
 
@@ -23,6 +24,7 @@ interface Stored<M> {
 /** The parts of the server a room reports to. */
 export interface RoomEnv {
   DB: D1Database;
+  BUDGET: DurableObjectNamespace<Budget>;
   LOUNGE: DurableObjectNamespace<LoungeStub>;
 }
 /** The list of open rooms, kept by the lounge. */
@@ -180,7 +182,10 @@ export function boardRoom<S, M>(name: string, game: BoardGame<S, M>) {
           this.change(s, room);
           return this.broadcast();
         }
-        if (s.unsent) return this.report();
+        if (s.unsent) {
+          await this.report();
+          return this.arm(this.stored!);
+        }
         if (s.updatedAt + lifetime(s) > Date.now()) return this.arm(s);
       }
       this.stored = undefined;
@@ -214,6 +219,7 @@ export function boardRoom<S, M>(name: string, game: BoardGame<S, M>) {
         if (bySide) this.broadcast();
       } catch (e) {
         console.error('A result could not be stored yet', e instanceof Error ? e.message : '');
+        this.ctx.waitUntil(this.env.BUDGET.getByName('rooms').note('results-late').then(() => undefined, () => undefined));
         await this.ctx.storage.setAlarm(Date.now() + RETRY);
       }
     }
@@ -262,11 +268,41 @@ export class Budget extends DurableObject<object> {
     const day = Math.floor(Date.now() / DAY);
     const last = this.ctx.storage.kv.get<{ day: number; used: number }>('steps');
     const used = last?.day === day ? last.used : 0;
-    if (used + count > limit) return false;
+    if (used + count > limit) {
+      this.note('steps-full');
+      return false;
+    }
     this.ctx.storage.kv.put('steps', { day, used: used + count });
     return true;
   }
+
+  /** Rooms and steps used today. */
+  usage(): Usage {
+    const day = Math.floor(Date.now() / DAY);
+    const today = (key: string) => {
+      const last = this.ctx.storage.kv.get<{ day: number; used: number }>(key);
+      return last?.day === day ? last.used : 0;
+    };
+    return { rooms: today('rooms'), steps: today('steps') };
+  }
+
+  /** Counts a problem by its kind, without any details. Two weeks are kept, and at most 100 of a kind are counted a day. */
+  note(kind: string) {
+    const all = this.problems();
+    const day = new Date().toISOString().slice(0, 10);
+    const count = all[day]?.[kind] ?? 0;
+    if (count >= 100) return;
+    const days = Object.entries({ ...all, [day]: { ...all[day], [kind]: count + 1 } }).sort(([a], [b]) => a.localeCompare(b)).slice(-14);
+    this.ctx.storage.kv.put('problems', Object.fromEntries(days));
+  }
+  problems(): Problems {
+    return this.ctx.storage.kv.get<Problems>('problems') ?? {};
+  }
 }
+
+/** `full-bots`: computer players make no moves on the server while the day's budget is nearly used up. `paused`: by the owner. */
+export type Refused = 'full-today' | 'full-bots' | 'paused';
+export const REFUSED: Record<Refused, number> = { 'full-today': 503, 'full-bots': 507, paused: 423 };
 
 export interface RoomRoute {
   /** The room with this code. */
@@ -275,8 +311,8 @@ export interface RoomRoute {
   plan(body: Record<string, unknown>, token: string): ((code: string, person: Person | null) => Promise<boolean>) | null;
   createLimit: RateLimit;
   joinLimit: RateLimit;
-  /** False once today's rooms are used up. */
-  budget(): Promise<boolean>;
+  /** Why no new room can be made now, or null. */
+  refusal(body: Record<string, unknown>): Promise<Refused | null>;
   /** The signed-in member who sends this request, or null for a guest. */
   person(): Promise<Person | null>;
 }
@@ -293,7 +329,8 @@ export async function roomRoute(request: Request, address: string, path: readonl
     const { token } = body;
     const create = typeof token === 'string' && TOKEN.test(token) ? route.plan(body, token) : null;
     if (!create) return Response.json({ error: 'invalid' }, { status: 400 });
-    if (!(await route.budget())) return Response.json({ error: 'full-today' }, { status: 503 });
+    const refused = await route.refusal(body);
+    if (refused) return Response.json({ error: refused }, { status: REFUSED[refused] });
     const person = await route.person();
     for (;;) {
       const fresh = newCode();

@@ -12,7 +12,7 @@ export interface Membership { token: string; joined: boolean; at: number }
 
 const newToken = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 
-export type OnlineProblem = 'unreachable' | 'missing' | 'full' | 'too-many' | 'full-today';
+export type OnlineProblem = 'unreachable' | 'missing' | 'full' | 'too-many' | 'full-today' | 'full-bots' | 'paused';
 export class OnlineError extends Error {
   readonly problem: OnlineProblem;
   constructor(problem: OnlineProblem) {
@@ -21,7 +21,7 @@ export class OnlineError extends Error {
   }
 }
 
-const PROBLEMS: Record<number, OnlineProblem> = { 404: 'missing', 409: 'full', 429: 'too-many', 503: 'full-today' };
+const PROBLEMS: Record<number, OnlineProblem> = { 404: 'missing', 409: 'full', 429: 'too-many', 503: 'full-today', 507: 'full-bots', 423: 'paused' };
 
 async function post(path: string, body: object): Promise<{ code: string }> {
   let r: Response;

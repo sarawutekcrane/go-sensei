@@ -9,9 +9,10 @@ Two friends play on separate devices through a room link. No account is needed. 
 - Taking back a move and ending with no result need the other player's consent. Both players must accept the same dead stones before a score counts.
 - In a timed game the server measures every turn on its own clock and sets an alarm for the moment the time runs out. Time keeps running while a player is disconnected.
 - A finished game is copied to both devices.
+- A room can be listed for anyone to join. Rooms made by the matchmaker also have a waiting limit for a player who is away, and a limit for answering an agreed score.
 
 ## Rooms of the other board games
-`packages/board` has the rules of a room for any two-player board game, and `apps/server/src/board-room.ts` its Durable Object. Each game has its own class, address (`/othello/rooms`) and storage; Go keeps its older room unchanged. They differ from Go's rooms:
+`packages/board` has the rules of a room for any two-player board game, and `apps/server/src/board-room.ts` its Durable Object. Each game has its own class, address (`/othello/rooms`) and storage; Go keeps its older room and address. They differ from Go's rooms:
 - Taking back, pausing and a rematch need the other player's consent. A rematch stays in the room and swaps sides, up to 20 games.
 - The clock is a total for each side and stops during a pause.
 - The host sets how long a disconnected player is waited for. After that the other player may end the game and win, or go on waiting.
@@ -21,7 +22,7 @@ Two friends play on separate devices through a room link. No account is needed. 
 - Addresses `/poker/rooms` and `/dummy/rooms`. `card-room.ts` runs the table of `packages/cards`: seats, deals, turns, computer players and time.
 - A person gets a view made for their seat. The deck and the closed cards of others are never sent.
 - A table stores each step once. Waits under 10 seconds use a timer in memory, with an alarm as a spare.
-- Tables take their steps from a shared daily budget, `STEP_BUDGET`, 300 at a time.
+- Tables take their steps from a shared daily budget, `STEP_BUDGET`, 300 at a time. From 80% on, no new table with computer players opens. Players are told when 80% of the day's rooms are used.
 - A table without people closes, and is deleted a day after its last change.
 
 ## Privacy and limits

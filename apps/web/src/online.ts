@@ -6,4 +6,4 @@ import { roomsOf, type Connection as RoomConnection } from './rooms.ts';
 export const rooms = roomsOf<RoomView, Command, Refusal>({ key: 'go-sensei-rooms', path: '/rooms', route: 'online' });
 
 export type Connection = RoomConnection<RoomView, Command, Refusal>;
-export const createRoom = (config: GameConfig, color: Color) => rooms.create({ config, color });
+export const createRoom = (config: GameConfig, color: Color, open: boolean) => rooms.create({ config, color, open });

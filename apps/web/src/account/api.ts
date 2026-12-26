@@ -5,10 +5,14 @@ import { memberToken } from './auth.ts';
 
 export interface Player { id: string; name: string; avatar: string; photo: string | null }
 export interface Tally { game: GameId; kind: 'ranked' | 'casual' | 'ai'; wins: number; losses: number; draws: number }
-export interface Profile extends Player { ratings: { game: GameId; rating: number; played: number }[]; stats: Tally[] | null }
-export interface Me extends Profile { hasPhoto: boolean; open: boolean }
+/** Hands at card tables: with people only, with computer players among them, or against the AI on a device. */
+export interface CardTally { game: GameId; kind: 'casual' | 'mixed'; hands: number; wins: number; draws: number; gain: number }
+export interface Profile extends Player { cards: CardTally[] | null; ratings: { game: GameId; rating: number; played: number }[]; stats: Tally[] | null }
+export interface Me extends Profile { hasPhoto: boolean; open: boolean; /** May open the administration page. */ owner: boolean }
 export interface Friend extends Player { state: 'friend' | 'asked' | 'asking' | 'blocked' }
 export interface Match { id: string; game: GameId; kind: 'ranked' | 'casual'; won: boolean | null; reason: string; seconds: number; ended: number; change: number | null; rival: string | null }
+
+export interface Sitting extends CardTally { id: string; seconds: number; ended: number }
 
 export class ApiError extends Error {
   readonly status: number;

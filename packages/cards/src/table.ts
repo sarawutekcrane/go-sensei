@@ -33,7 +33,14 @@ export interface CardGame<H, O, A, V> {
   /** The computer player's choice. It gets only what a person in its seat would see. */
   think(view: V, level: Level, random: Random): A;
   scores(hand: H): readonly { seat: number; score: number }[];
+  /** What a finished hand was for each player in it, for the statistics. */
+  outcomes(hand: H): readonly Outcome[];
+  /** The options of a table that the matchmaker opens. */
+  usual: O;
 }
+
+/** Won, lost, or null for neither. The gain is in the game's own measure: big blinds or points. */
+export interface Outcome { seat: number; won: boolean | null; gain: number }
 
 export interface Seat {
   /** Tells this person or bot from the next one in the same chair. */

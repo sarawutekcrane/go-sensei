@@ -166,3 +166,15 @@ describe('a hand of poker', () => {
     expect(Math.max(...h.deck.map(rankOf))).toBe(12);
   });
 });
+
+it('counts a hand as won by gaining chips, in big blinds', () => {
+  const counts = (h: Hand) => poker.outcomes(h).map((o) => [o.won, o.gain]);
+  // Heads-up: the button calls, the other bets and everyone else gives up. The uncalled bet is no gain.
+  const h = deal([100, 100]);
+  const other = h.players.find((p) => p.seat !== h.turn)!.seat;
+  const out = poker.outcomes(act(h, 'call', 20, 'fold'));
+  expect(out.find((o) => o.seat === other)).toMatchObject({ won: true, gain: 1 });
+  expect(out.reduce((sum, o) => sum + o.gain, 0)).toBe(0);
+  const tie = fix(deal([100, 100]), { 0: 'As Kd', 1: 'Ah Kc' }, '2c 7d 9h Js 4c');
+  expect(counts(act(tie, 'call', 'check', 'check', 'check', 'check', 'check', 'check', 'check'))).toEqual([[null, 0], [null, 0]]);
+});

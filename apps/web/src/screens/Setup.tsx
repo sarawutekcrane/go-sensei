@@ -46,6 +46,7 @@ export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
   const [time, setTime] = useState(last.time);
   const [failed, setFailed] = useState(false);
   const [problem, setProblem] = useState<MessageKey | null>(null);
+  const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const komi = customKomi ?? (handicap > 0 ? HANDICAP_KOMI : RULE_PROFILES[rules].defaultKomi);
   const setKomi = (k: number) => setCustomKomi(Math.max(-50, Math.min(50, k)));
@@ -60,7 +61,7 @@ export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
       setProblem(null);
       setCreating(true);
       try {
-        go(`online/${await createRoom(config, seat)}`);
+        go(`online/${await createRoom(config, seat, open)}`);
       } catch (e) {
         setProblem(problemText(e));
         setCreating(false);
@@ -117,7 +118,12 @@ export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
         </div>
         <p className="help">{t('komiHelp')} {t('lockedRules')}</p>
         <TimeChoice value={time} onChange={setTime} mode={mode} />
-        {mode !== 'online' && <CoachChoice />}
+        {mode !== 'online' ? <CoachChoice /> : (
+          <>
+            <label className="toggle"><span>{t('makeOpen')}</span><input type="checkbox" role="switch" checked={open} onChange={(e) => setOpen(e.target.checked)} /></label>
+            <p className="help">{t('makeOpenHelp')}</p>
+          </>
+        )}
         {failed && <p className="alert" role="alert">{t('saveFailed')}</p>}
         {problem && <p className="alert" role="alert">{t(problem)}</p>}
         <div className="form-action"><button className="btn primary big" disabled={creating} onClick={start}>{t(mode !== 'online' ? 'start' : creating ? 'connecting' : 'createRoom')}</button></div>

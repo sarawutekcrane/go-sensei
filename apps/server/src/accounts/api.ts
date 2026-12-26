@@ -1,12 +1,17 @@
 import { newCode, readBody } from '../shared.ts';
+import { isOwner } from './admin.ts';
 import { identify, type AuthEnv, type Identity } from './auth.ts';
 import { database } from './database.ts';
 import { START_RATING, monthOf } from './results.ts';
 
-export interface ApiEnv extends AuthEnv { DB: D1Database }
+export interface ApiEnv extends AuthEnv {
+  DB: D1Database;
+  /** The owner's id at the sign-in provider, or empty while there is no owner's page. */
+  OWNER: string;
+}
 
 /** Games that have a rating and a leaderboard. */
-export const RATED = new Set(['othello', 'checkers', 'makruk', 'chess']);
+export const RATED = new Set(['go', 'othello', 'checkers', 'makruk', 'chess']);
 const PLAYED = new Set(['go', 'othello', 'checkers', 'makruk', 'chess', 'poker', 'dummy']);
 export const AVATARS = new Set(['go', 'othello', 'checkers', 'makruk', 'chess', 'poker', 'dummy', 'red', 'orange', 'green', 'blue', 'purple', 'photo']);
 const REASONS = new Set(['cheating', 'stalling', 'name', 'other']);
@@ -14,6 +19,7 @@ const MAX_FRIENDS = 100;
 const ID = /^[A-HJ-NP-Z2-9]{10}$/;
 
 export interface User { id: string; name: string; avatar: string; picture: string | null; open: number }
+interface CardTally { game: string; kind: string; hands: number; wins: number; draws: number; gain: number }
 interface Tally { game: string; kind: string; wins: number; losses: number; draws: number }
 
 const problem = (error: string, status: number) => Response.json({ error }, { status });
@@ -63,12 +69,13 @@ export async function friendsOf(env: ApiEnv, user: string): Promise<string[]> {
 
 /** Totals by game and kind of opponent, with games against the AI kept apart. */
 async function record(db: D1Database, user: string) {
-  const [ratings, stats, ai] = await db.batch([
+  const [ratings, stats, ai, cards] = await db.batch([
     db.prepare('SELECT game, rating, played FROM ratings WHERE user = ?').bind(user),
     db.prepare('SELECT game, kind, wins, losses, draws FROM stats WHERE user = ?').bind(user),
     db.prepare("SELECT game, 'ai' AS kind, SUM(wins) AS wins, SUM(losses) AS losses, SUM(draws) AS draws FROM ai_stats WHERE user = ? GROUP BY game").bind(user),
+    db.prepare('SELECT game, kind, hands, wins, draws, gain FROM card_stats WHERE user = ?').bind(user),
   ]);
-  return { ratings: ratings!.results, stats: [...stats!.results, ...ai!.results] as Tally[] };
+  return { ratings: ratings!.results, stats: [...stats!.results, ...ai!.results] as Tally[], cards: cards!.results as CardTally[] };
 }
 
 /** Leaderboards are read often and change slowly, so one answer serves everyone for a minute. */
@@ -101,7 +108,7 @@ export async function accountRoute(request: Request, path: readonly string[], en
   const body = method === 'GET' || method === 'DELETE' ? {} : (await readBody(request)) ?? {};
 
   if (area === 'me') {
-    if (!id && method === 'GET') return Response.json({ ...card(me), hasPhoto: !!me.picture, open: !!me.open, ...(await record(db, me.id)) });
+    if (!id && method === 'GET') return Response.json({ ...card(me), hasPhoto: !!me.picture, open: !!me.open, owner: await isOwner(token!, env), ...(await record(db, me.id)) });
     if (!id && method === 'PUT') {
       const name = readName(body.name);
       const avatar = text(body.avatar);
@@ -114,7 +121,7 @@ export async function accountRoute(request: Request, path: readonly string[], en
       const friends = await friendsOf(env, me.id);
       // Results stay for the other player, without a link to this person.
       await db.batch([
-        ...['ratings', 'activity', 'stats', 'ai_stats'].map((table) => db.prepare(`DELETE FROM ${table} WHERE user = ?`).bind(me.id)),
+        ...['ratings', 'activity', 'stats', 'ai_stats', 'card_stats', 'sittings'].map((table) => db.prepare(`DELETE FROM ${table} WHERE user = ?`).bind(me.id)),
         db.prepare('DELETE FROM friends WHERE user = ? OR other = ?').bind(me.id, me.id),
         db.prepare('DELETE FROM reports WHERE by = ? OR about = ?').bind(me.id, me.id),
         db.prepare('UPDATE matches SET a = NULL WHERE a = ?').bind(me.id),
@@ -128,7 +135,8 @@ export async function accountRoute(request: Request, path: readonly string[], en
     if (id === 'matches' && method === 'GET') {
       const { results } = await db.prepare(`SELECT m.id, m.game, m.kind, m.winner, m.reason, m.seconds, m.ended, m.a = ?1 AS first, IIF(m.a = ?1, m.change_a, m.change_b) AS change, u.name AS rival
         FROM matches m LEFT JOIN users u ON u.id = IIF(m.a = ?1, m.b, m.a) WHERE m.id IN (SELECT id FROM matches WHERE a = ?1 UNION SELECT id FROM matches WHERE b = ?1) ORDER BY m.ended DESC LIMIT 50`).bind(me.id).all();
-      return Response.json({ matches: results.map((m) => ({ ...m, won: m.winner === null ? null : (m.winner === 0) === !!m.first })) });
+      const { results: sittings } = await db.prepare('SELECT id, game, kind, hands, wins, gain, seconds, ended FROM sittings WHERE user = ? ORDER BY ended DESC LIMIT 50').bind(me.id).all();
+      return Response.json({ sittings, matches: results.map((m) => ({ ...m, won: m.winner === null ? null : (m.winner === 0) === !!m.first })) });
     }
     if (id === 'ai' && method === 'PUT') {
       const device = text(body.device);
@@ -183,8 +191,9 @@ export async function accountRoute(request: Request, path: readonly string[], en
   if (area === 'players' && id && ID.test(id) && method === 'GET') {
     const u = await db.prepare('SELECT id, name, avatar, picture, open FROM users WHERE id = ?').bind(id).first<User>();
     if (!u) return problem('missing', 404);
-    const { ratings, stats } = await record(db, id);
-    return Response.json({ ...card(u), ratings, stats: u.open || u.id === me.id ? stats : null });
+    const { ratings, stats, cards } = await record(db, id);
+    const shown = u.open || u.id === me.id;
+    return Response.json({ ...card(u), ratings, stats: shown ? stats : null, cards: shown ? cards : null });
   }
 
   if (area === 'reports' && !id && method === 'POST') {

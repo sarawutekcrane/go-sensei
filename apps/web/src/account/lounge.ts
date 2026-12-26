@@ -11,7 +11,7 @@ interface State {
   /** Grows when the friend list changed on the server. */
   friendsVersion: number;
   invites: readonly Invite[];
-  seeking: { game: string; mode: SeekMode; since: number } | null;
+  seeking: { game: string; mode: SeekMode; since: number; /** Similar skill was asked for, but there are too few statistics. */ unknown?: boolean } | null;
   refused: Extract<LoungeOut, { type: 'refused' }>['reason'] | 'unreachable' | null;
   matched: { game: string; code: string; token: string } | null;
 }
@@ -44,7 +44,7 @@ function receive(m: LoungeOut) {
     case 'invited': return set({ invites: [...state.invites.filter((i) => i.code !== m.code), m].slice(-3) });
     case 'matched': return set({ matched: m, seeking: null });
     case 'refused': return set({ refused: m.reason, seeking: m.reason === 'offline' ? state.seeking : null });
-    case 'seeking': return; // Already shown when it was asked.
+    case 'seeking': return state.seeking && set({ seeking: { ...state.seeking, unknown: state.seeking.mode === 'skill' && m.mode === 'random' } });
   }
 }
 

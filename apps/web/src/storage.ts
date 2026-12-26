@@ -7,6 +7,7 @@ export type GameResult =
   | { kind: 'score'; winner: Color | null; margin: number; marks: Marks }
   | { kind: 'resign'; winner: Color }
   | { kind: 'time'; winner: Color }
+  | { kind: 'left'; winner: Color }
   | { kind: 'no-result'; winner: null };
 
 export interface Opponent {

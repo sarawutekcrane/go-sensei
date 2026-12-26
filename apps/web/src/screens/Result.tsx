@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { score, toSgf, type GameState } from '@go-sensei/rules';
 import { providerFor } from '../ai/providers.ts';
 import { go } from '../router.ts';
@@ -9,7 +10,7 @@ import { Page, ScoreTable, StoneIcon, useResultText } from '../ui.tsx';
 
 function downloadSgf(record: GameRecord) {
   const r = record.result;
-  const re = !r ? undefined : r.kind === 'no-result' ? 'Void' : r.kind === 'resign' ? `${r.winner}+R` : r.kind === 'time' ? `${r.winner}+T` : r.winner ? `${r.winner}+${r.margin}` : '0';
+  const re = !r ? undefined : r.kind === 'no-result' ? 'Void' : r.kind === 'resign' ? `${r.winner}+R` : r.kind === 'time' ? `${r.winner}+T` : r.kind === 'left' ? `${r.winner}+F` : r.winner ? `${r.winner}+${r.margin}` : '0';
   const date = new Date(record.createdAt).toISOString().slice(0, 10);
   const bot = record.ai && { [record.ai.human === 'B' ? 'white' : 'black']: `${record.ai.first ? `${providerFor(record.ai.first).name}, then ` : ''}${providerFor(record.ai.engine).name} (level ${record.ai.level})` };
   const url = URL.createObjectURL(new Blob([toSgf(record.config, record.actions, { result: re, date, ...bot })], { type: 'application/x-go-sgf' }));
@@ -20,7 +21,7 @@ function downloadSgf(record: GameRecord) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function Result({ record, state }: { record: GameRecord; state: GameState }) {
+export function Result({ record, state, children }: { record: GameRecord; state: GameState; children?: ReactNode }) {
   const { t } = useSettings();
   const resultText = useResultText();
   const timeText = useTimeText();
@@ -33,6 +34,7 @@ export function Result({ record, state }: { record: GameRecord; state: GameState
       <div className="result">
         <h2>{result?.winner && <StoneIcon color={result.winner} />}<span data-testid="result">{resultText(result)}</span></h2>
         <p className="help">{config.size}×{config.size} · {t(config.rules)} · {t('rowKomi')} {config.komi}{config.time && ` · ${timeText(config.time)}`}{record.ai && ` · ${record.ai.engine === 'katago' ? 'KataGo' : t('lightName')} ${t('level')} ${record.ai.level}${record.ai.first ? ` (${t('startedWithKataGo')})` : ''}`}</p>
+        {children}
         <div className="result-board">
           <Board size={config.size} board={state.board} coordinates={false} label={t('finalBoard')} owner={count?.owner}
             dead={marks ? new Set(marks.dead) : undefined} seki={marks ? new Set(marks.seki) : undefined} />

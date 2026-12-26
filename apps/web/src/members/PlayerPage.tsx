@@ -29,7 +29,7 @@ export function PlayerPage({ id }: { id: string }) {
         <div className="form">
           <div className="who"><Avatar player={p} /><div><strong>{p.name}</strong><small className="help code">{p.id}</small></div></div>
           {p.ratings.map((r) => <p key={r.game}>{t(GAMES.find((g) => g.id === r.game)!.name)}: {t('rating')} <strong>{r.rating}</strong> · {t('gamesPlayed', { n: r.played })}</p>)}
-          {p.stats ? <Stats stats={p.stats} /> : <p className="help">{t('statsHidden')}</p>}
+          {p.stats ? <Stats stats={p.stats} cards={p.cards ?? []} /> : <p className="help">{t('statsHidden')}</p>}
           {note && <p role="status" className="good">{t(note)}</p>}
           {state === undefined && <button className="btn primary" onClick={() => change('PUT')}>{t('add')}</button>}
           {state === 'asked' && <p className="help">{t('friend-asked')}</p>}

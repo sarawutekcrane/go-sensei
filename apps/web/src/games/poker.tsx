@@ -151,7 +151,7 @@ const def: TableDef<Hand, Options, Action, View> = {
   rules: ['pokerRule1', 'pokerRule2', 'pokerRule3', 'pokerRule4', 'pokerRule5', 'pokerRule6', 'chipsNote'],
   Help,
   game: poker,
-  first: { stack: 1000, small: 5, big: 10, refill: true },
+  first: poker.usual,
   places: 4,
   rooms: roomsOf<TableView<View, Options>, TableCommand<Action>, TableRefusal>({ key: 'einsun-poker-rooms', path: '/poker/rooms', route: 'poker/online' }),
   OptionsForm,

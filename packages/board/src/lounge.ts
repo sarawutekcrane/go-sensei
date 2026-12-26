@@ -16,13 +16,14 @@ export type LoungeOut =
   | { type: 'online'; friends: string[] }
   /** The friend list changed; the app should read it again. */
   | { type: 'friends' }
+  /** `mode` is what is really looked for: without enough statistics, "skill" becomes "random". */
   | { type: 'seeking'; game: string; mode: SeekMode }
   | { type: 'matched'; game: string; code: string; token: string }
   | { type: 'invited'; from: Person; game: string; code: string }
-  | { type: 'refused'; reason: 'sign-in' | 'full-today' | 'offline' | 'too-fast' };
+  | { type: 'refused'; reason: 'sign-in' | 'full-today' | 'full-bots' | 'paused' | 'offline' | 'too-fast' };
 
 /** A room anyone may join. */
-export interface OpenRoom { game: string; code: string; settings: RoomSettings; host: string | null; at: number }
+export interface OpenRoom { game: string; code: string; settings: RoomSettings; host: string | null; at: number; /** The host's place on the matchmaker's scale; card tables only. */ skill?: number | null; /** Go's board size. */ size?: number }
 
 export interface Seeker { id: string; user: string | null; game: string; mode: SeekMode; rating: number; since: number }
 
@@ -43,6 +44,12 @@ const fits = (a: Seeker, b: Seeker, now: number) => {
   const limit = Math.min(...[a, b].map((s) => (s.mode === 'random' ? Infinity : span(now - s.since))));
   return Math.abs(a.rating - b.rating) <= limit;
 };
+
+/** The best open table for someone, longest open first, or null. A table whose host has no statistics yet takes anyone. */
+export function tableFor(s: Seeker, tables: readonly OpenRoom[], now: number): OpenRoom | null {
+  const gap = (r: OpenRoom) => (s.mode === 'random' || r.skill == null ? 0 : Math.abs(r.skill - s.rating));
+  return tables.filter((r) => r.game === s.game && gap(r) <= span(now - s.since)).sort((a, b) => gap(a) - gap(b) || a.at - b.at)[0] ?? null;
+}
 
 /** Pairs the waiting players, longest wait first, each with the closest rating that fits. */
 export function pairUp(seekers: readonly Seeker[], now: number): [Seeker, Seeker][] {
