@@ -78,6 +78,14 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
+export function CoachChoice() {
+  const { settings, update, t } = useSettings();
+  return (
+    <Choice<Settings['coach']> label={t('coach')} value={settings.coach} onChange={(coach) => update({ coach })}
+      options={[{ value: 'off', text: t('off') }, { value: 'hint', text: t('coachHint') }, { value: 'full', text: t('coachFull') }]} />
+  );
+}
+
 /** Display options that are safe to change during a match; shared by Settings and the in-game menu. */
 export function BoardOptions() {
   const { settings, update, t } = useSettings();

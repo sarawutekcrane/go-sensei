@@ -17,7 +17,7 @@ export interface MoveRequest {
 
 /**
  * What an opponent returns: its move and how long it worked. It deliberately carries no win rate, score or
- * candidate list, because offline AI is an opponent and not a coach.
+ * candidate list: the opponent never gives advice. The coach is separate, in packages/coach.
  */
 export interface OpponentMove {
   move: Point | 'pass';

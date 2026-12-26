@@ -1,4 +1,5 @@
 import type { EngineId, Level } from '@go-sensei/ai';
+import type { PositionNote } from '@go-sensei/coach';
 import type { Action, Color, GameConfig, Marks } from '@go-sensei/rules';
 
 export type GameResult =
@@ -27,6 +28,8 @@ export interface GameRecord {
   config: GameConfig;
   actions: Action[];
   result: GameResult | null;
+  /** The coach's estimate before each move and after the last, once the player asked for a review. */
+  review?: (PositionNote | null)[];
 }
 
 const DB = 'go-sensei';
