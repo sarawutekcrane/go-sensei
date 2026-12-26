@@ -247,3 +247,41 @@ dialog .row { margin-top: 16px; }
 @media (max-width: 379px) { .soon { grid-template-columns: minmax(0, 1fr); } }
 .offline-game span { flex: 1; padding: 10px 0; }
 @media (min-aspect-ratio: 11/10) and (min-width: 560px) { .hub { max-width: 860px; } .hub .game-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hub .game-cards li:only-child { grid-column: 1 / -1; } .hub .soon { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.toggles { display: grid; }
+.toggle { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid var(--line); font-weight: 600; cursor: pointer; }
+.toggle input { appearance: none; flex: none; width: 48px; height: 28px; margin: 0; border-radius: 14px; border: 2px solid var(--muted); background: var(--bg); cursor: pointer; position: relative; }
+.toggle input::before { content: ''; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); }
+.toggle input:checked { background: var(--accent); border-color: var(--accent); }
+.toggle input:checked::before { left: 24px; background: var(--accent-text); }
+
+/* Members */
+.stack { display: grid; gap: 4px; font-weight: 600; }
+.stack input { min-height: 48px; min-width: 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.stack small { font-weight: 400; }
+.avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; object-fit: cover; }
+.avatar .game-icon { width: 100%; height: 100%; border-radius: 0; }
+.avatar.letter { color: #fff; font-weight: 600; font-size: 1.125rem; line-height: 1; }
+.avatar.red { background: #a8322a; } .avatar.orange { background: #a85a12; } .avatar.green { background: #2f7147; } .avatar.blue { background: #2f5f94; } .avatar.purple { background: #6f4694; }
+.who { display: flex; align-items: center; gap: 12px; }
+.who .avatar { width: 56px; height: 56px; }
+.who strong, .who small { display: block; overflow-wrap: anywhere; }
+.avatars { display: flex; flex-wrap: wrap; gap: 8px; }
+.avatars legend { font-weight: 600; margin-bottom: 6px; }
+.avatars label { padding: 3px; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
+.avatars label.selected { border-color: var(--accent); }
+.avatars label:has(:focus-visible) { outline: 3px solid var(--accent-strong); }
+.avatars input { position: absolute; opacity: 0; pointer-events: none; }
+.people { list-style: none; margin: 0; padding: 0; }
+.people li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); }
+.person { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0; border: 0; background: none; text-align: left; }
+.person span:last-child { min-width: 0; }
+.person strong, .person small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.ranking b { min-width: 1.8em; text-align: right; font-variant-numeric: tabular-nums; }
+.stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stats th, .stats td { padding: 6px 0 6px 8px; text-align: right; border-bottom: 1px solid var(--line); font-weight: 400; }
+.stats th:first-child { padding-left: 0; text-align: left; }
+.stats th small { display: block; color: var(--muted); }
+.stats thead th { font-size: 0.875rem; color: var(--muted); }
+.btn.wide { display: grid; text-align: left; padding: 8px 16px; }
+.btn.wide small { font-weight: 400; color: var(--muted); }

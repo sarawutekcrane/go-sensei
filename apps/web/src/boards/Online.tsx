@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_MATCHES, positions, undoLength, type Command, type OfferKind, type RoomView, type Side } from '@go-sensei/board';
 import type { MessageKey } from '../messages.ts';
+import { go } from '../router.ts';
 import { RoomGone, RoomScreens, WaitingRoom } from '../screens/Rooms.tsx';
 import { useSettings } from '../settings.tsx';
 import { clockText } from '../time-text.ts';
 import { Confirm, Page } from '../ui.tsx';
 import type { BoardDef } from './def.ts';
 import { playSound, vibrate } from './effects.ts';
+import { FindGame } from './FindGame.tsx';
 import { Frame, ResultPanel } from './Frame.tsx';
 import { saving, useOptions } from './options.ts';
 
 export function BoardOnline<S, M>({ def, code }: { def: BoardDef<S, M>; code?: string }) {
   const Match = useMemo(() => ({ code: c, token }: { code: string; token: string }) => <OnlineBoard def={def} code={c} token={token} />, [def]);
-  return <RoomScreens code={code} place={{ rooms: def.rooms, home: def.id, route: `${def.id}/online`, newRoute: `${def.id}/new-room`, Match }} />;
+  return <RoomScreens code={code} place={{ rooms: def.rooms, home: def.id, route: `${def.id}/online`, newRoute: `${def.id}/new-room`, Match, more: <FindGame def={def} /> }} />;
 }
 
 const OFFER: Record<OfferKind, MessageKey> = { undo: 'offerUndo', pause: 'offerPause', rematch: 'offerRematch' };
@@ -26,7 +28,7 @@ function OnlineBoard<S, M>({ def, code, token }: { def: BoardDef<S, M>; code: st
   if (!room) return <Page back={route} title={t('playFriend')}><p className="help" role="status">{t('connecting')}</p></Page>;
   const { time } = room.settings;
   if (!room.seated) {
-    return <WaitingRoom code={code} online={status === 'open'} link={def.rooms.link(code)} route={route}
+    return <WaitingRoom game={def.id} code={code} online={status === 'open'} link={def.rooms.link(code)} route={route}
       details={`${t(def.name)} · ${time ? t('minutes', { n: time / 60 }) : t('noTimeLimit')} · ${t('youPlay', { c: t(def.sides[room.you]) })}`} />;
   }
   return <Live def={def} room={room} send={send} connection={connection} />;
@@ -76,9 +78,9 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
     }
   }, [count, !!result, room.match]);
 
-  const names = ([0, 1] as const).map((s) => t(s === you ? 'you' : 'friend')) as [string, string];
+  const names = ([0, 1] as const).map((s) => (s === you ? t('you') : room.rival ? `${room.rival.name}${room.rival.rating ? ` ${room.rival.rating}` : ''}` : t('otherPlayer'))) as [string, string];
   const running = !!clock?.running && !guess;
-  const about = `${t('roomCode')} ${room.code} · ${settings.time ? t('minutes', { n: settings.time / 60 }) : t('noTimeLimit')}`;
+  const about = `${settings.ranked ? 'Ranked · ' : ''}${t('roomCode')} ${room.code} · ${settings.time ? t('minutes', { n: settings.time / 60 }) : t('noTimeLimit')}`;
   const trouble = status !== 'open' ? <p className="notice" role="alert">{t(clock?.running ? 'reconnectingTimed' : 'reconnecting')}</p>
     : away && (
       <div className="notice" role="status">
@@ -102,30 +104,31 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
       clock={clock && { left: clock.left, since: running ? at - clock.spent : null }}
       board={<def.Board state={state} moves={count} bottom={you} active={ready && !result && !paused && turn === you} legal={options.legal} animate={options.animate && !saving(options)}
         onMove={(m) => send({ type: 'move', move: m })} onRefuse={setMessage} />}
-      menu={(close) => !result && (
-        <>
-          {!paused && <button className="btn" disabled={!ready || !!offer} onClick={() => { close(); send({ type: 'offer', what: 'pause' }); }}>{t('askPause')}</button>}
-          <button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button>
+      menu={(close) => (
+        <>{room.rival && <button className="btn quiet" onClick={() => go(`player/${room.rival!.id}`)}>{room.rival.name}</button>}{!result && <>
+          {!paused && !settings.ranked && <button className="btn" disabled={!ready || !!offer} onClick={() => { close(); send({ type: 'offer', what: 'pause' }); }}>{t('askPause')}</button>}
+          <button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button></>}
         </>
       )}>
       {result ? (
         <>
           {request}
           <ResultPanel def={def} state={state} result={result} you={you} duration={room.duration}>
-            {!offer && room.match < MAX_MATCHES && <button className="btn primary" disabled={!ready} onClick={() => send({ type: 'offer', what: 'rematch' })}>{t('askRematch')}</button>}
+            {typeof room.change === 'number' && <p className="good">{t('rating')} {room.change > 0 ? '+' : ''}{room.change}</p>}
+            {!offer && !settings.ranked && room.match < MAX_MATCHES && <button className="btn primary" disabled={!ready} onClick={() => send({ type: 'offer', what: 'rematch' })}>{t('askRematch')}</button>}
           </ResultPanel>
           {trouble}
         </>
       ) : (
         <>
           <div className="status" role="status">
-            {message || (refused && !pending) ? <p className="alert">{t(message ?? 'moveRefused')}</p> : <><strong><def.Piece side={turn} />{t(pending ? 'sending' : turn === you ? 'yourTurn' : 'friendTurn')}</strong><span>{def.facts(state, t)}</span></>}
+            {message || (refused && !pending) ? <p className="alert">{t(message ?? 'moveRefused')}</p> : <><strong><def.Piece side={turn} />{t(pending ? 'sending' : turn === you ? 'yourTurn' : 'otherTurn')}</strong><span>{def.facts(state, t)}</span></>}
           </div>
           <p className="board-notice" role="status">{def.notice(state, t)}</p>
           {trouble}
           {request}
           {paused && <div className="notice" role="status"><p>{t('gamePaused')}</p><button className="btn primary" disabled={!ready} onClick={() => send({ type: 'resume' })}>{t('resume')}</button></div>}
-          <div className="tools"><button className="btn" disabled={!ready || !!offer || paused || undoLength(def.game, states, you as Side) === null} onClick={() => send({ type: 'offer', what: 'undo' })}>{t('askUndo')}</button></div>
+          {!settings.ranked && <div className="tools"><button className="btn" disabled={!ready || !!offer || paused || undoLength(def.game, states, you as Side) === null} onClick={() => send({ type: 'offer', what: 'undo' })}>{t('askUndo')}</button></div>}
         </>
       )}
       {resigning && <Confirm text={t('confirmResignYou')} action={t('resign')} onClose={() => setResigning(false)} onConfirm={() => { setResigning(false); send({ type: 'resign' }); }} />}

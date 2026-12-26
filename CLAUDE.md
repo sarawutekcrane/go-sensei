@@ -34,7 +34,8 @@ For Go, `Go-Sensei-Claude-Code-GitHub-Master-Prompt-EN.md` is the specification.
 - `packages/ai`: engine-independent opponent code: levels, KataGo queries and move selection, the light fallback engine. No DOM.
 - `packages/coach`: provable facts about moves, advice from a search result, and review of a finished game. No DOM.
 - `packages/online`: room logic and messages shared by server and client. No Cloudflare code, no DOM.
-- `apps/server`: the Cloudflare Worker for online rooms. See `docs/ONLINE.md`.
+- `apps/server`: the Cloudflare Worker for online rooms and members. See `docs/ONLINE.md` and `docs/ACCOUNTS.md`.
+- `apps/web/src/account` and `members`: sign-in, member data and their screens.
 - `apps/web/src/ai`: engine install and storage, workers, providers. The KataGo pack is defined in `engine-manifest.ts`.
 - `apps/web`: React + Vite PWA, served from `/go-sensei/`, hash routing. `src/sw.template.js` is the service worker.
 - `e2e`: Playwright tests against the production build.

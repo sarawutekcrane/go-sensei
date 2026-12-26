@@ -15,7 +15,7 @@ async function startGame(browser: Browser, setup: (page: Page) => Promise<void> 
   await white.goto(`#/othello/online/${code}`);
   await white.getByRole('button', { name: 'เข้าร่วมเกม' }).click();
   await expect(black.getByText('ตาของคุณ')).toBeVisible();
-  await expect(white.getByText('ตาของเพื่อน')).toBeVisible();
+  await expect(white.getByText('ตาของอีกฝ่าย')).toBeVisible();
   return { black, white, code };
 }
 

@@ -5,8 +5,8 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | Milestone | Development | Owner testing |
 |---|---|---|
 | 1 Shared foundation | Completed and live | Awaiting consolidated feedback |
-| 2 Othello | Completed | Ready for owner testing on the production site |
-| 3 Accounts and online services | Next | |
+| 2 Othello | Completed and live | Ready for owner testing |
+| 3 Accounts and online services | Completed except the real sign-in, which waits for the owner's Firebase project | Guests can already be matched and use open rooms |
 | 4 Thai checkers · 5 Makruk · 6 Chess · 7 Poker · 8 Thai Dummy | Not started | |
 | 9 Final integration | Not started | |
 
@@ -22,7 +22,7 @@ Owner acceptance is completed for no new game yet; it follows the consolidated l
 ## Othello: what is included
 Standard 8×8; AI with five levels or one that adapts, and three speeds; two players on one device; private online rooms with code and link, undo, pause and rematch by consent, and the waiting time the host chose; no clock, 5, 10 or 30 minutes, or 1 to 180 minutes; three board themes; legal moves, animation, sound, vibration, full screen and resource saver; automatic skip with a notice; disc counts, last move and number of legal moves; saved games; offline play.
 
-Known limits: levels have no rating. The AI was written for this project, because the free engines found (Edax, Egaroucid) are GPL programs without a ready browser build. Not tried on a real iPhone or iPad. iPhones offer no vibration and no full screen to web pages. Ranked and public matchmaking come with milestone 3.
+Known limits: levels have no rating. The AI was written for this project, because the free engines found (Edax, Egaroucid) are GPL programs without a ready browser build. Not tried on a real iPhone or iPad. iPhones offer no vibration and no full screen to web pages. 
 
 ## Evidence
 | Date | What | Result |
@@ -33,14 +33,18 @@ Known limits: levels have no rating. The AI was written for this project, becaus
 | 26 Dec 2026 | Othello AI: each level against the one below | 36 of 40, 38 of 40, 20 of 20, 6 of 6 won |
 | 26 Dec 2026 | Othello in the browser: local, AI offline, clock, options, seven screen sizes; two and three players online on a local server | Passed |
 
+| 26 Dec 2026 | Othello on the live site: 29 checks at phone size, one whole online game each of Othello and Go | Passed |
+| 26 Dec 2026 | Accounts, friends, invitations, matching, ranked, leaderboards and open rooms, with a stand-in for sign-in | Passed |
+
 ## Rollback
 Revert the merge commit. The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms.
 
 ## Open owner decisions
-Asked before each game starts: Thai checkers and Makruk rule choices, poker rule profile, Dummy DR-I1 to DR-I7.
+- Firebase project for sign-in: its public key, project id and Google client id ([../ACCOUNTS.md](../ACCOUNTS.md)).
+- Asked before each game starts: Thai checkers and Makruk rule choices, poker rule profile, Dummy DR-I1 to DR-I7.
 
 ## Next
-Accounts, friends, matchmaking, ranking, statistics and leaderboards.
+Thai checkers. Left for the final integration: ranked play and open rooms for Go, the administrator's page (reports are already stored), usage warnings, and a tested restore of the database.
 
 ---
 

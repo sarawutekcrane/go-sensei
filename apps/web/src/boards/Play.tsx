@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { other, positions, undoLength, type Result, type Side } from '@go-sensei/board';
+import { countAiGame } from '../account/ai-stats.ts';
 import type { MessageKey } from '../messages.ts';
 import { go } from '../router.ts';
 import { useSettings } from '../settings.tsx';
@@ -130,6 +131,7 @@ function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecor
     if (options.sound) playSound('end');
     // The level follows results once per game; a reload cannot count a game twice, because it is saved as finished.
     if (ai?.adaptive) writeOptions(def.id, { auto: adapt(readOptions(def.id).auto, end.winner === null ? null : end.winner === ai.human) });
+    if (ai) countAiGame(def.id, end.winner === null ? null : end.winner === ai.human);
     return { result: end };
   };
   const move = (m: M) => {

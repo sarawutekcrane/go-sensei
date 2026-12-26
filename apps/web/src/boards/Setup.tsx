@@ -42,6 +42,7 @@ export function BoardSetup<S, M>({ def, mode }: { def: BoardDef<S, M>; mode: 'ai
   const { t } = useSettings();
   const { options, change } = useOptions(def.id);
   const online = useOnline();
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<MessageKey | null>(null);
   const { side, time, level, auto, grace, speed } = options;
@@ -51,7 +52,7 @@ export function BoardSetup<S, M>({ def, mode }: { def: BoardDef<S, M>; mode: 'ai
     setProblem(null);
     setBusy(true);
     try {
-      if (mode === 'online') return go(`${def.id}/online/${await def.rooms.create({ settings: { time, grace }, first: mine })}`);
+      if (mode === 'online') return go(`${def.id}/online/${await def.rooms.create({ settings: { time, grace }, first: mine, open })}`);
       const record = createBoardRecord(def.id, time, mode === 'ai' ? { human: mine, level: level === 'auto' ? auto.level : level, adaptive: level === 'auto' } : null);
       await boardGames.save(record);
       go(`${def.id}/game/${record.id}`);
@@ -90,6 +91,8 @@ export function BoardSetup<S, M>({ def, mode }: { def: BoardDef<S, M>; mode: 'ai
               </select>
             </label>
             <p className="help">{t('graceHelp')}</p>
+            <label className="toggle"><span>{t('makeOpen')}</span><input type="checkbox" role="switch" checked={open} onChange={(e) => setOpen(e.target.checked)} /></label>
+            <p className="help">{t('makeOpenHelp')}</p>
           </>
         )}
         <details className="rules"><summary>{t('boardLook')}</summary><div className="form"><DisplayOptions options={options} change={change} /></div></details>
