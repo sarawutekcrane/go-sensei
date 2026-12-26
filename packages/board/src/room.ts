@@ -9,7 +9,12 @@ export interface RoomSettings {
   time: number | null;
   /** Seconds a player may be disconnected before the other may end the game, or null to wait without limit. */
   grace: number | null;
+  /** A rated game between members, made by the matchmaker. No undo, pause or rematch, and the clock runs from the start. */
+  ranked?: true;
 }
+
+/** What a player may know about the other one. */
+export interface Person { id: string; name: string; rating: number | null }
 
 export type OfferKind = 'undo' | 'pause' | 'rematch';
 
@@ -67,6 +72,10 @@ export interface RoomView<M> {
   clock: { left: readonly [number, number]; spent: number; running: boolean } | null;
   /** Milliseconds from the start to the end of a finished game. */
   duration: number | null;
+  /** The other player, if they are signed in. */
+  rival?: Person | null;
+  /** How this player's rating changed, once a ranked game is recorded. */
+  change?: number | null;
 }
 
 export type ClientMessage<M> = { type: 'hello'; token: string } | { type: 'command'; id: string; version: number; command: Command<M> };
@@ -89,6 +98,15 @@ export const newRoom = (settings: RoomSettings, first: Player): Room<never> => (
   settings, match: 1, first, moves: [], version: 0, offer: null, paused: false, result: null, recent: [], clock: freshClock(settings), away: [null, null], startedAt: null, endedAt: null,
 });
 
+/** Time for both players' apps to open a room that the matchmaker made. */
+const ARRIVAL = 10_000;
+
+/** A room for two players who were just matched. Both count as away until they connect. */
+export function matchedRoom(settings: RoomSettings, first: Player, now: number): Room<never> {
+  const room = newRoom(settings, first);
+  return { ...room, startedAt: now, away: [now, now], clock: room.clock && { ...room.clock, since: settings.ranked ? now + ARRIVAL : null } };
+}
+
 export const sideOf = (room: Pick<Room<unknown>, 'first'>, player: Player): Side => (player === room.first ? 0 : 1);
 
 /** The rules of a room for one game. */
@@ -105,8 +123,8 @@ export function roomRules<S, M>(game: BoardGame<S, M>) {
   };
   const stateOf = (room: Room<M>): S => statesOf(room.moves).at(-1)!;
 
-  /** Each side's first turn is free, so nobody loses time before they have arrived. */
-  const timed = (room: Room<M>) => !!room.clock && !room.result && !room.paused && room.moves.length >= 2;
+  /** Each side's first turn is free, so nobody loses time before they have arrived. Ranked games have a set start instead. */
+  const timed = (room: Room<M>) => !!room.clock && !room.result && !room.paused && (!!room.settings.ranked || room.moves.length >= 2);
 
   type Change = Partial<Room<M>> | Refusal;
   function run(room: Room<M>, player: Player, command: Command<M>, now: number): Change {
@@ -127,7 +145,7 @@ export function roomRules<S, M>(game: BoardGame<S, M>) {
       case 'resign':
         return { offer: null, paused: false, result: { winner: other(side), reason: 'resign' } };
       case 'offer': {
-        if (room.offer) return 'not-now';
+        if (room.offer || room.settings.ranked) return 'not-now';
         const possible = command.what === 'rematch' ? !!room.result && room.match < MAX_MATCHES
           : !room.result && !room.paused && (command.what === 'pause' || undoLength(game, statesOf(room.moves), side) !== null);
         return possible ? { offer: { what: command.what, by: player } } : 'not-now';

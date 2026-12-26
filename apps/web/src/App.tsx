@@ -1,7 +1,9 @@
+import { setMember, useLounge, dismissInvite } from './account/lounge.ts';
+import { useMember } from './account/auth.ts';
 import { Component, Suspense, lazy, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
-import type { GameId } from './games.ts';
+import { GAMES, type GameId } from './games.ts';
 import { applyUpdate, keepOffline, usePwa } from './pwa.ts';
-import { useRoute } from './router.ts';
+import { go, useRoute } from './router.ts';
 import { Hub } from './screens/Hub.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
 import { useSettings } from './settings.tsx';
@@ -12,6 +14,9 @@ type GameScreen = LazyExoticComponent<ComponentType<{ route: string[] }>>;
 /** Loaded when the player opens the game, then kept on the device for offline play. */
 const Go: GameScreen = lazy(() => import('./games/go.tsx'));
 const Othello: GameScreen = lazy(() => import('./games/othello.tsx'));
+/** Account, friends and rankings. */
+const Members = lazy(() => import('./members/index.tsx'));
+const MEMBER_ROUTES = new Set(['account', 'friends', 'player', 'ranking']);
 
 const GO_ROUTES = new Set(['go', 'local', 'ai', 'online-new', 'online', 'offline-ai', 'game', 'learn', 'puzzles', 'history']);
 
@@ -50,19 +55,39 @@ function OpenGame({ id, Screen, route }: { id: GameId; Screen: GameScreen; route
   return <Screen route={route} />;
 }
 
+/** An invitation from a friend, shown on every screen. */
+function Invites() {
+  const { t } = useSettings();
+  const invite = useLounge().invites.at(-1);
+  const game = GAMES.find((g) => g.open && g.id === invite?.game);
+  if (!invite || !game) return null;
+  const close = () => dismissInvite(invite.code);
+  return (
+    <div className="banner" role="alert">{t('invitedYou', { n: invite.from.name, g: t(game.name) })}
+      <button className="btn small" onClick={() => { close(); go(`${game.id === 'go' ? '' : `${game.id}/`}online/${invite.code}`); }}>{t('joinRoom')}</button>
+      <button className="btn small" onClick={close}>{t('notNow')}</button>
+    </div>
+  );
+}
+
 export function App() {
   const route = useRoute();
   const { t } = useSettings();
   const { updateReady } = usePwa();
   const game = gameFor(route[0]);
+  const member = useMember();
+  useEffect(() => setMember(member), [member]);
   return (
     <>
       {updateReady && <div className="banner" role="status">{t('updateReady')}<button className="btn small" onClick={applyUpdate}>{t('updateNow')}</button></div>}
+      <Invites />
       {game ? (
         <LoadGuard key={game.id} fallback={<LoadFailed />}>
           <Suspense fallback={<p className="loading help" role="status">{t('loadingGame')}</p>}><OpenGame {...game} route={route} /></Suspense>
         </LoadGuard>
-      ) : route[0] === 'settings' ? <SettingsScreen from={route[1]} /> : <Hub />}
+      ) : route[0] === 'settings' ? <SettingsScreen from={route[1]} />  : MEMBER_ROUTES.has(route[0] ?? '') ? (
+        <LoadGuard fallback={<LoadFailed />}><Suspense fallback={null}><Members route={route} /></Suspense></LoadGuard>
+      ) : <Hub />}
     </>
   );
 }

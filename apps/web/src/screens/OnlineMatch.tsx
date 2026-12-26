@@ -32,7 +32,7 @@ function Waiting({ room, online }: { room: RoomView; online: boolean }) {
   const timeText = useTimeText();
   const { size, rules, komi, handicap, time } = room.config;
   return (
-    <WaitingRoom code={room.code} online={online} link={rooms.link(room.code)} route="online"
+    <WaitingRoom game="go" code={room.code} online={online} link={rooms.link(room.code)} route="online"
       details={`${size}×${size} · ${t(rules)} · ${t('rowKomi')} ${komi}${handicap > 0 ? ` · ${t('handicap')} ${handicap}` : ''} · ${time ? timeText(time) : t('noTimeLimit')} · ${t('youPlay', { c: name(room.you) })}`} />
   );
 }

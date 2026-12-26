@@ -1,5 +1,8 @@
-import { useState, type ComponentType, type FormEvent } from 'react';
+import { useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
+import { invite } from '../account/lounge.ts';
 import { ONLINE_URL } from '../env.ts';
+import type { GameId } from '../games.ts';
+import { InviteFriends } from '../members/Friends.tsx';
 import type { MessageKey } from '../messages.ts';
 import { useOnline } from '../pwa.ts';
 import { OnlineError, readCode, type Rooms } from '../rooms.ts';
@@ -17,6 +20,8 @@ export interface RoomPlace {
   route: string;
   newRoute: string;
   Match: ComponentType<{ code: string; token: string }>;
+  /** More ways to find a game, shown above the player's own rooms. */
+  more?: ReactNode;
 }
 
 /** Finding, joining and returning to rooms. The same for every game. */
@@ -28,7 +33,7 @@ export function RoomScreens({ code, place }: { code?: string; place: RoomPlace }
   return valid ? <RoomDoor key={valid} code={valid} place={place} /> : <Page back={place.route} title={t('playFriend')}><p className="alert" role="alert">{t('online-missing')}</p></Page>;
 }
 
-function Lobby({ rooms: { memberships, forget }, home, route, newRoute }: RoomPlace) {
+function Lobby({ rooms: { memberships, forget }, home, route, newRoute, more }: RoomPlace) {
   const { t, settings } = useSettings();
   const online = useOnline();
   const [text, setText] = useState('');
@@ -57,6 +62,7 @@ function Lobby({ rooms: { memberships, forget }, home, route, newRoute }: RoomPl
         </form>
         <p className="help">{t('onlineAbout')}</p>
       </div>
+      {more}
       {Object.keys(rooms).length > 0 && <h2 className="list-title">{t('yourRooms')}</h2>}
       <ul className="games">
         {Object.entries(rooms).sort(([, a], [, b]) => b.at - a.at).map(([code, m]) => (
@@ -102,7 +108,7 @@ function RoomDoor({ code, place: { rooms: { memberships, join: joinRoom }, route
 }
 
 /** Shown to the player who made the room until the other one arrives. */
-export function WaitingRoom({ code, online, link, route, details }: { code: string; online: boolean; link: string; route: string; details: string }) {
+export function WaitingRoom({ game, code, online, link, route, details }: { game: GameId; code: string; online: boolean; link: string; route: string; details: string }) {
   const { t } = useSettings();
   const [copied, setCopied] = useState(false);
   const copy = () => navigator.clipboard.writeText(link).then(() => setCopied(true), () => undefined);
@@ -115,6 +121,7 @@ export function WaitingRoom({ code, online, link, route, details }: { code: stri
         <button className={`btn ${'share' in navigator ? '' : 'primary big'}`} onClick={copy}>{t(copied ? 'copied' : 'copyLink')}</button>
         <p className="link">{link}</p>
         <p className="help">{details}</p>
+        <InviteFriends onInvite={(friend) => invite(friend, game, code)} />
         <p className="help">{t('inviteHelp')}</p>
       </div>
     </Page>

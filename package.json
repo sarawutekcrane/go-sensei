@@ -14,7 +14,7 @@
     "dev": "npm run dev -w @go-sensei/web",
     "build": "npm run build -w @go-sensei/web",
     "preview": "npm run preview -w @go-sensei/web",
-    "build:online-test": "VITE_ONLINE_URL=http://localhost:8787 OUT_DIR=./dist-online npm run build",
+    "build:online-test": "VITE_ONLINE_URL=http://localhost:8787 VITE_FIREBASE_KEY=test VITE_GOOGLE_CLIENT=test VITE_AUTH_TEST=http://localhost:8788 OUT_DIR=./dist-online npm run build",
     "preview:online-test": "npm exec -w @go-sensei/web -- vite preview --bypass-lock --port 4174 --strictPort --outDir dist-online",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/server/tsconfig.json",
     "test": "vitest run",

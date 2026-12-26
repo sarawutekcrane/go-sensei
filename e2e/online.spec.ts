@@ -142,10 +142,10 @@ test('the server refuses other websites, unknown rooms and invalid settings', as
 test('the player is told when the friend leaves and when they return', async ({ browser }) => {
   const { black, white, code } = await startGame(browser);
   await white.goto('#/go');
-  await expect(black.getByText('เพื่อนไม่ได้อยู่ในห้องตอนนี้')).toBeVisible();
+  await expect(black.getByText('อีกฝ่ายไม่ได้อยู่ในห้องตอนนี้')).toBeVisible();
   await white.goto('#/online');
   await white.getByRole('button', { name: new RegExp(code) }).click();
-  await expect(black.getByText('เพื่อนไม่ได้อยู่ในห้องตอนนี้')).toBeHidden();
+  await expect(black.getByText('อีกฝ่ายไม่ได้อยู่ในห้องตอนนี้')).toBeHidden();
 });
 
 test('the server keeps the time and ends the game while the player to move is away', async ({ browser }) => {
@@ -172,7 +172,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
     const { black, white } = await startGame(browser, true);
     await white.close();
     await black.setViewportSize({ width, height });
-    await expect(black.getByText('เพื่อนไม่ได้อยู่ในห้องตอนนี้')).toBeVisible();
+    await expect(black.getByText('อีกฝ่ายไม่ได้อยู่ในห้องตอนนี้')).toBeVisible();
     const page = await black.evaluate(() => ({ x: document.documentElement.scrollWidth - innerWidth, y: document.documentElement.scrollHeight - innerHeight }));
     expect(page).toEqual({ x: 0, y: 0 });
     const board = (await black.getByTestId('board').boundingBox())!;

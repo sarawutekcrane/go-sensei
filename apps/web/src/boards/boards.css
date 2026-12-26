@@ -12,12 +12,6 @@
 .board-result h2 { display: flex; align-items: center; gap: 8px; font-size: 1.375rem; }
 .final-score { margin-left: auto; font-variant-numeric: tabular-nums; }
 .board-game .clock { justify-content: center; }
-.toggles { display: grid; }
-.toggle { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid var(--line); font-weight: 600; cursor: pointer; }
-.toggle input { appearance: none; flex: none; width: 48px; height: 28px; margin: 0; border-radius: 14px; border: 2px solid var(--muted); background: var(--bg); cursor: pointer; position: relative; }
-.toggle input::before { content: ''; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); }
-.toggle input:checked { background: var(--accent); border-color: var(--accent); }
-.toggle input:checked::before { left: 24px; background: var(--accent-text); }
 .rules summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .rules summary::before { content: '›'; width: 18px; }
 .rules[open] summary::before { transform: rotate(90deg); }

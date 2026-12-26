@@ -6,18 +6,31 @@ import {
 import { readSettings } from '@go-sensei/board';
 import { othello } from '@go-sensei/othello';
 import type { Color, GameConfig } from '@go-sensei/rules';
+import { accountRoute, memberOf, type ApiEnv } from './accounts/api.ts';
+import { cleanUp } from './accounts/results.ts';
 import { Budget, boardRoom, boardRoute, type RoomStub } from './board-room.ts';
+import { lounge } from './lounge.ts';
 import { DAY, MAX_MESSAGES, MAX_SOCKETS, WINDOW, newCode, readBody, sha256 } from './shared.ts';
 
 export { Budget };
-export class OthelloRoom extends boardRoom(othello) {}
+export class OthelloRoom extends boardRoom('othello', othello) {}
 
-interface Env {
+/** The rooms of a game other than Go, by the game's name in addresses. */
+const roomsOf = (env: Env, game: string) => (game === 'othello' ? env.OTHELLO_ROOMS : null);
+const takeRoom = (env: Env) => env.BUDGET.getByName('rooms').take(env.ROOM_BUDGET);
+export class Lounge extends lounge<Env>((env) => ({
+  roomOf: (game, code) => (roomsOf(env, game)?.getByName(code) as unknown as RoomStub | undefined) ?? null,
+  takeRoom: () => takeRoom(env),
+})) {}
+
+interface Env extends ApiEnv {
   ROOMS: DurableObjectNamespace<GameRoom>;
   CREATE_LIMIT: RateLimit;
   JOIN_LIMIT: RateLimit;
   ALLOWED_ORIGINS: string;
   OTHELLO_ROOMS: DurableObjectNamespace<OthelloRoom>;
+  LOUNGE: DurableObjectNamespace<Lounge>;
+  API_LIMIT: RateLimit;
   BUDGET: DurableObjectNamespace<Budget>;
   /** Most rooms per day for all games other than Go. */
   ROOM_BUDGET: number;
@@ -171,17 +184,32 @@ export class GameRoom extends DurableObject<Env> {
   }
 }
 
-async function route(request: Request, env: Env): Promise<Response> {
+async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const [, rooms, code, action, extra, ...more] = new URL(request.url).pathname.split('/');
   const address = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  const { OTHELLO_ROOMS, BUDGET, ROOM_BUDGET } = env;
-  if (rooms === 'othello' && more.length === 0) {
-    return boardRoute(request, address, [code, action, extra].filter((x) => x !== undefined), {
-      room: (c) => OTHELLO_ROOMS.getByName(c) as unknown as RoomStub, readSettings, createLimit: env.CREATE_LIMIT, joinLimit: env.JOIN_LIMIT,
-      budget: () => BUDGET.getByName('rooms').take(ROOM_BUDGET),
+  const path = [rooms, code, action, extra, ...more].filter((x) => x !== undefined);
+  const game = roomsOf(env, rooms ?? '');
+  if (game) {
+    return boardRoute(request, address, path.slice(1), {
+      room: (c) => game.getByName(c) as unknown as RoomStub, readSettings, createLimit: env.CREATE_LIMIT, joinLimit: env.JOIN_LIMIT, budget: () => takeRoom(env),
+      person: async () => {
+        const token = /^Bearer (.+)$/.exec(request.headers.get('Authorization') ?? '')?.[1];
+        // A room must open even when the members' database does not answer; the game then counts for nobody.
+        const member = token ? await memberOf(token, env).catch(() => null) : null;
+        return member && { id: member.id, name: member.name, rating: null };
+      },
     });
   }
-  if (rooms !== 'rooms' || extra !== undefined) return new Response(null, { status: 404 });
+  if (rooms !== 'rooms') {
+    if (!(await env.API_LIMIT.limit({ key: address })).success) return Response.json({ error: 'too-many' }, { status: 429 });
+    const lobby = env.LOUNGE.getByName('main');
+    if (rooms === 'lounge' && action === undefined) {
+      if (request.headers.get('Upgrade') === 'websocket' && code === undefined) return lobby.fetch(request);
+      return request.method === 'GET' && code ? Response.json({ rooms: await lobby.rooms(code) }) : new Response(null, { status: 404 });
+    }
+    return (await accountRoute(request, path, env, (users) => ctx.waitUntil(lobby.refresh(users)))) ?? new Response(null, { status: 404 });
+  }
+  if (extra !== undefined) return new Response(null, { status: 404 });
   const allowed = await (code === undefined ? env.CREATE_LIMIT : env.JOIN_LIMIT).limit({ key: address });
   if (!allowed.success) return Response.json({ error: 'too-many' }, { status: 429 });
 
@@ -209,16 +237,19 @@ async function route(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin');
     // Browsers always send Origin here, so other websites cannot use a visitor's browser to reach rooms.
     if (!origin || !env.ALLOWED_ORIGINS.split(' ').includes(origin)) return new Response(null, { status: 403 });
-    const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', Vary: 'Origin' };
+    const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', Vary: 'Origin' };
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-    const response = await route(request, env);
+    const response = await route(request, env, ctx);
     if (response.webSocket) return response;
     const out = new Response(response.body, response);
     for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
     return out;
+  },
+  async scheduled(_event, env) {
+    await cleanUp(env.DB, Date.now());
   },
 } satisfies ExportedHandler<Env>;

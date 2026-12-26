@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
-import { newRoom, rival, roomRules, type BoardGame, type Player, type Room, type RoomSettings, type ServerMessage } from '@go-sensei/board';
+import { matchedRoom, newRoom, rival, roomRules, sideOf, type BoardGame, type OpenRoom, type Person, type Player, type Room, type RoomSettings, type RoomView, type ServerMessage } from '@go-sensei/board';
 import { CLOSE_DENIED, CLOSE_GONE, CLOSE_TOO_FAST, CODE, TOKEN } from '@go-sensei/online';
+import { recordMatch, type FinishedMatch } from './accounts/results.ts';
 import { DAY, MAX_MESSAGES, MAX_SOCKETS, WINDOW, newCode, readBody, sha256 } from './shared.ts';
 
 interface Stored<M> {
@@ -8,16 +9,37 @@ interface Stored<M> {
   room: Room<M>;
   /** SHA-256 of each player's secret. The secret itself is never stored or logged. */
   seats: [string | null, string | null];
+  /** Who sits there, if they are signed in. */
+  people?: [Person | null, Person | null];
+  /** Listed for anyone to join until the second seat is taken. */
+  open?: boolean;
+  /** A result that the members' database has not confirmed yet. */
+  unsent?: FinishedMatch;
+  /** Rating changes of the last ranked game, by player. */
+  changes?: [number, number] | null;
   updatedAt: number;
 }
+
+/** The parts of the server a room reports to. */
+export interface RoomEnv {
+  DB: D1Database;
+  LOUNGE: DurableObjectNamespace<LoungeStub>;
+}
+/** The list of open rooms, kept by the lounge. */
+export interface LoungeStub extends Rpc.DurableObjectBranded { list(room: OpenRoom): Promise<void>; unlist(code: string): Promise<void> }
+
+/** Waits this long before trying the database again. */
+const RETRY = 60_000;
 
 /** An invitation nobody accepts is deleted after a day, any other room 30 days after its last change. */
 const lifetime = (s: Stored<unknown>) => (s.seats[1] ? 30 * DAY : DAY);
 
 /** What the routes need from a room, whatever its game. */
 export interface RoomStub {
-  create(code: string, settings: RoomSettings, first: Player, token: string): Promise<boolean>;
-  join(token: string): Promise<'ok' | 'missing' | 'full'>;
+  create(code: string, settings: RoomSettings, first: Player, token: string, person: Person | null, open: boolean): Promise<boolean>;
+  /** Seats two players the matchmaker brought together. */
+  createMatch(code: string, settings: RoomSettings, first: Player, tokens: [string, string], people: [Person | null, Person | null]): Promise<boolean>;
+  join(token: string, person: Person | null): Promise<'ok' | 'missing' | 'full'>;
   fetch(request: Request): Promise<Response>;
 }
 
@@ -25,13 +47,13 @@ export interface RoomStub {
  * The room of a two-player board game. Every game gets its own class, and so its own storage; Go keeps its older room.
  * Cloudflare runs exactly one instance per room, so commands are handled strictly one after another.
  */
-export function boardRoom<S, M>(game: BoardGame<S, M>) {
+export function boardRoom<S, M>(name: string, game: BoardGame<S, M>) {
   const rules = roomRules(game);
-  return class extends DurableObject<object> {
+  return class extends DurableObject<RoomEnv> {
     stored: Stored<M> | undefined;
     traffic = new WeakMap<WebSocket, { from: number; count: number }>();
 
-    constructor(ctx: DurableObjectState, env: object) {
+    constructor(ctx: DurableObjectState, env: RoomEnv) {
       super(ctx, env);
       this.stored = ctx.storage.kv.get<Stored<M>>('room');
       ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
@@ -40,31 +62,41 @@ export function boardRoom<S, M>(game: BoardGame<S, M>) {
     save(next: Stored<M>) {
       this.stored = { ...next, updatedAt: Date.now() };
       this.ctx.storage.kv.put('room', this.stored);
-      if (next.room.clock) this.arm(this.stored); // Otherwise the alarm only deletes old rooms, and may fire early.
+      if (next.room.clock || next.unsent) this.arm(this.stored); // Otherwise the alarm only deletes old rooms, and may fire early.
     }
 
     /** Wakes the room when a player runs out of time, even if both are away, or when the room has expired. */
     arm(s: Stored<M>) {
-      void this.ctx.storage.setAlarm(Math.min(s.updatedAt + lifetime(s), rules.deadline(s.room) ?? Infinity));
+      void this.ctx.storage.setAlarm(Math.min(s.updatedAt + lifetime(s), rules.deadline(s.room) ?? Infinity, s.unsent ? Date.now() + RETRY : Infinity));
     }
 
     /** Returns false if the code is already in use. */
-    async create(code: string, settings: RoomSettings, first: Player, token: string): Promise<boolean> {
+    async create(code: string, settings: RoomSettings, first: Player, token: string, person: Person | null, open: boolean): Promise<boolean> {
       const seat = await sha256(token);
       if (this.stored) return false;
-      this.save({ code, room: newRoom(settings, first), seats: [seat, null], updatedAt: 0 });
+      this.save({ code, room: newRoom(settings, first), seats: [seat, null], people: [person, null], open, updatedAt: 0 });
       await this.ctx.storage.setAlarm(Date.now() + DAY);
       return true;
     }
 
+    async createMatch(code: string, settings: RoomSettings, first: Player, tokens: [string, string], people: [Person | null, Person | null]): Promise<boolean> {
+      const seats = [await sha256(tokens[0]), await sha256(tokens[1])] as [string, string];
+      if (this.stored) return false;
+      this.save({ code, room: matchedRoom(settings, first, Date.now()), seats, people, updatedAt: 0 });
+      return true;
+    }
+
     /** Takes the free seat. Repeating it with the same secret keeps the same seat, so a lost reply is harmless. */
-    async join(token: string): Promise<'ok' | 'missing' | 'full'> {
+    async join(token: string, person: Person | null): Promise<'ok' | 'missing' | 'full'> {
       const seat = await sha256(token);
       const s = this.stored;
       if (!s) return 'missing';
       if (this.playerOf(seat) !== null) return 'ok';
       if (s.seats[1]) return 'full';
-      this.save({ ...s, seats: [s.seats[0], seat], room: { ...s.room, startedAt: Date.now() } });
+      // Two devices of one member play a friendly game that counts for nobody.
+      const guest = person && person.id === s.people?.[0]?.id ? null : person;
+      this.save({ ...s, seats: [s.seats[0], seat], people: [s.people?.[0] ?? null, guest], open: false, room: { ...s.room, startedAt: Date.now() } });
+      if (s.open) await this.lounge().unlist(s.code);
       this.broadcast();
       return 'ok';
     }
@@ -111,7 +143,7 @@ export function boardRoom<S, M>(game: BoardGame<S, M>) {
       if (!seats[1]) return this.send(ws, { type: 'refused', id, reason: 'waiting' });
       const out = rules.handle(room, player, id, version, command, Date.now());
       if (out.room !== room) {
-        this.save({ ...this.stored, room: out.room });
+        this.change(this.stored, out.room);
         this.broadcast();
       } else this.send(ws, { type: 'room', room: this.view(player) }); // The sender may have missed a change.
       this.send(ws, out.refused ? { type: 'refused', id, reason: out.refused } : { type: 'done', id });
@@ -132,10 +164,12 @@ export function boardRoom<S, M>(game: BoardGame<S, M>) {
     /** Remembers when a player left. It is stored, because an idle room is unloaded from memory. */
     setAway(player: Player, at: number | null) {
       const s = this.stored!;
-      if (s.room.away[player] === at) return;
+      if (s.room.away[player] === at && !(s.open && at === null)) return;
       const away: [number | null, number | null] = [...s.room.away];
       away[player] = at;
       this.save({ ...s, room: { ...s.room, away } });
+      // An open room is listed only while its host is there.
+      if (s.open) this.ctx.waitUntil(at === null ? this.lounge().list({ game: name, code: s.code, settings: s.room.settings, host: s.people?.[0]?.name ?? null, at: Date.now() }) : this.lounge().unlist(s.code));
     }
 
     override async alarm() {
@@ -143,9 +177,10 @@ export function boardRoom<S, M>(game: BoardGame<S, M>) {
       if (s) {
         const room = rules.expire(s.room, Date.now());
         if (room !== s.room) {
-          this.save({ ...s, room });
+          this.change(s, room);
           return this.broadcast();
         }
+        if (s.unsent) return this.report();
         if (s.updatedAt + lifetime(s) > Date.now()) return this.arm(s);
       }
       this.stored = undefined;
@@ -153,13 +188,47 @@ export function boardRoom<S, M>(game: BoardGame<S, M>) {
       await this.ctx.storage.deleteAll();
     }
 
+    /** Saves the next state of the room, and reports a result once when the game has just ended. */
+    change(s: Stored<M>, room: Room<M>) {
+      const ended = room.result && !(s.room.result && s.room.match === room.match);
+      if (!ended || !s.people?.some(Boolean)) return this.save({ ...s, room, changes: room.result ? s.changes : null });
+      const side = (n: 0 | 1) => s.people![sideOf(room, 0) === n ? 0 : 1]?.id ?? null;
+      const at = room.endedAt ?? Date.now();
+      this.save({
+        ...s, room, changes: null,
+        unsent: { id: `${s.code}-${room.match}`, game: name, kind: room.settings.ranked ? 'ranked' : 'casual', players: [side(0), side(1)], result: room.result!, seconds: Math.round((at - (room.startedAt ?? at)) / 1000), ended: at },
+      });
+      this.ctx.waitUntil(this.report());
+    }
+
+    /** Hands the result to the members' database. The alarm tries again if it fails, and a repeat changes nothing. */
+    async report() {
+      const m = this.stored?.unsent;
+      if (!m) return;
+      try {
+        const bySide = await recordMatch(this.env.DB, m);
+        const s = this.stored!;
+        if (s.unsent?.id !== m.id) return;
+        const first = sideOf(s.room, 0);
+        this.save({ ...s, unsent: undefined, changes: bySide && [bySide[first], bySide[first === 0 ? 1 : 0]] });
+        if (bySide) this.broadcast();
+      } catch (e) {
+        console.error('A result could not be stored yet', e instanceof Error ? e.message : '');
+        await this.ctx.storage.setAlarm(Date.now() + RETRY);
+      }
+    }
+
+    lounge() {
+      return this.env.LOUNGE.getByName('main');
+    }
+
     present(player: Player, leaving?: WebSocket) {
       return this.ctx.getWebSockets().some((w) => w !== leaving && w.readyState === WebSocket.OPEN && w.deserializeAttachment() === player);
     }
 
-    view(player: Player, leaving?: WebSocket) {
-      const { room, code, seats } = this.stored!;
-      return rules.view(room, player, code, !!seats[1], this.present(rival(player), leaving), Date.now());
+    view(player: Player, leaving?: WebSocket): RoomView<M> {
+      const { room, code, seats, people, changes } = this.stored!;
+      return { ...rules.view(room, player, code, !!seats[1], this.present(rival(player), leaving), Date.now()), rival: people?.[rival(player)] ?? null, change: changes?.[player] ?? null };
     }
 
     broadcast(leaving?: WebSocket) {
@@ -197,6 +266,8 @@ export interface BoardRoute {
   joinLimit: RateLimit;
   /** False once today's rooms are used up. */
   budget(): Promise<boolean>;
+  /** The signed-in member who sends this request, or null for a guest. */
+  person(): Promise<Person | null>;
 }
 
 /** Handles /<game>/rooms, /<game>/rooms/<code>/join and /<game>/rooms/<code>/ws. */
@@ -207,13 +278,14 @@ export async function boardRoute(request: Request, address: string, path: readon
   if (!allowed.success) return Response.json({ error: 'too-many' }, { status: 429 });
   if (code === undefined) {
     if (request.method !== 'POST') return new Response(null, { status: 405 });
-    const { settings, first, token } = (await readBody(request)) ?? {};
+    const { settings, first, token, open } = (await readBody(request)) ?? {};
     const checked = route.readSettings(settings);
     if (!checked || typeof token !== 'string' || !TOKEN.test(token) || (first !== 0 && first !== 1)) return Response.json({ error: 'invalid' }, { status: 400 });
     if (!(await route.budget())) return Response.json({ error: 'full-today' }, { status: 503 });
+    const person = await route.person();
     for (;;) {
       const fresh = newCode();
-      if (await route.room(fresh).create(fresh, checked, first, token)) return Response.json({ code: fresh }, { status: 201 });
+      if (await route.room(fresh).create(fresh, checked, first, token, person, open === true)) return Response.json({ code: fresh }, { status: 201 });
     }
   }
   if (!CODE.test(code)) return Response.json({ error: 'missing' }, { status: 404 });
@@ -221,7 +293,7 @@ export async function boardRoute(request: Request, address: string, path: readon
   if (action === 'join' && request.method === 'POST') {
     const token = (await readBody(request))?.token;
     if (typeof token !== 'string' || !TOKEN.test(token)) return Response.json({ error: 'invalid' }, { status: 400 });
-    const joined = await room.join(token);
+    const joined = await room.join(token, await route.person());
     return joined === 'ok' ? Response.json({ code }) : Response.json({ error: joined }, { status: joined === 'full' ? 409 : 404 });
   }
   if (action === 'ws' && request.headers.get('Upgrade') === 'websocket') return room.fetch(request);

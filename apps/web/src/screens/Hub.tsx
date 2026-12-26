@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CAN_SIGN_IN, useMember } from '../account/auth.ts';
 import { boardGames, type BoardRecord } from '../boards/records.ts';
 import { GameIcon } from '../GameIcon.tsx';
 import { GAMES, type GameId } from '../games.ts';
@@ -31,6 +32,7 @@ function useBoardGames() {
 
 export function Hub() {
   const { t } = useSettings();
+  const member = useMember();
   const online = useOnline();
   const current = useGoGame();
   const boards = useBoardGames();
@@ -65,7 +67,11 @@ export function Hub() {
           {GAMES.filter((g) => !g.open).map(({ id, name, about }) => <li key={id}><GameIcon id={id} /><span><strong>{t(name)}</strong><small>{t(about)}</small></span></li>)}
         </ul>
       </section>
-      <nav className="menu"><button onClick={() => go('settings')}><span>{t('settings')}</span><span aria-hidden="true">›</span></button></nav>
+      <nav className="menu">
+        {CAN_SIGN_IN && <button onClick={() => go('account')}><span>{t(member ? 'account' : 'signInTitle')}</span><span aria-hidden="true">›</span></button>}
+        {member && <button onClick={() => go('friends')}><span>{t('friends')}</span><span aria-hidden="true">›</span></button>}
+        {CAN_SIGN_IN && <button onClick={() => go('ranking')}><span>{t('leaderboard')}</span><span aria-hidden="true">›</span></button>}
+        <button onClick={() => go('settings')}><span>{t('settings')}</span><span aria-hidden="true">›</span></button></nav>
       {!online && <p className="note">{t('offlineNow')}</p>}
     </main>
   );

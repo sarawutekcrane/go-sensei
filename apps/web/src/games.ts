@@ -15,3 +15,6 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'poker', name: 'pokerGame', about: 'aboutPoker', open: false },
   { id: 'dummy', name: 'dummyGame', about: 'aboutDummy', open: false },
 ];
+
+/** Games with ranked play and a leaderboard. The server has the same list. */
+export const RATED: readonly GameId[] = ['othello'];

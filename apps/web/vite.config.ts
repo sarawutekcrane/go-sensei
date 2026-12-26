@@ -10,6 +10,8 @@ const base = process.env.BASE_PATH ?? '/go-sensei/';
 /** The room server's address. Without it the site is built with online rooms switched off. */
 const onlineUrl = process.env.VITE_ONLINE_URL ?? '';
 if (onlineUrl && new URL(onlineUrl).origin !== onlineUrl) throw new Error('VITE_ONLINE_URL must be an origin such as https://example.com');
+/** Sign-in is offered only when the build knows the Firebase project's public key. */
+const signIn = process.env.VITE_AUTH_TEST ?? (process.env.VITE_FIREBASE_KEY ? 'https://identitytoolkit.googleapis.com https://securetoken.googleapis.com' : '');
 const outDir = fileURLToPath(new URL(process.env.OUT_DIR ?? './dist', import.meta.url));
 
 const enginePackage = createRequire(import.meta.url).resolve('xiaokuihua-engine-go/katago.js').replace(/katago\.js$/, '');
@@ -53,10 +55,10 @@ function katagoPack(): Plugin {
   };
 }
 
-/** Only same-origin requests and the room server are possible, so the page cannot silently reach a remote service. */
+/** Only same-origin requests, the room server and sign-in are possible, so the page cannot silently reach a remote service. */
 const CSP = [
   "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:", `connect-src 'self' ${onlineUrl} ${onlineUrl.replace(/^http/, 'ws')}`.trim(), "worker-src 'self'", "object-src 'none'", "base-uri 'self'",
+  `img-src 'self' data: blob:${signIn ? ' https://lh3.googleusercontent.com' : ''}`, `connect-src 'self' ${onlineUrl} ${onlineUrl.replace(/^http/, 'ws')} ${signIn}`.trim(), "worker-src 'self'", "object-src 'none'", "base-uri 'self'",
 ].join('; ');
 
 /** Each game's own entry module, named after the game. */

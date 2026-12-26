@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { memberToken } from './account/auth.ts';
 import { ONLINE_URL } from './env.ts';
 
 /** Close codes after which the client must not retry. The same for every kind of room on the server. */
@@ -24,8 +25,10 @@ const PROBLEMS: Record<number, OnlineProblem> = { 404: 'missing', 409: 'full', 4
 
 async function post(path: string, body: object): Promise<{ code: string }> {
   let r: Response;
+  // Without a working sign-in the player joins as a guest.
+  const member = await memberToken().catch(() => null);
   try {
-    r = await fetch(`${ONLINE_URL}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000) });
+    r = await fetch(`${ONLINE_URL}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(member && { Authorization: `Bearer ${member}` }) }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000) });
   } catch {
     throw new OnlineError('unreachable');
   }
@@ -224,6 +227,10 @@ export function roomsOf<V extends { version: number }, C, R>({ key, path, route 
         if (e instanceof OnlineError && (e.problem === 'missing' || e.problem === 'full')) forget(code);
         throw e;
       }
+      remember(code, { token, joined: true, at: Date.now() });
+    },
+    /** Takes the seat the matchmaker gave this player. */
+    take(code: string, token: string) {
       remember(code, { token, joined: true, at: Date.now() });
     },
     link: (code: string) => `${location.origin}${import.meta.env.BASE_URL}#/${route}/${code}`,
