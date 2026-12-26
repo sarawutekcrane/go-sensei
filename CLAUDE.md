@@ -20,6 +20,7 @@
 
 ## Layout
 - `packages/rules`: pure deterministic rules, scoring and SGF. No DOM, no network. Interpretations are in `docs/RULES.md`.
+- `packages/lessons`: lesson and puzzle content as data. New tasks need a goal the tests can verify.
 - `packages/ai`: engine-independent opponent code: levels, KataGo queries and move selection, the light fallback engine. No DOM.
 - `apps/web/src/ai`: engine install and storage, workers, providers. The KataGo pack is defined in `engine-manifest.ts`.
 - `apps/web`: React + Vite PWA, served from `/go-sensei/`, hash routing. `src/sw.template.js` is the service worker.

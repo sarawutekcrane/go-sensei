@@ -5,7 +5,7 @@
 - [x] Phase 0: offline KataGo feasibility in the browser
 - [x] Phase 1: local two-player play, both rule profiles, scoring, tests
 - [ ] Phase 2: offline AI opponent, capability screen, five levels, fallback engine are done; real-device tests on iPhone and iPad are open
-- [ ] Phase 3: online AI Coach, Thai lessons, puzzles
+- [ ] Phase 3: 11 Thai/English lessons and 8 puzzles are done and work offline; online AI Coach is open (needs an approved server or a decision to run it another way)
 - [ ] Phase 4: guest rooms, accounts, reconnection (needs an approved hosting provider)
 - [ ] Phase 5: online analysis, SGF import, performance
 - [ ] Phase 6: release candidate
@@ -30,6 +30,9 @@ Level order on 9×9, colours alternating, using `scripts/calibrate.ts`: level 2 
 Browser tests cover: one download only, cold start and play with the network off, changing level without a download, refusing a damaged file, repairing only the missing file, and no requests to other sites.
 
 The light engine is a small Monte Carlo search written for this project. It is not KataGo and is weak on 13×13 and 19×19.
+
+## Lessons and puzzles
+Text and positions are in `packages/lessons`. Each task states its goal (capture, connect, live, kill and so on), and the unit tests recompute the full set of correct moves with the rules engine and a small capture search. A lesson fails its test if it accepts a wrong move or rejects a right one. Tasks with a "point" goal (centre, cut, empty corner) are plain instructions and are not proved this way. The search looks six moves deep near the group, which is enough for these small closed shapes.
 
 ## Mobile layout
 - Portrait: the board uses the full width at 320, 375, 390 and 430 px. Landscape: it uses the full height.

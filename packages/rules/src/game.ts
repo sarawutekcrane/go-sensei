@@ -1,5 +1,5 @@
 import { cellOf, chainAt, handicapPoints, neighbors, opponent, positionKey } from './board.ts';
-import { EMPTY, type Action, type GameConfig, type GameState, type IllegalReason, type RuleSet } from './types.ts';
+import { EMPTY, type Action, type Color, type GameConfig, type GameState, type IllegalReason, type RuleSet } from './types.ts';
 
 export interface RuleProfile {
   scoring: 'area' | 'territory';
@@ -29,6 +29,22 @@ export function newGame(config: GameConfig): GameState {
     config: { ...config }, board, toPlay, phase: 'play', actions: [], captures: { B: 0, W: 0 }, lastMove: null,
     koPoint: null, passes: 0, positions: new Set([key]), situations: new Set([key + toPlay]), repetition: false,
   };
+}
+
+/** Starts from an arbitrary position, for lessons and tests. Rows run top to bottom: X black, O white, . empty. */
+export function fromDiagram(rows: readonly string[], config: GameConfig, toPlay: Color = 'B'): GameState {
+  const base = newGame(config);
+  const { size } = config;
+  const board = base.board.slice();
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (x >= size || y >= size || !'XO.'.includes(ch)) throw new RangeError(`Bad diagram row ${y}: ${row}`);
+    if (ch !== '.') board[y * size + x] = cellOf(ch === 'X' ? 'B' : 'W');
+  }));
+  board.forEach((c, i) => {
+    if (c !== EMPTY && chainAt(board, i, size).liberties.size === 0) throw new RangeError(`Stone without liberties at index ${i}`);
+  });
+  const key = positionKey(board);
+  return { ...base, board, toPlay, positions: new Set([key]), situations: new Set([key + toPlay]) };
 }
 
 interface Placement { board: Uint8Array; captured: number[]; koPoint: number | null }

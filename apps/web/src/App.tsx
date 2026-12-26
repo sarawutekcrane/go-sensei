@@ -3,6 +3,7 @@ import { applyUpdate, usePwa } from './pwa.ts';
 import { GameLoader } from './screens/Game.tsx';
 import { History } from './screens/History.tsx';
 import { Home } from './screens/Home.tsx';
+import { LearnList, LessonScreen, PuzzleList, PuzzleScreen } from './screens/Learn.tsx';
 import { OfflineAi } from './screens/OfflineAi.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
 import { Setup } from './screens/Setup.tsx';
@@ -29,7 +30,8 @@ export function App() {
   return (
     <>
       {updateReady && <div className="banner" role="status">{t('updateReady')}<button className="btn small" onClick={applyUpdate}>{t('updateNow')}</button></div>}
-      {name === 'local' ? <Setup key="local" mode="local" /> : name === 'ai' ? <Setup key="ai" mode="ai" /> : name === 'offline-ai' ? <OfflineAi /> : name === 'game' && arg ? <GameLoader key={arg} id={arg} view={view} /> : name === 'history' ? <History />
+      {name === 'local' ? <Setup key="local" mode="local" /> : name === 'ai' ? <Setup key="ai" mode="ai" /> : name === 'offline-ai' ? <OfflineAi /> : name === 'game' && arg ? <GameLoader key={arg} id={arg} view={view} /> : name === 'learn' ? (arg ? <LessonScreen key={arg} id={arg} /> : <LearnList />)
+          : name === 'puzzles' ? (arg ? <PuzzleScreen key={arg} id={arg} /> : <PuzzleList />) : name === 'history' ? <History />
         : name === 'settings' ? <SettingsScreen /> : <Home />}
     </>
   );
