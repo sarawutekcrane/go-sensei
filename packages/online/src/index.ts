@@ -19,9 +19,11 @@ export type Command =
   | { type: 'resume' }
   /** Asks the other player for something that needs their consent. */
   | { type: 'offer'; what: OfferKind }
-  | { type: 'answer'; yes: boolean };
+  | { type: 'answer'; yes: boolean }
+  /** Ends coaching for both players. Either may do it at any time, without asking. */
+  | { type: 'coach-off' };
 
-export type OfferKind = 'undo' | 'no-result';
+export type OfferKind = 'undo' | 'no-result' | 'coach';
 
 export interface Room {
   config: GameConfig;
@@ -31,6 +33,8 @@ export interface Room {
   marks: Marks;
   accepted: { B: boolean; W: boolean };
   offer: { what: OfferKind; by: Color } | null;
+  /** True once both players agreed to use the AI Coach in this game. Missing in rooms made before it existed. */
+  coach?: boolean;
   result: OnlineResult | null;
   /** Ids of recent commands: a repeated command after a reconnect is acknowledged, not played twice. */
   recent: readonly string[];
@@ -46,6 +50,8 @@ export interface RoomView {
   marks: Marks;
   accepted: { B: boolean; W: boolean };
   offer: Room['offer'];
+  /** Undefined when the server is older than this feature, so the client does not offer it. */
+  coach?: boolean;
   result: OnlineResult | null;
   you: Color;
   /** Whether each seat is taken, and whether that player is connected now. */
@@ -72,7 +78,7 @@ export const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const RECENT = 40;
 
 export const newRoom = (config: GameConfig): Room => ({
-  config, actions: [], version: 0, marks: NO_MARKS, accepted: { B: false, W: false }, offer: null, result: null, recent: [],
+  config, actions: [], version: 0, marks: NO_MARKS, accepted: { B: false, W: false }, offer: null, coach: false, result: null, recent: [],
 });
 
 /** Replaying a long game for each command is wasted work, so the last position is kept per action list. */
@@ -105,6 +111,11 @@ const advance = (s: GameState): Partial<Room> => {
   states.set(s.actions, s);
   return { ...CLEAR, actions: s.actions };
 };
+
+function canOffer(room: Room, state: GameState, color: Color, what: OfferKind): boolean {
+  if (what === 'undo') return undoFor(state, color) !== null;
+  return what === 'coach' ? !room.coach && state.phase === 'play' : state.repetition;
+}
 
 function run(room: Room, color: Color, command: Command): Outcome {
   const state = stateOf(room);
@@ -141,15 +152,18 @@ function run(room: Room, color: Color, command: Command): Outcome {
     case 'resume':
       return state.phase === 'scoring' ? advance(resume(state)) : 'not-now';
     case 'offer':
-      if (room.offer || (command.what === 'undo' ? !undoFor(state, color) : !state.repetition)) return 'not-now';
+      if (room.offer || !canOffer(room, state, color, command.what)) return 'not-now';
       return { offer: { what: command.what, by: color } };
     case 'answer': {
       if (!room.offer || room.offer.by === color) return 'not-now';
       if (!command.yes) return { offer: null };
+      if (room.offer.what === 'coach') return { offer: null, coach: true };
       if (room.offer.what === 'no-result') return { ...CLEAR, result: { kind: 'no-result', winner: null } };
       const back = undoFor(state, room.offer.by);
       return back ? advance(back) : 'not-now';
     }
+    case 'coach-off':
+      return room.coach ? { coach: false } : 'not-now';
   }
 }
 
@@ -182,9 +196,9 @@ function parseCommand(v: unknown): Command | null {
   if (!isObject(v)) return null;
   switch (v.type) {
     case 'play': return isIndex(v.x, 19) && isIndex(v.y, 19) ? { type: 'play', x: v.x, y: v.y } : null;
-    case 'pass': case 'resign': case 'accept': case 'resume': return { type: v.type };
+    case 'pass': case 'resign': case 'accept': case 'resume': case 'coach-off': return { type: v.type };
     case 'mark': return (v.kind === 'dead' || v.kind === 'seki') && isIndex(v.point, 361) ? { type: 'mark', kind: v.kind, point: v.point } : null;
-    case 'offer': return v.what === 'undo' || v.what === 'no-result' ? { type: 'offer', what: v.what } : null;
+    case 'offer': return v.what === 'undo' || v.what === 'no-result' || v.what === 'coach' ? { type: 'offer', what: v.what } : null;
     case 'answer': return typeof v.yes === 'boolean' ? { type: 'answer', yes: v.yes } : null;
     default: return null;
   }

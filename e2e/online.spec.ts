@@ -74,6 +74,26 @@ test('taking back a move needs the friend’s consent, and resigning ends the ga
   for (const page of [black, white]) await expect(page.getByTestId('result')).toHaveText('ดำชนะ อีกฝ่ายยอมแพ้');
 });
 
+test('the coach works in an online game only while both players agree', async ({ browser }) => {
+  const { black, white } = await startGame(browser);
+  const hint = (page: Page) => page.getByRole('button', { name: 'คำใบ้' });
+  await expect(hint(black)).toHaveCount(0);
+  await white.getByRole('button', { name: 'เมนู' }).click();
+  await white.getByRole('button', { name: 'เสนอให้ใช้โค้ชทั้งสองฝ่าย' }).click();
+  await expect(black.getByText('เพื่อนเสนอให้ทั้งสองฝ่ายใช้โค้ช')).toBeVisible();
+  await expect(hint(white)).toHaveCount(0);
+  await black.getByRole('button', { name: 'ตกลง', exact: true }).click();
+  for (const page of [black, white]) await expect(page.getByText('โค้ชเปิดอยู่')).toBeVisible();
+  await expect(hint(white)).toBeDisabled(); // Not White's turn.
+  await hint(black).click();
+  await expect(black.getByTestId('coach')).toContainText('ต้องติดตั้ง KataGo');
+
+  await white.getByRole('button', { name: 'เมนู' }).click();
+  await white.getByRole('button', { name: 'ปิดโค้ชของทั้งสองฝ่าย' }).click();
+  await expect(black.getByTestId('coach')).toHaveCount(0);
+  await expect(hint(black)).toHaveCount(0);
+});
+
 test('a move whose reply is lost is confirmed after reconnecting and played once', async ({ browser }) => {
   const [black, white] = [await player(browser), await player(browser)];
   let cut = true;
