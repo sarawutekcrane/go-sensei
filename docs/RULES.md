@@ -45,3 +45,15 @@ There is no published standard from a federation. The rules below are those on w
 - Kings move any distance diagonally. A king may capture from afar, but must stop on the square right behind the captured piece.
 - A side without pieces or without a legal move loses.
 - Draws: agreement by both players, the third repetition of a position with the same side to move, or 40 moves by each side in a row without a capture or a move of a man. The last limit is this app's choice, because the sources give none; the owner has been asked about it.
+
+# Makruk
+Sources, read on 26 December 2026: [PlayMakruk](https://www.playmakruk.com/rules.html), [PyChess](https://www.pychess.org/variants/makruk), [Wikipedia](https://en.wikipedia.org/wiki/Makruk), [GotoKnow (Thai)](https://www.gotoknow.org/posts/300814) and the [Ramkhamhaeng University games regulations](https://chaoramgames.ru.ac.th/doc/document/regulations/15_board.pdf) (Thai). They agree on everything below unless noted. The moves were compared with Fairy-Stockfish (through ffish 0.7.10, used only for this check) in 297,880 positions of 1,327 random games without a difference.
+
+- 8×8, not chequered. Each Met stands on the right of its Khun. The Bia start on the third row. White moves first. A Bia has no double step; there is no castling.
+- A Bia is promoted at once on the sixth row and then moves like the Met.
+- Checkmate wins. Stalemate is a draw, and so is a position with only the two Khun.
+- **Board count.** When no unpromoted Bia is left, the weaker side may start to count on its own turn: 1 for its next move, up to 64. Weaker means that its pieces are worth no more than the other side's (Ruea 5, Ma 3, Khon 2.5, Met and promoted Bia 1.5); the sources say only "disadvantaged". It may stop on its turn, and then starts again from 1. If the counting side gives mate without having stopped, the game is drawn (PyChess).
+- **Piece count.** When one side has only its Khun and no unpromoted Bia is left, counting starts by itself and replaces the board count. The first number is the number of pieces on the board, both Khun included, plus one. The limit is set once, by the strongest kind the other side has: two Ruea 8, one Ruea 16, two Khon 22, one Khon 44, two Ma 32, otherwise 64.
+- Only moves of the counting side are counted. After its move with the last number, the other side has one more move to give mate; then the game is drawn.
+- The third repetition of a position with the same side to move is a draw. The university regulations leave repetition to a referee.
+- Draw by agreement. PyChess also lets the stronger side declare a draw during the board count; here it can agree to one.

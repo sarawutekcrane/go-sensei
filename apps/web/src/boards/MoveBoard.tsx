@@ -39,13 +39,14 @@ export function MoveBoard<M>({ label, className, bottom, routes, active, legal, 
   const box = useRef<HTMLDivElement>(null);
 
   // A new position clears a half-made choice and slides the piece that moved, unless a finger already carried it there.
-  const shown = useRef(moves);
+  const shown = useRef({ moves, last });
   useLayoutEffect(() => {
     setWay([]);
     setDrag(null);
     press.current = null;
-    const forward = moves === shown.current + 1;
-    shown.current = moves;
+    // A call that moves no piece keeps the last move as it was.
+    const forward = moves === shown.current.moves + 1 && last !== shown.current.last;
+    shown.current = { moves, last };
     const carried = dragged.current;
     dragged.current = false;
     if (!animate || !last || !forward || carried) return;

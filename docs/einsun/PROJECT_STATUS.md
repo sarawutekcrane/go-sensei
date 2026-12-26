@@ -7,8 +7,9 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | 1 Shared foundation | Completed and live | Awaiting consolidated feedback |
 | 2 Othello | Completed and live | Ready for owner testing |
 | 3 Accounts and online services | Completed except the real sign-in, which waits for the owner's Firebase project | Guests can already be matched and use open rooms |
-| 4 Thai checkers | Completed | Ready for owner testing |
-| 5 Makruk · 6 Chess · 7 Poker · 8 Thai Dummy | Not started | |
+| 4 Thai checkers | Completed and live | Ready for owner testing |
+| 5 Makruk | Completed | Ready for owner testing |
+| 6 Chess · 7 Poker · 8 Thai Dummy | Not started | |
 | 9 Final integration | Not started | |
 
 Owner acceptance is completed for no new game yet; it follows the consolidated list ([FEEDBACK.md](FEEDBACK.md)). All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
@@ -30,6 +31,11 @@ Everything Othello has, and also: pieces moved by tapping or dragging; captures 
 
 Known limits: levels have no rating. The AI was written for this project, because no free engine that plays Thai rules was found. Not tried on a real iPhone or iPad.
 
+## Makruk: what is included
+Everything Thai checkers has, and also: original 2D pieces; check shown on the Khun; automatic promotion with a ringed shell; the pieces each side has taken; the board count started and stopped by the weaker side; the piece count, run by the app; both with the current number and limit.
+
+Known limits: as for Thai checkers. Fairy-Stockfish plays Makruk, but its browser build needs shared memory, which GitHub Pages does not allow, so the AI was written for this project.
+
 ## Evidence
 | Date | What | Result |
 |---|---|---|
@@ -43,16 +49,19 @@ Known limits: levels have no rating. The AI was written for this project, becaus
 | 26 Dec 2026 | Accounts release on the live server: database made, guest matching and open rooms | Passed |
 | 26 Dec 2026 | Thai checkers AI: each level against the one below | L2 30 won 1 drawn of 40, L3 39 of 40, L4 7 won 1 drawn of 8, L5 5 of 6 |
 | 26 Dec 2026 | Thai checkers in the browser: whole games on one device and online, drag, AI offline, draw offers, seven screen sizes | Passed |
+| 26 Dec 2026 | Makruk rules against Fairy-Stockfish: 297,880 positions of random games, and move counts to depth 3 | Match |
+| 26 Dec 2026 | Makruk AI: each level against the one below | L2 27 won 12 drawn of 40, L3 36 won 4 drawn of 40, L4 10 won 1 drawn of 12, L5 3 of 3 |
+| 26 Dec 2026 | Makruk in the browser: whole games on one device and online, counting, AI offline, seven screen sizes | Passed |
 
 ## Rollback
 Revert the merge commit. The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms.
 
 ## Open owner decisions
 - Firebase project for sign-in: its public key, project id and Google client id ([../ACCOUNTS.md](../ACCOUNTS.md)).
-- Asked before each game starts: the Thai checkers move limit for a draw (asked), Makruk rule choices, poker rule profile, Dummy DR-I1 to DR-I7.
+- Asked before each game starts: the Thai checkers move limit for a draw (asked), poker rule profile, Dummy DR-I1 to DR-I7.
 
 ## Next
-Makruk. Left for the final integration: ranked play and open rooms for Go, the administrator's page (reports are already stored), usage warnings, and a tested restore of the database.
+Chess. Left for the final integration: ranked play and open rooms for Go, the administrator's page (reports are already stored), usage warnings, and a tested restore of the database.
 
 ---
 

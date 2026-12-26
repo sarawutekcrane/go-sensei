@@ -44,6 +44,10 @@ export interface BoardDef<S, M> {
   turns?: true;
   /** A number beside each player's name, and in the result. */
   tally?: (state: S) => readonly [number, number];
+  /** Something shown under the controls, such as the pieces taken so far. */
+  Extra?: ComponentType<{ state: S }>;
+  /** Calls the side to move may make besides moving a piece. */
+  calls?: (state: S) => readonly { label: MessageKey; move: M }[];
   /** Short facts about the position, shown while a game is played. */
   facts: (state: S, t: Translate) => string;
   /** Something both players must notice, such as a skipped turn. */

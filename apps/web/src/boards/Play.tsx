@@ -197,7 +197,7 @@ function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecor
           </div>
           <p className="board-notice" role="status">{notice}</p>
           {stuck > 0 && <div className="notice" role="alert"><p>{t('aiStuck')}</p><button className="btn" onClick={() => setStuck(0)}>{t('retry')}</button></div>}
-          <div className="tools"><button className="btn" disabled={back === null} onClick={undo}>{t('undo')}</button></div>
+          <div className="tools">{mine && def.calls?.(state).map((c) => <button key={c.label} className="btn" onClick={() => move(c.move)}>{t(c.label)}</button>)}<button className="btn" disabled={back === null} onClick={undo}>{t('undo')}</button></div>
         </>
       )}
       {agreeing && <Confirm text={t('confirmDraw')} action={t('agreeDraw')} onClose={() => setAgreeing(false)} onConfirm={() => { setAgreeing(false); commit(() => finish({ winner: null, reason: 'agreed' })); }} />}
