@@ -6,7 +6,7 @@
 - [x] Phase 1: local two-player play, both rule profiles, scoring, tests
 - [ ] Phase 2: offline AI opponent, capability screen, five levels, fallback engine are done; real-device tests on iPad and Android are open
 - [ ] Phase 3: 11 Thai/English lessons and 8 puzzles are done and work offline; online AI Coach is open (needs an approved server or a decision to run it another way)
-- [ ] Phase 4: guest rooms with reconnection are written and pass their tests on a local server; they are switched off on the live site until the Cloudflare account exists (see `ONLINE.md`). Accounts and online game history are open
+- [ ] Phase 4: guest rooms with reconnection are live on the owner's Cloudflare account (see `ONLINE.md`). Accounts and online game history are open
 - [ ] Phase 5: online analysis, performance (SGF import and export are done)
 - [ ] Phase 6: release candidate
 
@@ -55,7 +55,7 @@ Text and positions are in `packages/lessons`. Each task states its goal (capture
 - Every size above, plus tablet and desktop, is checked by `e2e/local-game.spec.ts`.
 
 ## Not tested
-- Online rooms on Cloudflare itself, on real phones or on a real mobile network. Tests use the same Worker code on this machine.
+- Online rooms on real phones or a real mobile network. On 26 December 2026 two browsers played full games on the live site and the Cloudflare server, including a lost reply and a reload.
 - KataGo's memory use on iOS, and whether iOS keeps the installed files over weeks.
 - Samsung, other Android phones and low-spec devices. The layout is tested at common Android sizes (360 and 412 px wide), thinking time is capped by the device-effort setting, and the light engine needs no install, but nothing was measured on such a phone. The owner will provide one later.
 - iPad. The "phone" test project is Chromium with an iPhone screen size, not Safari.
