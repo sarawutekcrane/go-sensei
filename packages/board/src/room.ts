@@ -16,7 +16,7 @@ export interface RoomSettings {
 /** What a player may know about the other one. */
 export interface Person { id: string; name: string; rating: number | null }
 
-export type OfferKind = 'undo' | 'pause' | 'rematch';
+export type OfferKind = 'undo' | 'pause' | 'rematch' | 'draw';
 
 export type Command<M> =
   | { type: 'move'; move: M }
@@ -145,8 +145,9 @@ export function roomRules<S, M>(game: BoardGame<S, M>) {
       case 'resign':
         return { offer: null, paused: false, result: { winner: other(side), reason: 'resign' } };
       case 'offer': {
-        if (room.offer || room.settings.ranked) return 'not-now';
+        if (room.offer || (room.settings.ranked && command.what !== 'draw')) return 'not-now';
         const possible = command.what === 'rematch' ? !!room.result && room.match < MAX_MATCHES
+          : command.what === 'draw' ? !!game.drawOffers && !room.result && !room.paused && room.moves.length > 1
           : !room.result && !room.paused && (command.what === 'pause' || undoLength(game, statesOf(room.moves), side) !== null);
         return possible ? { offer: { what: command.what, by: player } } : 'not-now';
       }
@@ -154,6 +155,7 @@ export function roomRules<S, M>(game: BoardGame<S, M>) {
         const { offer } = room;
         if (!offer || offer.by === player) return 'not-now';
         if (!command.yes) return { offer: null };
+        if (offer.what === 'draw') return { offer: null, result: { winner: null, reason: 'agreed' } };
         if (offer.what === 'pause') return { offer: null, paused: true };
         if (offer.what === 'rematch') return { offer: null, match: room.match + 1, first: rival(room.first), moves: [], result: null, paused: false, clock: freshClock(room.settings), startedAt: now, endedAt: null };
         const length = undoLength(game, statesOf(room.moves), sideOf(room, offer.by));
@@ -249,7 +251,7 @@ export function roomRules<S, M>(game: BoardGame<S, M>) {
         return move === null ? null : { type: 'move', move };
       }
       case 'resign': case 'resume': case 'claim': return { type: v.type };
-      case 'offer': return v.what === 'undo' || v.what === 'pause' || v.what === 'rematch' ? { type: 'offer', what: v.what } : null;
+      case 'offer': return v.what === 'undo' || v.what === 'pause' || v.what === 'draw' || v.what === 'rematch' ? { type: 'offer', what: v.what } : null;
       case 'answer': return typeof v.yes === 'boolean' ? { type: 'answer', yes: v.yes } : null;
       default: return null;
     }

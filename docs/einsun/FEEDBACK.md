@@ -7,3 +7,4 @@ Kinds: bug, differs from a requirement, usability, new wish. States: open, fixed
 |---|---|---|---|---|
 | Go | before 26 Dec 2026 | none yet | | |
 | Othello | 26 Dec 2026 | none yet | | |
+| Thai checkers | 26 Dec 2026 | none yet | | |

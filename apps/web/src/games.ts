@@ -9,7 +9,7 @@ export interface GameInfo { id: GameId; name: MessageKey; about: MessageKey; ope
 export const GAMES: readonly GameInfo[] = [
   { id: 'go', name: 'goGame', about: 'aboutGo', open: true },
   { id: 'othello', name: 'othelloGame', about: 'aboutOthello', open: true },
-  { id: 'checkers', name: 'checkersGame', about: 'aboutCheckers', open: false },
+  { id: 'checkers', name: 'checkersGame', about: 'aboutCheckers', open: true },
   { id: 'makruk', name: 'makrukGame', about: 'aboutMakruk', open: false },
   { id: 'chess', name: 'chessGame', about: 'aboutChess', open: false },
   { id: 'poker', name: 'pokerGame', about: 'aboutPoker', open: false },
@@ -17,4 +17,4 @@ export const GAMES: readonly GameInfo[] = [
 ];
 
 /** Games with ranked play and a leaderboard. The server has the same list. */
-export const RATED: readonly GameId[] = ['othello'];
+export const RATED: readonly GameId[] = ['othello', 'checkers'];

@@ -40,6 +40,8 @@ export interface BoardDef<S, M> {
   Board: ComponentType<BoardProps<S, M>>;
   /** A small piece of each side, drawn beside its name. */
   Piece: ComponentType<{ side: Side }>;
+  /** The board looks different from each side, so it can be turned around. */
+  turns?: true;
   /** A number beside each player's name, and in the result. */
   tally?: (state: S) => readonly [number, number];
   /** Short facts about the position, shown while a game is played. */

@@ -32,3 +32,16 @@ Source: World Othello Federation, [official rules](https://www.worldothello.org/
 - The game ends when neither side can move. More discs wins, an equal count is a draw. Empty squares are not added to the winner's count, although tournaments do that.
 - Running out of time, resigning, or staying away longer than the room allows loses the game, whatever the discs show. There is no draw by agreement.
 - Taking back a move returns to the player's own last turn.
+
+# Thai checkers
+There is no published standard from a federation. The rules below are those on which these descriptions agree, read on 26 December 2026: [PlayMakruk](https://www.playmakruk.com/rules.html), [MindSports](https://mindsports.nl/), [Wikipedia, Draughts](https://en.wikipedia.org/wiki/Draughts), Jocly and two Thai board game sites.
+
+- 8×8. Each side has 8 men on the dark squares of its first two rows. The left corner square nearest to each player is dark.
+- White moves first. The sources differ here (Wikipedia lets Black start); most let the light side start.
+- Men step one square diagonally forwards and capture forwards only.
+- Capturing is compulsory and goes on with the same piece until it can capture no more. The player chooses freely between ways; there is no duty to take the most.
+- Captured pieces leave the board at once, so a king may pass the same square again within one move.
+- A man that reaches the last row becomes a king and the move ends, even if the new king could capture.
+- Kings move any distance diagonally. A king may capture from afar, but must stop on the square right behind the captured piece.
+- A side without pieces or without a legal move loses.
+- Draws: agreement by both players, the third repetition of a position with the same side to move, or 40 moves by each side in a row without a capture or a move of a man. The last limit is this app's choice, because the sources give none; the owner has been asked about it.

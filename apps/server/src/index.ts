@@ -4,6 +4,7 @@ import {
   type Room, type RoomView, type ServerMessage,
 } from '@go-sensei/online';
 import { readSettings } from '@go-sensei/board';
+import { checkers } from '@go-sensei/checkers';
 import { othello } from '@go-sensei/othello';
 import type { Color, GameConfig } from '@go-sensei/rules';
 import { accountRoute, memberOf, type ApiEnv } from './accounts/api.ts';
@@ -13,10 +14,11 @@ import { lounge } from './lounge.ts';
 import { DAY, MAX_MESSAGES, MAX_SOCKETS, WINDOW, newCode, readBody, sha256 } from './shared.ts';
 
 export { Budget };
+export class CheckersRoom extends boardRoom('checkers', checkers) {}
 export class OthelloRoom extends boardRoom('othello', othello) {}
 
 /** The rooms of a game other than Go, by the game's name in addresses. */
-const roomsOf = (env: Env, game: string) => (game === 'othello' ? env.OTHELLO_ROOMS : null);
+const roomsOf = (env: Env, game: string) => (game === 'othello' ? env.OTHELLO_ROOMS : game === 'checkers' ? env.CHECKERS_ROOMS : null);
 const takeRoom = (env: Env) => env.BUDGET.getByName('rooms').take(env.ROOM_BUDGET);
 export class Lounge extends lounge<Env>((env) => ({
   roomOf: (game, code) => (roomsOf(env, game)?.getByName(code) as unknown as RoomStub | undefined) ?? null,
@@ -28,6 +30,7 @@ interface Env extends ApiEnv {
   CREATE_LIMIT: RateLimit;
   JOIN_LIMIT: RateLimit;
   ALLOWED_ORIGINS: string;
+  CHECKERS_ROOMS: DurableObjectNamespace<CheckersRoom>;
   OTHELLO_ROOMS: DurableObjectNamespace<OthelloRoom>;
   LOUNGE: DurableObjectNamespace<Lounge>;
   API_LIMIT: RateLimit;
