@@ -28,21 +28,33 @@ test('a hand against computer players ends with a winner, keeps all chips, and s
   await expect(page.locator('.own [data-card]')).toHaveCount(2);
   await playHand(page);
   await expect(page.getByTestId('hand-result')).toContainText('ได้');
-  expect(await total(page)).toBe(4000);
+  const chips = await total(page);
+  expect([chips >= 4000, chips % 1000]).toEqual([true, 0]); // More only if a computer player took a refill.
   await page.getByRole('button', { name: /แจกมือต่อไป|เติมชิปฟรี/ }).click();
   await expect(page.getByRole('heading', { name: 'มือที่ 2' })).toBeVisible({ timeout: 10_000 });
 });
 
 test('a raise is set with presets and the slider, within the rules', async ({ page }) => {
   await start(page, { places: 2 });
+  // The AI may fold first or go all-in, so the turn that allows a raise can come later.
   const raise = page.getByRole('button', { name: /^(Raise|Bet)/ });
+  const other = page.getByRole('button', { name: /^(Call|Check|แจกมือต่อไป|เติมชิปฟรี)/ });
+  for (let i = 0; i < 30; i++) {
+    await expect(raise.or(other).first()).toBeVisible({ timeout: 10_000 });
+    if (await raise.isVisible()) break;
+    await other.first().click({ timeout: 2000 }).catch(() => undefined);
+  }
+  const chips = async (what: string) => Number(((await page.locator(`.own .${what}`).textContent({ timeout: 500 }).catch(() => '0')) ?? '0').replace(/,/g, ''));
+  const [stack, bet] = [await chips('stack'), await chips('bet')];
   await raise.click();
+  const confirm = page.getByRole('button', { name: /^(Raise เป็น|Bet \d)/ });
   await page.getByRole('button', { name: 'All-in' }).click();
-  await expect(page.getByRole('button', { name: /1,000/ })).toBeVisible();
+  await expect(confirm).toContainText('หมดหน้าตัก');
   await page.getByRole('button', { name: 'ต่ำสุด' }).click();
   await page.getByRole('button', { name: '+10' }).click();
-  await page.getByRole('button', { name: /^Raise เป็น 30/ }).click();
-  await expect(page.locator('.own .stack')).toHaveText('970');
+  const to = Number(/[\d,]+/.exec((await confirm.textContent())!)![0].replace(/,/g, ''));
+  await confirm.click();
+  await expect(page.locator('.own .stack')).toHaveText((stack + bet - to).toLocaleString('en-US'));
 });
 
 test('the host changes computer players between hands, and settings that do not fit are refused', async ({ page }) => {
