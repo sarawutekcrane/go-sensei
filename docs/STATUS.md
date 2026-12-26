@@ -13,7 +13,7 @@
 ## Offline AI
 The real KataGo engine (full tree search, v1.15.3, CPU WebAssembly, 10-block g170 network) runs in a worker inside the browser. WebGPU is not used yet. The install is 12.3 MB, once.
 
-Measured on the owner's iPhone on 26 December 2026 (model and iOS version not given), using the in-app speed test:
+Measured on the owner's iPhone on 26 December 2026 (model and iOS version not given), using an in-app speed test that has since been removed at the owner's request:
 
 | Board | First search | Each further visit |
 |---|---|---|
