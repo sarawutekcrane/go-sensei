@@ -15,6 +15,7 @@ type GameScreen = LazyExoticComponent<ComponentType<{ route: string[] }>>;
 const Go: GameScreen = lazy(() => import('./games/go.tsx'));
 const Othello: GameScreen = lazy(() => import('./games/othello.tsx'));
 const Checkers: GameScreen = lazy(() => import('./games/checkers.tsx'));
+const Makruk: GameScreen = lazy(() => import('./games/makruk.tsx'));
 /** Account, friends and rankings. */
 const Members = lazy(() => import('./members/index.tsx'));
 const MEMBER_ROUTES = new Set(['account', 'friends', 'player', 'ranking']);
@@ -25,6 +26,7 @@ function gameFor(name = ''): { id: GameId; Screen: GameScreen } | null {
   if (GO_ROUTES.has(name)) return { id: 'go', Screen: Go };
   if (name === 'othello') return { id: 'othello', Screen: Othello };
   if (name === 'checkers') return { id: 'checkers', Screen: Checkers };
+  if (name === 'makruk') return { id: 'makruk', Screen: Makruk };
   return null;
 }
 

@@ -62,6 +62,7 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
   const count = confirmed.length + (guess ? 1 : 0);
   const turn = def.game.turn(state);
   const ready = status === 'open' && !pending;
+  const calls = turn === you && !paused ? def.calls?.(state) ?? [] : [];
   const away = !room.present && room.awayFor !== null;
   const waited = (room.awayFor ?? 0) + useSeconds(away, at);
   const graceLeft = settings.grace === null ? null : settings.grace * 1000 - waited;
@@ -131,7 +132,10 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
           {trouble}
           {request}
           {paused && <div className="notice" role="status"><p>{t('gamePaused')}</p><button className="btn primary" disabled={!ready} onClick={() => send({ type: 'resume' })}>{t('resume')}</button></div>}
-          {!settings.ranked && <div className="tools"><button className="btn" disabled={!ready || !!offer || paused || undoLength(def.game, states, you as Side) === null} onClick={() => send({ type: 'offer', what: 'undo' })}>{t('askUndo')}</button></div>}
+          {(!settings.ranked || calls.length > 0) && <div className="tools">
+            {calls.map((c) => <button key={c.label} className="btn" disabled={!ready} onClick={() => send({ type: 'move', move: c.move })}>{t(c.label)}</button>)}
+            {!settings.ranked && <button className="btn" disabled={!ready || !!offer || paused || undoLength(def.game, states, you as Side) === null} onClick={() => send({ type: 'offer', what: 'undo' })}>{t('askUndo')}</button>}
+          </div>}
         </>
       )}
       {resigning && <Confirm text={t('confirmResignYou')} action={t('resign')} onClose={() => setResigning(false)} onConfirm={() => { setResigning(false); send({ type: 'resign' }); }} />}

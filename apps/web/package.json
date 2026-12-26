@@ -16,6 +16,7 @@
     "@go-sensei/coach": "0.1.0",
     "@go-sensei/lessons": "0.1.0",
     "@go-sensei/online": "0.1.0",
+    "@go-sensei/makruk": "0.1.0",
     "@go-sensei/othello": "0.1.0",
     "@go-sensei/rules": "0.1.0",
     "react": "19.3.1",

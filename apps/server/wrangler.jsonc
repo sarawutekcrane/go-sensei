@@ -12,9 +12,9 @@
   // Members, friends and results. Cloudflare creates the database on the first deployment.
   "d1_databases": [{ "binding": "DB" }],
   "triggers": { "crons": ["30 20 * * *"] },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "OTHELLO_ROOMS", "class_name": "OthelloRoom" }, { "name": "CHECKERS_ROOMS", "class_name": "CheckersRoom" }, { "name": "BUDGET", "class_name": "Budget" }, { "name": "LOUNGE", "class_name": "Lounge" }] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "OTHELLO_ROOMS", "class_name": "OthelloRoom" }, { "name": "CHECKERS_ROOMS", "class_name": "CheckersRoom" }, { "name": "MAKRUK_ROOMS", "class_name": "MakrukRoom" }, { "name": "BUDGET", "class_name": "Budget" }, { "name": "LOUNGE", "class_name": "Lounge" }] },
   // Applied migrations are never edited or removed; a rollback keeps them.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }, { "tag": "v2", "new_sqlite_classes": ["OthelloRoom", "Budget"] }, { "tag": "v3", "new_sqlite_classes": ["Lounge"] }, { "tag": "v4", "new_sqlite_classes": ["CheckersRoom"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }, { "tag": "v2", "new_sqlite_classes": ["OthelloRoom", "Budget"] }, { "tag": "v3", "new_sqlite_classes": ["Lounge"] }, { "tag": "v4", "new_sqlite_classes": ["CheckersRoom"] }, { "tag": "v5", "new_sqlite_classes": ["MakrukRoom"] }],
   // Per address and per minute, at each Cloudflare location.
   "ratelimits": [
     { "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
@@ -26,8 +26,8 @@
     "test": {
       "vars": { "ALLOWED_ORIGINS": "http://localhost:4174 http://localhost:5173", "ROOM_BUDGET": 1000, "AUTH_PROJECT": "test-project", "AUTH_KEYS": "http://localhost:8788/keys" },
       "d1_databases": [{ "binding": "DB", "database_name": "test", "database_id": "test" }],
-      "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "OTHELLO_ROOMS", "class_name": "OthelloRoom" }, { "name": "CHECKERS_ROOMS", "class_name": "CheckersRoom" }, { "name": "BUDGET", "class_name": "Budget" }, { "name": "LOUNGE", "class_name": "Lounge" }] },
-      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "OthelloRoom", "Budget", "Lounge", "CheckersRoom"] }],
+      "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "OTHELLO_ROOMS", "class_name": "OthelloRoom" }, { "name": "CHECKERS_ROOMS", "class_name": "CheckersRoom" }, { "name": "MAKRUK_ROOMS", "class_name": "MakrukRoom" }, { "name": "BUDGET", "class_name": "Budget" }, { "name": "LOUNGE", "class_name": "Lounge" }] },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "OthelloRoom", "Budget", "Lounge", "CheckersRoom", "MakrukRoom"] }],
       "ratelimits": [
         { "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 1000, "period": 60 } },
         { "name": "JOIN_LIMIT", "namespace_id": "1002", "simple": { "limit": 1000, "period": 60 } },

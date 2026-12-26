@@ -65,3 +65,22 @@
 .plain .man { box-shadow: none; } .plain .man.king { box-shadow: 0 0 0 3px currentColor; }
 .checkers .can-move .man:not(.king) { outline: 2px solid var(--mark); outline-offset: 1px; }
 .checkers .can-move .man.king { outline: 2px solid var(--mark); outline-offset: 4px; }
+
+/* Makruk */
+.makruk { --field: #ecd9b4; --rule: #6f4b2a; --mark: #1f8f5f; background: var(--field); border: 2px solid var(--rule); }
+[data-look='wood'] .makruk { --field: #c08a4b; --rule: #4a2c10; --mark: #0f6b45; }
+[data-look='modern'] .makruk { --field: #dfe6ee; --rule: #6b819b; --mark: #d9822b; }
+.makruk .square { box-shadow: inset 0 0 0 0.5px var(--rule); } /* Thai boards are not chequered. */
+.thai { width: 92%; height: 92%; fill: #fffaf0; stroke: #2a2017; stroke-width: 2; stroke-linejoin: round; overflow: visible; }
+.thai .cut { fill: none; stroke-width: 1.8; stroke-linecap: round; }
+.thai .eye { fill: #2a2017; stroke: none; }
+.thai .ring { fill: none; stroke: #c22f17; stroke-width: 2.4; }
+.thai.B { fill: #2b3034; stroke: #0a0c0d; }
+.thai.B .cut { stroke: #e8dfcf; }
+.thai.B .eye { fill: #e8dfcf; }
+.thai.B .ring { stroke: #ff8a3c; }
+.move-board .square.in-check { background: radial-gradient(circle, #f0523d 20%, rgb(240 82 61 / 0.25) 75%); }
+.move-board .full.next .mark { width: 92%; height: 92%; background: none; box-shadow: inset 0 0 0 4px var(--mark); }
+.taken { display: flex; justify-content: space-between; gap: 8px; min-height: 22px; }
+.taken div { display: flex; flex-wrap: wrap; align-content: flex-start; }
+.taken svg { width: 20px; height: 20px; margin-right: -5px; }

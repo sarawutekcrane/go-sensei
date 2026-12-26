@@ -106,6 +106,7 @@ export function Frame<S, M>({ def, state, names, clock, board, options, change, 
       <section className="controls">
         {clock && <Clocks left={clock.left} since={clock.since} turn={turn} names={names} />}
         {children}
+        {def.Extra && <def.Extra state={state} />}
       </section>
       {leaving && <Confirm text={t(leave ?? 'leaveGame')} action={t('leave')} onClose={() => setLeaving(false)} onConfirm={() => go(def.id)} />}
       {open && (
