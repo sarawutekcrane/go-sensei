@@ -1,8 +1,8 @@
 {
   "id": "/go-sensei/",
-  "name": "Go Sensei",
-  "short_name": "Go Sensei",
-  "description": "เกมหมากล้อมที่เล่นได้แม้ไม่มีอินเทอร์เน็ต",
+  "name": "EinsUn Game Center",
+  "short_name": "EinsUn",
+  "description": "ศูนย์รวมเกมกระดานและเกมไพ่ เล่นได้แม้ไม่มีอินเทอร์เน็ต",
   "lang": "th",
   "start_url": "/go-sensei/",
   "scope": "/go-sensei/",

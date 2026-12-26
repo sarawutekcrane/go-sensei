@@ -1,10 +1,10 @@
-# Go Sensei
+# EinsUn Game Center
 
-A Go (Baduk/Weiqi, หมากล้อม) game for the browser, Thai first, built to keep working offline. It is a prototype for personal use and friends.
+Board and card games for the browser, Thai first with English, built to keep working offline. It is a prototype for personal use and friends. Go (หมากล้อม) is playable now; Othello, Thai checkers, Makruk, chess, poker and Thai Dummy are planned. Status: [docs/einsun/PROJECT_STATUS.md](docs/einsun/PROJECT_STATUS.md).
 
 **Play:** https://sarawutekcrane.github.io/go-sensei/
 
-## What works now
+## What works now in Go
 - Play against AI entirely on the device: KataGo after a one-time 12 MB install, or a small built-in engine that needs no download
 - Eleven beginner lessons and eight puzzles in Thai and English
 - Two players on one device, on 9×9, 13×13 or 19×19

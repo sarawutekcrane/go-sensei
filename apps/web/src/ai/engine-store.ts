@@ -1,7 +1,8 @@
+import { stored } from '../env.ts';
 import { KATAGO, KATAGO_BYTES } from './engine-manifest.ts';
 
 /** Separate from the app-shell caches, so app updates never delete or re-download the engine. */
-const CACHE = 'go-sensei-engine';
+const CACHE = stored('go-sensei-engine');
 
 type EngineFile = (typeof KATAGO.files)[number];
 /** Keyed by hash: a different model version is a different entry, and the old one stays until replaced. */

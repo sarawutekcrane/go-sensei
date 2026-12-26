@@ -1,0 +1,54 @@
+import { useEffect, useState } from 'react';
+import { GameIcon } from '../GameIcon.tsx';
+import { GAMES } from '../games.ts';
+import { useOnline } from '../pwa.ts';
+import { go } from '../router.ts';
+import { useSettings } from '../settings.tsx';
+import { listGames, type GameRecord } from '../storage.ts';
+
+/** The latest unfinished Go game. Read without the rules engine, which belongs to the Go pack. */
+function useGoGame() {
+  const [game, setGame] = useState<GameRecord | null>(null);
+  useEffect(() => {
+    let live = true;
+    listGames().then((all) => { if (live) setGame(all.find((g) => !g.result && !g.imported) ?? null); }, () => undefined);
+    return () => { live = false; };
+  }, []);
+  return game;
+}
+
+export function Hub() {
+  const { t } = useSettings();
+  const online = useOnline();
+  const current = useGoGame();
+  return (
+    <main className="home hub">
+      <header>
+        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="56" height="56" />
+        <div><h1>EinsUn Game Center</h1><p>{t('hubTagline')}</p></div>
+      </header>
+      <ul className="game-cards">
+        {GAMES.filter((g) => g.open).map(({ id, name, about }) => (
+          <li key={id}>
+            <button className="game-card" onClick={() => go(id)}>
+              <GameIcon id={id} /><span><strong>{t(name)}</strong><small>{t(about)}</small></span><span aria-hidden="true">›</span>
+            </button>
+            {id === 'go' && current && (
+              <button className="btn resume" onClick={() => go(`game/${current.id}`)}>
+                {t('continueGame')} <small>{current.config.size}×{current.config.size} · {t('moveNo', { n: current.actions.length + 1 })}</small>
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <section>
+        <h2 className="list-title">{t('comingSoon')}</h2>
+        <ul className="soon">
+          {GAMES.filter((g) => !g.open).map(({ id, name, about }) => <li key={id}><GameIcon id={id} /><span><strong>{t(name)}</strong><small>{t(about)}</small></span></li>)}
+        </ul>
+      </section>
+      <nav className="menu"><button onClick={() => go('settings')}><span>{t('settings')}</span><span aria-hidden="true">›</span></button></nav>
+      {!online && <p className="note">{t('offlineNow')}</p>}
+    </main>
+  );
+}

@@ -1,11 +1,13 @@
-# Go Sensei: permanent project instructions
+# EinsUn Game Center: permanent project instructions
 
-`Go-Sensei-Claude-Code-GitHub-Master-Prompt-EN.md` is the authoritative specification. Read the relevant section before starting a phase. This file holds the rules that apply to every change.
+The project began as Go Sensei and is now a center for seven games. `docs/einsun/PROJECT_HOME.md` leads to the approved requirements, `docs/einsun/OWNER_DECISIONS.md` is the authority (its P0 section is the newest), and `docs/einsun/PROJECT_STATUS.md` says what is done and what comes next. Update the status with every feature.
+
+For Go, `Go-Sensei-Claude-Code-GitHub-Master-Prompt-EN.md` is the specification. This file holds the rules that apply to every change.
 
 ## Scope and safety
 - Work only in `sarawutekcrane/go-sensei`. Never read or change the owner's other repositories.
 - The repository and site are public: no credentials, personal data, device logs or private notes.
-- Ask the owner first for paid services, hosting providers, destructive operations, a licence for the owner's code, native/App Store work, public matchmaking, ranking or payments.
+- Ask the owner first for paid services, hosting providers, destructive operations, a licence for the owner's code, native/App Store work, material rule or scope changes, and the **first production release of each new game**. Accounts, matchmaking and Ranked are approved (P0.4); payments are not.
 - Never force-push. Roll back with `git revert` or by re-running a known-good deployment.
 - Before adding a third-party engine, model or asset, record its source, licence, version and SHA-256 in `THIRD_PARTY_NOTICES.md`.
 - Report to the owner in Thai. UI is Thai first with an English option: every string goes in `apps/web/src/messages.ts` with both.
@@ -20,7 +22,11 @@
 - Do not claim a device, feature or URL works until it was tested. iPhone/iPad results need a real device.
 - Original interface and assets only.
 
+- A new game stays closed in `apps/web/src/games.ts` until the owner approves its release. The preview site shows it meanwhile.
+- Card games use play chips and points only.
+
 ## Layout
+- `apps/web/src/games/<game>.tsx`: the entry of each game, loaded on demand and stored offline as one pack.
 - `packages/rules`: pure deterministic rules, scoring and SGF. No DOM, no network. Interpretations are in `docs/RULES.md`.
 - `packages/lessons`: lesson and puzzle content as data. New tasks need a goal the tests can verify.
 - `packages/ai`: engine-independent opponent code: levels, KataGo queries and move selection, the light fallback engine. No DOM.

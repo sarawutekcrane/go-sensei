@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { stone, tap } from './helpers.ts';
 
 async function start(page: Page, opts: { size?: string; rules?: string; timed?: boolean } = {}) {
-  await page.goto('');
+  await page.goto('#/go');
   await page.getByRole('button', { name: 'เล่นสองคนในเครื่องเดียว' }).click();
   if (opts.size) await page.getByText(opts.size, { exact: true }).click();
   if (opts.rules) await page.getByText(opts.rules, { exact: true }).click();
@@ -63,8 +63,8 @@ test('19x19 previews before placing and maps touches correctly while zoomed', as
 });
 
 test('opens from cold and plays a game with the network off', async ({ page, context }) => {
-  await page.goto('');
-  await expect(page.getByText('ตัวเกมพร้อมเปิดแบบออฟไลน์แล้ว')).toBeVisible();
+  await page.goto('#/go');
+  await expect(page.getByText('เกมนี้เล่นแบบออฟไลน์ได้แล้ว')).toBeVisible();
   await page.close();
   await context.setOffline(true);
   const cold = await context.newPage();
@@ -153,7 +153,7 @@ test('imports an SGF for replay, lets play continue, and explains a refused file
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'กลับ' }).click();
   await expect(page.getByText('เกมจากไฟล์ SGF')).toBeVisible();
-  await page.goto('#/'); // Only the player's own games are offered to continue.
+  await page.goto('#/go'); // Only the player's own games are offered to continue.
   await expect(page.getByRole('button', { name: 'เล่นกับ AI' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'เล่นเกมที่ค้างไว้ต่อ' })).toHaveCount(0);
   await page.goto('#/history');

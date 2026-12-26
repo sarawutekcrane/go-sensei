@@ -1,6 +1,7 @@
 import type { EngineId, Level } from '@go-sensei/ai';
 import type { PositionNote } from '@go-sensei/coach';
 import type { Action, Clock, Color, GameConfig, Marks } from '@go-sensei/rules';
+import { stored } from './env.ts';
 
 export type GameResult =
   | { kind: 'score'; winner: Color | null; margin: number; marks: Marks }
@@ -37,7 +38,7 @@ export interface GameRecord {
   review?: (PositionNote | null)[];
 }
 
-const DB = 'go-sensei';
+const DB = stored('go-sensei');
 const STORE = 'games';
 
 let connection: Promise<IDBDatabase> | null = null;
@@ -75,7 +76,7 @@ async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
   });
 }
 
-const PENDING = 'go-sensei-pending';
+const PENDING = stored('go-sensei-pending');
 
 /**
  * IndexedDB writes are asynchronous and are dropped if the page is closed or killed mid-write, so the record

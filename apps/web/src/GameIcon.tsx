@@ -1,0 +1,15 @@
+import type { ReactNode } from 'react';
+import type { GameId } from './games.ts';
+
+/** Original drawings on a 48-unit tile. Colours come from the theme, so they read in light and dark. */
+const ART: Record<GameId, ReactNode> = {
+  go: <><path d="M14 0v48M34 0v48M0 14h48M0 34h48" className="line" /><circle cx="19" cy="21" r="9" className="dark" /><circle cx="30" cy="28" r="9" className="light" /></>,
+  othello: <><path d="M24 0v48M0 24h48" className="line" /><circle cx="13" cy="13" r="8" className="light" /><circle cx="35" cy="35" r="8" className="light" /><circle cx="35" cy="13" r="8" className="dark" /><circle cx="13" cy="35" r="8" className="dark" /></>,
+  checkers: <><path d="M0 0h16v16H0zM32 0h16v16H32zM16 16h16v16H16zM0 32h16v16H0zM32 32h16v16H32z" className="fill" /><ellipse cx="24" cy="29" rx="11" ry="6" className="dark" /><ellipse cx="24" cy="22" rx="11" ry="6" className="light" /></>,
+  makruk: <><path d="M12 40h24l-3-6H15zM17 32h14c0-6-3-7-3-11h-8c0 4-3 5-3 11zM19 19h10l-5-11z" className="light" /></>,
+  chess: <><path d="M12 40h24v-5H12zM16 33h16l-2-13h-12zM13 9v9h22V9h-5v4h-3V9h-6v4h-3V9z" className="light" /></>,
+  poker: <><rect x="9" y="9" width="19" height="28" rx="3" className="light" transform="rotate(-10 18 23)" /><rect x="20" y="11" width="19" height="28" rx="3" className="light" transform="rotate(8 29 25)" /><path d="M30 18c5 6 8 8 5 12-2 2-4 1-5-1-1 2-3 3-5 1-3-4 0-6 5-12zM30 28l3 6h-6z" className="dark" /></>,
+  dummy: <><rect x="5" y="13" width="16" height="24" rx="3" className="light" transform="rotate(-14 13 25)" /><rect x="16" y="10" width="16" height="24" rx="3" className="light" /><rect x="27" y="13" width="16" height="24" rx="3" className="light" transform="rotate(14 35 25)" /><path d="M24 16l5 6-5 6-5-6z" className="dark" /></>,
+};
+
+export const GameIcon = ({ id }: { id: GameId }) => <svg className={`game-icon ${id}`} viewBox="0 0 48 48" aria-hidden="true">{ART[id]}</svg>;

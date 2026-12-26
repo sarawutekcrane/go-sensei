@@ -1,5 +1,7 @@
+import { stored } from './env.ts';
+
 /** Finished lessons and puzzles, kept on this device. */
-const KEY = 'go-sensei-progress';
+const KEY = stored('go-sensei-progress');
 
 export function loadProgress(): ReadonlySet<string> {
   try {

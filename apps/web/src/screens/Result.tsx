@@ -1,6 +1,6 @@
 import { score, toSgf, type GameState } from '@go-sensei/rules';
 import { providerFor } from '../ai/providers.ts';
-import { go } from '../App.tsx';
+import { go } from '../router.ts';
 import { Board } from '../Board.tsx';
 import { useTimeText } from '../Clock.tsx';
 import { useSettings } from '../settings.tsx';
@@ -29,7 +29,7 @@ export function Result({ record, state }: { record: GameRecord; state: GameState
   const count = marks && score(state, marks);
 
   return (
-    <Page title={t('resultTitle')}>
+    <Page back="go" title={t('resultTitle')}>
       <div className="result">
         <h2>{result?.winner && <StoneIcon color={result.winner} />}<span data-testid="result">{resultText(result)}</span></h2>
         <p className="help">{config.size}×{config.size} · {t(config.rules)} · {t('rowKomi')} {config.komi}{config.time && ` · ${timeText(config.time)}`}{record.ai && ` · ${record.ai.engine === 'katago' ? 'KataGo' : t('lightName')} ${t('level')} ${record.ai.level}${record.ai.first ? ` (${t('startedWithKataGo')})` : ''}`}</p>

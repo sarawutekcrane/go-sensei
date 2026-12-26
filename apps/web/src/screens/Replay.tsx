@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { applyAction, replay } from '@go-sensei/rules';
-import { go } from '../App.tsx';
+import { go } from '../router.ts';
 import { Board } from '../Board.tsx';
 import { ReviewPanel, useReview } from '../Review.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';

@@ -20,7 +20,7 @@ export function GameLoader({ id, view }: { id: string; view?: string }) {
   const [record, setRecord] = useState<GameRecord | null | undefined>(undefined);
   useEffect(() => { loadGame(id).then((g) => setRecord(g ?? null), () => setRecord(null)); }, [id]);
   if (record === undefined) return null;
-  if (record === null) return <Page title="Go Sensei"><p className="help">{t('gameMissing')}</p></Page>;
+  if (record === null) return <Page back="go" title={t('goGame')}><p className="help">{t('gameMissing')}</p></Page>;
   return <Match initial={record} view={view} />;
 }
 

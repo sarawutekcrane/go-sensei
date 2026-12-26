@@ -15,7 +15,7 @@ export const engineSupported = () => typeof WebAssembly === 'object' && WebAssem
 
 export function OfflineAi() {
   const { t, settings, update } = useSettings();
-  const { shellReady } = usePwa();
+  const { offline } = usePwa();
   const [state, setState] = useState<InstallState | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
@@ -64,9 +64,9 @@ export function OfflineAi() {
   });
 
   const busy = progress !== null;
-  const ready = state === 'installed' && verified && shellReady;
+  const ready = state === 'installed' && verified && offline.includes('go');
   return (
-    <Page title={t('offlineAi')}>
+    <Page back="go" title={t('offlineAi')}>
       <div className="form">
         <section className="engine">
           <h2>{KATAGO.name}</h2>

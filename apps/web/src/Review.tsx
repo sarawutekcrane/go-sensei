@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { findMistakes, type Mistake, type PositionNote } from '@go-sensei/coach';
 import { reviewGame } from './ai/coach.ts';
-import { go } from './App.tsx';
+import { go } from './router.ts';
 import { leadText, moveName, reasons } from './coach-text.ts';
 import { useSettings } from './settings.tsx';
 import { saveGame, type GameRecord } from './storage.ts';

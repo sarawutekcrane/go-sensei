@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SgfError, fromSgf } from '@go-sensei/rules';
-import { go } from '../App.tsx';
+import { go } from '../router.ts';
 import type { MessageKey } from '../messages.ts';
 import { useSettings } from '../settings.tsx';
 import { createGame, deleteGame, listGames, saveGame, type GameRecord } from '../storage.ts';
@@ -37,7 +37,7 @@ export function History() {
   const date = new Intl.DateTimeFormat(settings.lang === 'th' ? 'th-TH' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
-    <Page title={t('history')}>
+    <Page back="go" title={t('history')}>
       <div className="form">
         <input ref={picker} type="file" accept=".sgf,application/x-go-sgf,text/plain" hidden data-testid="sgf-file"
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importSgf(f); }} />

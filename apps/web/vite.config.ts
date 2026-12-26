@@ -6,7 +6,9 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { KATAGO } from './src/ai/engine-manifest.ts';
 
-const base = '/go-sensei/';
+/** The preview build holds games the owner has not released yet. It is served beside the real site and shares nothing with it. */
+const preview = process.env.VITE_PREVIEW === '1';
+const base = process.env.BASE_PATH ?? '/go-sensei/';
 /** The room server's address. Without it the site is built with online rooms switched off. */
 const onlineUrl = process.env.VITE_ONLINE_URL ?? '';
 if (onlineUrl && new URL(onlineUrl).origin !== onlineUrl) throw new Error('VITE_ONLINE_URL must be an origin such as https://example.com');
@@ -59,13 +61,43 @@ const CSP = [
   "img-src 'self' data: blob:", `connect-src 'self' ${onlineUrl} ${onlineUrl.replace(/^http/, 'ws')}`.trim(), "worker-src 'self'", "object-src 'none'", "base-uri 'self'",
 ].join('; ');
 
-/** Writes sw.js with the exact list of built files, so one successful visit makes the whole shell available offline. */
+/** Each game's own entry module, named after the game. */
+const GAME_ENTRY = /\/src\/games\/(\w+)\.tsx$/;
+
+/**
+ * Writes sw.js with the exact list of built files: a shell that every visitor stores, and one pack per game that is
+ * stored when the player first opens it.
+ */
 function offlineShell(): Plugin {
+  const games: Record<string, string> = {};
+  const shell = new Set<string>();
   return {
     name: 'offline-shell',
     apply: 'build',
-    transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' },
+      ...(preview ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' }, injectTo: 'head' as const }] : []),
+    ],
+    generateBundle(_options, bundle) {
+      if (this.environment.config.isWorker) return;
+      const visit = (name: string) => {
+        const chunk = bundle[name];
+        if (shell.has(name) || chunk?.type !== 'chunk') return;
+        shell.add(name);
+        chunk.imports.forEach(visit);
+      };
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk') continue;
+        if (chunk.isEntry) visit(chunk.fileName);
+        const game = GAME_ENTRY.exec(chunk.facadeModuleId ?? '')?.[1];
+        if (game) games[game] = chunk.fileName;
+      }
+    },
     closeBundle() {
+      if (preview) {
+        const manifest = `${outDir}/manifest.webmanifest`;
+        writeFileSync(manifest, readFileSync(manifest, 'utf8').replaceAll('/go-sensei/', base).replace('EinsUn Game Center', 'EinsUn Preview').replace('"EinsUn"', '"EinsUn Preview"'));
+      }
       const files = readdirSync(outDir, { recursive: true, withFileTypes: true })
         .filter((f) => f.isFile() && f.name !== 'sw.js' && !f.name.endsWith('.map'))
         .map((f) => `${f.parentPath}/${f.name}`.slice(outDir.length + 1))
@@ -73,11 +105,31 @@ function offlineShell(): Plugin {
         .sort();
       const hash = createHash('sha256');
       for (const f of files) hash.update(f).update(readFileSync(`${outDir}/${f}`));
-      const urls = files.map((f) => base + (f === 'index.html' ? '' : f));
+
+      // Workers and other files a game loads later appear by name in its code.
+      const scripts = files.filter((f) => f.endsWith('.js'));
+      const reach = (from: string) => {
+        const seen = new Set<string>();
+        const queue = [from];
+        for (let f = queue.pop(); f; f = queue.pop()) {
+          if (seen.has(f) || shell.has(f)) continue;
+          seen.add(f);
+          const code = readFileSync(`${outDir}/${f}`, 'utf8');
+          queue.push(...scripts.filter((s) => code.includes(s.slice(s.lastIndexOf('/') + 1))));
+        }
+        return [...seen].sort();
+      };
+      const packs = Object.fromEntries(Object.entries(games).map(([game, entry]) => [game, reach(entry)]));
+      if (!packs.go) throw new Error('The Go pack was not found in the build');
+      const packed = new Set(Object.values(packs).flat());
+      const url = (f: string) => base + (f === 'index.html' ? '' : f);
+
       const template = readFileSync(new URL('./src/sw.template.js', import.meta.url), 'utf8');
       writeFileSync(`${outDir}/sw.js`, template
         .replace('__VERSION__', JSON.stringify(hash.digest('hex').slice(0, 12)))
-        .replace('__URLS__', JSON.stringify(urls))
+        .replace('__SHELL__', JSON.stringify(files.filter((f) => !packed.has(f)).map(url)))
+        .replace('__PACKS__', JSON.stringify(Object.fromEntries(Object.entries(packs).map(([game, list]) => [game, list.map(url)]))))
+        .replace('__PREFIX__', JSON.stringify(preview ? 'preview-' : 'go-sensei-'))
         .replace('__BASE__', JSON.stringify(base)));
     },
   };

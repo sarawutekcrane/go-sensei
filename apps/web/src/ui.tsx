@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Color, ScoreResult } from '@go-sensei/rules';
-import { go } from './App.tsx';
+import { go } from './router.ts';
 import type { MessageKey } from './messages.ts';
 import { useSettings, type Settings } from './settings.tsx';
 import type { GameResult } from './storage.ts';
@@ -86,16 +86,20 @@ export function CoachChoice() {
   );
 }
 
-/** Display options that are safe to change during a match; shared by Settings and the in-game menu. */
+/** Go's display options that are safe to change during a match; shared by Settings and the in-game menu. */
 export function BoardOptions() {
   const { settings, update, t } = useSettings();
   return (
     <>
       <Choice<Settings['confirm']> label={t('confirmMove')} value={settings.confirm} onChange={(confirm) => update({ confirm })} options={[{ value: 'auto', text: t('confirmAuto') }, { value: 'on', text: t('on') }, { value: 'off', text: t('off') }]} />
       <Choice label={t('coordinates')} value={settings.coordinates ? 'on' : 'off'} onChange={(v) => update({ coordinates: v === 'on' })} options={[{ value: 'on', text: t('on') }, { value: 'off', text: t('off') }]} />
-      <Choice<Settings['theme']> label={t('theme')} value={settings.theme} onChange={(theme) => update({ theme })} options={[{ value: 'classic', text: t('themeClassic') }, { value: 'dark', text: t('themeDark') }]} />
     </>
   );
+}
+
+export function ThemeChoice() {
+  const { settings, update, t } = useSettings();
+  return <Choice<Settings['theme']> label={t('theme')} value={settings.theme} onChange={(theme) => update({ theme })} options={[{ value: 'classic', text: t('themeLight') }, { value: 'dark', text: t('themeDark') }]} />;
 }
 
 export function ScoreTable({ result }: { result: ScoreResult }) {

@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { stone, tap } from './helpers.ts';
 
 test('a lesson corrects mistakes, accepts the answer and records progress offline', async ({ page, context }) => {
-  await page.goto('');
-  await expect(page.getByText('ตัวเกมพร้อมเปิดแบบออฟไลน์แล้ว')).toBeVisible();
+  await page.goto('#/go');
+  await expect(page.getByText('เกมนี้เล่นแบบออฟไลน์ได้แล้ว')).toBeVisible();
   await context.setOffline(true);
   await page.getByRole('button', { name: 'บทเรียน' }).click();
   await page.getByRole('button', { name: /วางหมาก/ }).click();

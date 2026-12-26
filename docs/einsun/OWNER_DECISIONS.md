@@ -1,0 +1,322 @@
+# EinsUn Game Center — Owner Decision Register
+**Revision:** 1.0 | **Decision baseline:** 2026-12-26 (Asia/Bangkok)  
+**Status:** Owner-confirmed requirements transcribed from the conversation; not a deployment authorization.
+
+This register is the authoritative traceability baseline for 269 decisions (229 numbered requirements + 10 final decisions + 30 Dummy rules). English translations preserve the selected options and associated Owner notes; IDs are stable. Consolidation and proposed interpretations are documented in the SRS and Game Rules; they are not additional Owner decisions. Preserve existing Go behavior unless an explicit Owner decision requires a compatible change.
+
+## 1 — Website (8)
+- **1.1** One website with a game selection page for seven games.
+- **1.2** New website brand; final name confirmed in section 3: EinsUn Game Center.
+- **1.3** Mobile and desktop support.
+- **1.4** Thai and English, switchable.
+- **1.5** Light and dark themes.
+- **1.6** Web and installable PWA on supported devices.
+- **1.7** Offline play in applicable modes.
+- **1.8** Free services only.
+
+## 2 — Players and online (12)
+- **2.1** All applicable modes: AI, online friends, local same-device as appropriate; never expose opponents' hidden cards.
+- **2.2** Guest play; optional membership for saving data.
+- **2.3** Google and email sign-in.
+- **2.4** Private and public rooms.
+- **2.5** Room codes and invitation links.
+- **2.6** Random or skill-based matching.
+- **2.7** No spectators.
+- **2.8** No in-game communication (no chat, voice, emoji messaging).
+- **2.9** Room owner specifies reconnection grace in Casual; Ranked fixed per F.4.
+- **2.10** Rematch.
+- **2.11** Friend list, presence and invitations.
+- **2.12** No tournaments.
+
+Owner note: external video calls may run alongside the game; test switching apps and reconnection on supported devices, not an in-game call integration or background execution guarantee.
+
+## 3 — AI and learning (12)
+- **3.1** Five difficulty levels.
+- **3.2** Free game engines and algorithms.
+- **3.3** Hints in training only; Go is the only mandatory game with hints.
+- **3.4** Post-game key mistakes and moments, primarily Go; for other games only if already supported and specifically not excluded by game decisions.
+- **3.5** Undo in practice and Casual online only with every affected player's consent where supported; never after new hidden info is revealed.
+- **3.6** Toggle legal-move/action displays.
+- **3.7** Interactive tutorials and exercises primarily Go; basic rules available for other games, advanced learning not required.
+- **3.8** Self-selected or adaptive AI difficulty.
+- **3.9** Selectable AI response speed.
+- **3.10** Separate AI difficulty per seat in card games.
+- **3.11** No AI-vs-AI spectator mode.
+- **3.12** Track training statistics and suggest exercises for applicable games, primarily Go.
+
+Owner confirms exact brand **EinsUn Game Center**. Owner note: no new training or hints for games other than Go unless existing engine already supports it without meaningful additional work; specific later game exclusions supersede.
+
+## 4.1 — Othello (12)
+- **4.1.1** Standard 8×8 only.
+- **4.1.2** Classic green, wood, modern board/piece themes.
+- **4.1.3** Legal placement display toggle.
+- **4.1.4** Automatic pass with notification when no legal move.
+- **4.1.5** Toggle disc flip animation.
+- **4.1.6** Choose side or random.
+- **4.1.7** Single game only.
+- **4.1.8** Standard or custom clock; common default untimed.
+- **4.1.9** Show disc counts, last move, count of available moves.
+- **4.1.10** No move history screen.
+- **4.1.11** Prefer suitable open-source engine; implement only if unsuitable.
+- **4.1.12** No advanced tutorials or analysis; focus on play.
+
+## 4.2 — Thai checkers (15)
+- **4.2.1** Thai checkers only.
+- **4.2.2** Standard board and piece count for Thai rules.
+- **4.2.3** Standard capture and mandatory-capture rules.
+- **4.2.4** Player selects among legally permitted capture sequences.
+- **4.2.5** Automatic king promotion under rules; strong visual distinction.
+- **4.2.6** Wood, classic, modern themes.
+- **4.2.7** Legal moves and capture paths toggle.
+- **4.2.8** No square numbering.
+- **4.2.9** Movement and capture animations toggle.
+- **4.2.10** Choose side or random; initial turn according to rules.
+- **4.2.11** Single game.
+- **4.2.12** Standard/custom/untimed clocks.
+- **4.2.13** No move history screen.
+- **4.2.14** Prefer open-source engine proven to match Thai rules; otherwise implement.
+- **4.2.15** No advanced training or analysis.
+
+## 4.3 — Makruk (18)
+- **4.3.1** Standard Thai chess rules.
+- **4.3.2** Standard 8×8 setup.
+- **4.3.3** 2D symbols only (Owner chose low resource use).
+- **4.3.4** Wood, classic, modern board themes.
+- **4.3.5** Legal moves toggle.
+- **4.3.6** No board coordinates or square numbering.
+- **4.3.7** Check notification and king highlight.
+- **4.3.8** Automatic pawn promotion under Makruk rules; visually distinct.
+- **4.3.9** Validate right to start counting and count according to Thai rules.
+- **4.3.10** Display counting type, current count and limit.
+- **4.3.11** Captured pieces by side.
+- **4.3.12** Move/capture animation toggle.
+- **4.3.13** Choose side or random; start according to rules.
+- **4.3.14** Single game.
+- **4.3.15** Standard/custom/untimed clock.
+- **4.3.16** No move history screen.
+- **4.3.17** Prefer verified Makruk-compatible open-source engine; otherwise implement.
+- **4.3.18** No advanced training or analysis.
+
+## 4.4 — International chess (19)
+- **4.4.1** Standard chess only.
+- **4.4.2** Standard 8×8 setup.
+- **4.4.3** 2D Staunton-style pieces.
+- **4.4.4** Wood, classic, modern themes.
+- **4.4.5** Legal moves toggle.
+- **4.4.6** A–H/1–8 coordinate display toggle.
+- **4.4.7** Check notification and king highlight.
+- **4.4.8** Choose queen, rook, bishop or knight on promotion.
+- **4.4.9** Enforce standard draw rules including claim-based conditions.
+- **4.4.10** Captured pieces by side.
+- **4.4.11** Toggle material-advantage display (not AI evaluation).
+- **4.4.12** Move/capture animation toggle.
+- **4.4.13** Choose side or random.
+- **4.4.14** Single game.
+- **4.4.15** Standard/custom/untimed clock; no new increment per 5.2.
+- **4.4.16** No move history screen.
+- **4.4.17** No PGN/FEN import/export UI.
+- **4.4.18** Stockfish or suitable open-source engine.
+- **4.4.19** No advanced training/analysis.
+
+## 4.5 — Poker (22)
+- **4.5.1** Texas Hold'em only.
+- **4.5.2** 2–6 seats.
+- **4.5.3** AI, online humans, or mixed AI/humans.
+- **4.5.4** Host adds/removes AI between hands before start.
+- **4.5.5** No-Limit, virtual chips only.
+- **4.5.6** Host chooses equal starting virtual stack.
+- **4.5.7** Standard/custom small and big blinds.
+- **4.5.8** No automatic blind increases.
+- **4.5.9** Free virtual refill after hand, subject to room settings.
+- **4.5.10** Continuous hands until host closes table.
+- **4.5.11** Join/leave between hands without disrupting active hand.
+- **4.5.12** Host selects action time or no clock.
+- **4.5.13** Timeout: check if legal, else fold.
+- **4.5.14** Toggle current hand rank display using authorized information only.
+- **4.5.15** Standard Poker terms with Thai explanations in Thai mode.
+- **4.5.16** Standard 2D card artwork.
+- **4.5.17** Green, blue, red table themes.
+- **4.5.18** Deal/reveal animation toggle.
+- **4.5.19** End of hand: winner, rank and chips awarded.
+- **4.5.20** No detailed hand-history screen.
+- **4.5.21** Prefer suitable free open-source engine/algorithm.
+- **4.5.22** No hints/advanced analysis.
+
+## 4.6 — Thai Dummy (28)
+- **4.6.1** Thai Dummy only.
+- **4.6.2** 2–4 seats.
+- **4.6.3** 52 cards, no jokers; 11/9/7 cards for 2/3/4 players respectively.
+- **4.6.4** AI, online or mixed AI/humans.
+- **4.6.5** Host adds/removes AI before next round.
+- **4.6.6** Single round, target score or continuous play.
+- **4.6.7** Join/leave between rounds without disrupting active round.
+- **4.6.8** Host-set turn time or untimed.
+- **4.6.9** Sort hand by rank/suit and drag reorder.
+- **4.6.10** Enable only actions legal for current state.
+- **4.6.11** Discards visible in order to authorized players.
+- **4.6.12** Standard 2D cards; green/blue/red tables.
+- **4.6.13** Deal/draw/take/discard animation toggle.
+- **4.6.14** Round result and cumulative points; no detailed history UI.
+- **4.6.15** Prefer suitable free open-source engine/algorithm.
+- **4.6.16** No advanced training/analysis.
+- **4.6.17** One Owner-confirmed Thai Dummy rule profile; finalized in D.1–D.30.
+- **4.6.18** Speto 2♣ and Q♠, each 50.
+- **4.6.19** Sets of 3–4 same rank, runs of 3+ same suit.
+- **4.6.20** Ace high only, above K.
+- **4.6.21** First meld from discard before ordinary laying off; see D.8.
+- **4.6.22** Take from discard under Thai rules; see D.6–D.7.
+- **4.6.23** Normal, dark and special knock; see D.10–D.12, D.17.
+- **4.6.24** Head and speto-head scoring as approved in D.15.
+- **4.6.25** Penalties for dark sleep, dummy discard, foolish discard etc.; D.19–D.25 define them.
+- **4.6.26** Card values plus approved bonuses/penalties.
+- **4.6.27** Stock exhaustion ends round following opportunity defined in D.13.
+- **4.6.28** Show per-player positive points, losses, bonuses, penalties, net.
+
+## 5 — In-game common features (19)
+- **5.1** New board games untimed by default, optional clock.
+- **5.2** No increment for new games; preserve any existing Go time controls.
+- **5.3** Confirm resignation.
+- **5.4** Draw offer only in supported games with consent; standard mandatory/claim adjudication still applies.
+- **5.5** Casual online undo requires unanimous affected-player consent and legal applicability.
+- **5.6** Pause also available in private rooms by unanimous consent; not Ranked.
+- **5.7** Save offline unfinished game and retain online room state for defined grace/window.
+- **5.8** Toggle move/card/alert sound.
+- **5.9** Optional vibration on supported mobiles.
+- **5.10** Click, tap and drag/drop as appropriate.
+- **5.11** Appropriate board auto-orientation and manual rotate.
+- **5.12** Fullscreen when supported.
+- **5.13** Mobile portrait and landscape.
+- **5.14** Current-turn highlight and optional audio/haptics.
+- **5.15** Connection/connecting/disconnected/reconnected indication.
+- **5.16** Confirm exit via game controls when unfinished.
+- **5.17** Result, score, duration, rematch or game selection.
+- **5.18** Persist per-game sound/theme/animation/display preferences.
+- **5.19** Resource-saving mode disables nonessential effects.
+
+## 6 — Rating, profiles and results (21)
+- **6.1** Separate Rating per board game.
+- **6.2** Elo.
+- **6.3** New game initial Rating 1200; preserve existing Go rating system where present.
+- **6.4** Casual and Ranked separate.
+- **6.5** Members-only Ranked vs real humans under Ranked rules.
+- **6.6** Poker and Dummy game-specific stats/points; no Elo initially.
+- **6.7** Use game-specific card-game stats to inform matchmaking.
+- **6.8** Summary-only match results; no new game replay/history of individual moves for display.
+- **6.9** Separate board-game leaderboards.
+- **6.10** Monthly and all-time.
+- **6.11** Profile name, avatar, online status and per-game stats.
+- **6.12** Preset avatar or Google profile image.
+- **6.13** Wins, losses, draws, win rate, counts per game.
+- **6.14** Separate AI and human statistics.
+- **6.15** No achievements.
+- **6.16** Local Guest stats; appropriate transfer upon registration; never promote unverified results to Ranked.
+- **6.17** Poker chips end on table exit; next table starts with configured stack.
+- **6.18** Dummy cumulative points within table only; retain summary stats.
+- **6.19** Necessary name/Rating visible online; detailed info subject to privacy choices.
+- **6.20** Account and personal-data deletion request.
+- **6.21** Individual match summaries retained 90 days, then aggregate stats only.
+
+## 7 — Technical and security (21)
+- **7.1** Extend existing go-sensei repo.
+- **7.2** Existing Cloudflare Worker shared across games.
+- **7.3** Preserve existing Go link; add game selection.
+- **7.4** Cloudflare D1 Free for membership and stats.
+- **7.5** SQLite-backed Durable Objects + WebSockets.
+- **7.6** Separate per-game engines, shared system.
+- **7.7** Device-side AI when appropriate; trusted server-side online AI when privacy/security requires.
+- **7.8** Reputable free-tier Google/email authentication, verified before use.
+- **7.9** Lazy-load selected game only.
+- **7.10** Per-game offline downloads after first opening, separately manageable.
+- **7.11** Warn before free quota and restrict nonessential usage first.
+- **7.12** Pause affected online services when exhausted; offline remains usable if cached.
+- **7.13** Server validation plus abnormal behavior detection and player reports.
+- **7.14** Basic Owner Admin page.
+- **7.15** Owner-only administrator initially.
+- **7.16** Back up before updates and at suitable times; test restore.
+- **7.17** Minimal essential errors/events, limited retention.
+- **7.18** Separate free test/development and Production.
+- **7.19** Enable games individually after checks; disable unready features.
+- **7.20** Roll back to last working version.
+- **7.21** Licensed, no-cost libraries and assets.
+
+## 8 — Development and acceptance (22)
+- **8.1** Claude primary developer; ChatGPT advisor and independent reviewer.
+- **8.2** Preserve all existing Go functions; change only what is needed for expansion.
+- **8.3** Minimal shared platform, then one game at a time.
+- **8.4** Othello → Thai checkers → Makruk → chess → Poker → Dummy.
+- **8.5** Deliver each playable game individually.
+- **8.6** Disable unready functions; allow preview/release only at applicable gate.
+- **8.7** Claude makes implementation decisions within approved requirements.
+- **8.8** Diagnose and resolve blockers before asking Owner; escalate only beyond authority.
+- **8.9** Automated engine/rules tests for normal, edge and terminal states.
+- **8.10** Online end-to-end room/create/join/play/end/disconnect/reconnect tests.
+- **8.11** Browser automation before Owner review.
+- **8.12** Chrome, Edge, mobile browsers and Safari as tools/device availability permits; distinguish real vs emulated.
+- **8.13** Impacted regression plus critical existing paths.
+- **8.14** Performance and free-quota testing within free limits.
+- **8.15** Preview link for each actually playable game.
+- **8.16** Owner approval for first Production release of each new game; routine approved updates autonomous after gates.
+- **8.17** Report milestones, important decisions/blockers and end of phase.
+- **8.18** Central requirements and status in GitHub.
+- **8.19** Owner approval for scope change; technical implementation delegated.
+- **8.20** Completion means genuine end-to-end game, correct rules, AI, online and UI to approved scope.
+- **8.21** Continue next approved task autonomously after gate; do not imply release approval.
+- **8.22** Free services only; no unilateral paid signup/upgrade.
+
+## F — Final cross-cutting decisions (10)
+- **F.1** Game selection homepage; preserve existing Go direct link.
+- **F.2** Rating only for Ranked via central matchmaking; friend invitation rooms Casual.
+- **F.3** Monthly leaderboard ranked by current Rating of members who played Ranked in that month.
+- **F.4** Casual host-defined reconnect grace; Ranked 60 seconds.
+- **F.5** Wait grace when host leaves/disconnects; transfer host to suitable remaining player if continuation possible.
+- **F.6** Card-game shortage: complete/adjudicate current round, wait or add AI before next round.
+- **F.7** Optimize online AI first; if still inadequate on free plan, temporarily disable online AI only and report incomplete delivery.
+- **F.8** On account deletion erase personal data/profile and retain only genuinely nonidentifying summary if needed.
+- **F.9** Automatic resource-saving according to detected device performance, with manual override.
+- **F.10** Main docs in GitHub Markdown and short English prompt referencing them; Owner summary file.
+
+## D — EinsUn Thai Dummy Rules v1.0 (30)
+- **D.1** Adopt project-specific EinsUn Thai Dummy Rules v1.0, approved tables and these answers.
+- **D.2** Random first dealer.
+- **D.3** Counterclockwise play.
+- **D.4** Knocker next dealer; if no knock, next seat after last stock drawer.
+- **D.5** Dealer acts first and must draw from stock on opening turn.
+- **D.6** Take selected discard and every newer discard.
+- **D.7** Selected card must immediately form a legal meld, using at least one card originally in hand; other picked cards may participate.
+- **D.8** Ordinary hand meld/layoff after first successful discard meld, including same turn; dark-knock exception.
+- **D.9** Lay off to own or other player's sets; credit the depositor.
+- **D.10** Knock must reserve exactly one face-down final card; no empty-hand knock without it.
+- **D.11** Dark knock: never melded before knocking turn; at least one own legal meld.
+- **D.12** Color knock: all knocker's melded and laid-off cards of one suit; face-down card excluded.
+- **D.13** After last stock draw, next player may take discard ONLY to knock; otherwise end round.
+- **D.14** No rearrangement of previously exposed groups; legal extension only.
+- **D.15** Melded head replaces ordinary value with 50; speto head 100.
+- **D.16** Face-down ordinary knock card 0; face-down speto +50.
+- **D.17** Knock +50; normal ×1, dark ×2, color ×2, dark-color ×4.
+- **D.18** Multiply positive points including bonus first, then separately subtract penalties.
+- **D.19** Dark sleep: double hand loss only if never born and another player knocks.
+- **D.20** Dummy discard: −50 automatically when discarded card could immediately extend an exposed group.
+- **D.21** Head-support discard: −50 only if next player actually uses just-discarded card with head in a meld that turn.
+- **D.22** Full-set discard: −50 automatically if new discard completes a legal set/run with visible prior discards.
+- **D.23** Foolish discard: −50 if next player takes latest discard and uses it in a successful knock.
+- **D.24** Others' speto layoff: group owner −50; depositor receives speto value 50.
+- **D.25** At most one discard penalty per card/throw, priority foolish > head-support > full-set > dummy discard.
+- **D.26** Knocker is round winner, score rankings separate; if no knock use highest net round score.
+- **D.27** Target mode defaults 500, host configurable.
+- **D.28** No-knock round ties are draws for highest score; tied leaders at target continue until unique leader.
+- **D.29** Timed-out turn: basic legal action (e.g., draw and discard safely).
+- **D.30** After disconnect grace, basic AI/legal automation until round finishes, then release seat to new human or AI.
+
+## P0 — Decisions and start authorization, 26 December 2026
+The owner accepted the P0 inspection and authorized development. These refine the decisions above; where they differ, these win.
+
+- **P0.1** The game picker is the home page. Go comes first, unfinished Go games can be resumed from there, and Go's own home is `#/go`. Existing deep links and invitation links keep working.
+- **P0.2** The app is named EinsUn Game Center. The site address, PWA identity, saved games, settings and installed AI files are kept, without a reinstall.
+- **P0.3** Updates to Go and to games already released follow the existing autonomous release process. The first production release of each new game needs the owner's explicit approval. Unapproved games stay disabled in production.
+- **P0.4** Accounts, friends, public matchmaking, statistics, leaderboards and Ranked are approved, to be built after the first Othello milestone. Guest play comes first and never requires registration.
+- **P0.5** Stockfish and Fairy-Stockfish are approved, with full licence compliance (notices and corresponding source). Prefer suitable free, open-source engines to custom ones, and check that they follow the approved rules. The licence of the project itself does not change without the owner.
+- **P0.6** This documentation is kept in the public repository. No credentials, tokens or personal data.
+- **P0.7** Go baseline: commit `0d8dc57`, 135 unit tests and 84 browser tests. It is not re-verified as a whole; only what a change affects is tested again.
+- **P0.8** Order of work: (1) shared foundation, (2) Othello, (3) accounts and online services, (4) Thai checkers, (5) Makruk, (6) chess, (7) poker, (8) Thai Dummy, (9) final integration. This moves the shared account services ahead of Thai checkers compared with 8.4 and DEVELOPMENT_PLAN.
+- **P0.9** Free services only. The Go online service has priority: new games get their own Durable Object classes, conservative budgets and rate limits, and are reduced or paused first when shared limits come near.
+- **P0.10** A merge into `main` counts as a production change. Test environments must not be able to touch production rooms or databases.

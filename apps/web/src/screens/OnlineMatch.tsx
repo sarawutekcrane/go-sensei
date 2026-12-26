@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { opponent, pointLabel, replay, score, whyIllegal, type Color, type Point } from '@go-sensei/rules';
 import { undoFor, type Command, type OfferKind, type RoomView } from '@go-sensei/online';
-import { go } from '../App.tsx';
+import { go } from '../router.ts';
 import { Board } from '../Board.tsx';
 import { Clocks, useTimeText } from '../Clock.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
@@ -48,7 +48,7 @@ function Waiting({ room, online }: { room: RoomView; online: boolean }) {
       <div className="form">
         <p role="status">{t(online ? 'waitingFriend' : 'reconnecting')}</p>
         <p className="code big-code" data-testid="room-code">{room.code}</p>
-        {'share' in navigator && <button className="btn primary big" onClick={() => navigator.share({ title: 'Go Sensei', url: link }).catch(() => undefined)}>{t('shareLink')}</button>}
+        {'share' in navigator && <button className="btn primary big" onClick={() => navigator.share({ title: 'EinsUn Game Center', url: link }).catch(() => undefined)}>{t('shareLink')}</button>}
         <button className={`btn ${'share' in navigator ? '' : 'primary big'}`} onClick={copy}>{t(copied ? 'copied' : 'copyLink')}</button>
         <p className="link">{link}</p>
         <p className="help">{size}×{size} · {t(rules)} · {t('rowKomi')} {komi}{handicap > 0 && ` · ${t('handicap')} ${handicap}`} · {time ? timeText(time) : t('noTimeLimit')} · {t('youPlay', { c: name(room.you) })}</p>

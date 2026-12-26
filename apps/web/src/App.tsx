@@ -1,39 +1,68 @@
-import { useEffect, useState } from 'react';
-import { applyUpdate, usePwa } from './pwa.ts';
-import { GameLoader } from './screens/Game.tsx';
-import { History } from './screens/History.tsx';
-import { Home } from './screens/Home.tsx';
-import { LearnList, LessonScreen, PuzzleList, PuzzleScreen } from './screens/Learn.tsx';
-import { OfflineAi } from './screens/OfflineAi.tsx';
+import { Component, Suspense, lazy, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
+import { PREVIEW } from './env.ts';
+import type { GameId } from './games.ts';
+import { applyUpdate, keepOffline, usePwa } from './pwa.ts';
+import { useRoute } from './router.ts';
+import { Hub } from './screens/Hub.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
-import { Online } from './screens/Online.tsx';
-import { Setup } from './screens/Setup.tsx';
 import { useSettings } from './settings.tsx';
+import { Page } from './ui.tsx';
 
-/** Hash routes keep direct links and refresh working on static hosting. */
-const readRoute = () => location.hash.replace(/^#\/?/, '').split('/');
-export const go = (path: string) => { location.hash = `#/${path}`; };
+type GameScreen = LazyExoticComponent<ComponentType<{ route: string[] }>>;
+
+/** Loaded when the player opens the game, then kept on the device for offline play. */
+const Go: GameScreen = lazy(() => import('./games/go.tsx'));
+
+const GO_ROUTES = new Set(['go', 'local', 'ai', 'online-new', 'online', 'offline-ai', 'game', 'learn', 'puzzles', 'history']);
+
+function gameFor(name = ''): { id: GameId; Screen: GameScreen } | null {
+  if (GO_ROUTES.has(name)) return { id: 'go', Screen: Go };
+  return null;
+}
+
+/** A game's files can be missing when the network is off, or when a newer version replaced them while this page was open. */
+class LoadGuard extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError(e: unknown) {
+    if (e instanceof Error && /import|module|chunk|load/i.test(e.message)) return { failed: true };
+    throw e;
+  }
+  override render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+function LoadFailed() {
+  const { t } = useSettings();
+  return (
+    <Page title="EinsUn Game Center">
+      <div className="form">
+        <p className="alert" role="alert">{t('gameNotLoaded')}</p>
+        <button className="btn primary" onClick={() => { applyUpdate(); location.reload(); }}>{t('retry')}</button>
+      </div>
+    </Page>
+  );
+}
+
+function OpenGame({ id, Screen, route }: { id: GameId; Screen: GameScreen; route: string[] }) {
+  useEffect(() => keepOffline(id), [id]);
+  return <Screen route={route} />;
+}
 
 export function App() {
-  const [route, setRoute] = useState(readRoute);
+  const route = useRoute();
   const { t } = useSettings();
   const { updateReady } = usePwa();
-  useEffect(() => {
-    const l = () => {
-      setRoute(readRoute());
-      scrollTo(0, 0);
-    };
-    addEventListener('hashchange', l);
-    return () => removeEventListener('hashchange', l);
-  }, []);
-
-  const [name, arg, view] = route;
+  const game = gameFor(route[0]);
   return (
     <>
+      {PREVIEW && <p className="preview-note">{t('previewSite')}</p>}
       {updateReady && <div className="banner" role="status">{t('updateReady')}<button className="btn small" onClick={applyUpdate}>{t('updateNow')}</button></div>}
-      {name === 'local' ? <Setup key="local" mode="local" /> : name === 'ai' ? <Setup key="ai" mode="ai" /> : name === 'online-new' ? <Setup key="online" mode="online" /> : name === 'online' ? <Online code={arg} /> : name === 'offline-ai' ? <OfflineAi /> : name === 'game' && arg ? <GameLoader key={arg} id={arg} view={view} /> : name === 'learn' ? (arg ? <LessonScreen key={arg} id={arg} /> : <LearnList />)
-          : name === 'puzzles' ? (arg ? <PuzzleScreen key={arg} id={arg} /> : <PuzzleList />) : name === 'history' ? <History />
-        : name === 'settings' ? <SettingsScreen /> : <Home />}
+      {game ? (
+        <LoadGuard key={game.id} fallback={<LoadFailed />}>
+          <Suspense fallback={<p className="loading help" role="status">{t('loadingGame')}</p>}><OpenGame {...game} route={route} /></Suspense>
+        </LoadGuard>
+      ) : route[0] === 'settings' ? <SettingsScreen from={route[1]} /> : <Hub />}
     </>
   );
 }

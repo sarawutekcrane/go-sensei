@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { go } from '../App.tsx';
+import { go } from '../router.ts';
+import { ONLINE_URL } from '../env.ts';
 import type { MessageKey } from '../messages.ts';
-import { ONLINE_URL, OnlineError, forget, joinRoom, memberships, readCode } from '../online.ts';
+import { OnlineError, forget, joinRoom, memberships, readCode } from '../online.ts';
 import { useOnline } from '../pwa.ts';
 import { useSettings } from '../settings.tsx';
 import { Confirm, Page } from '../ui.tsx';
@@ -11,7 +12,7 @@ export const problemText = (e: unknown): MessageKey => `online-${e instanceof On
 
 export function Online({ code }: { code?: string }) {
   const { t } = useSettings();
-  if (!ONLINE_URL) return <Page title={t('playFriend')}><p className="help">{t('onlineNotYet')}</p></Page>;
+  if (!ONLINE_URL) return <Page back="go" title={t('playFriend')}><p className="help">{t('onlineNotYet')}</p></Page>;
   if (code === undefined) return <Lobby />;
   const valid = readCode(code);
   return valid ? <RoomDoor key={valid} code={valid} /> : <Page back="online" title={t('playFriend')}><p className="alert" role="alert">{t('online-missing')}</p></Page>;
@@ -32,7 +33,7 @@ function Lobby() {
     if (code) go(`online/${code}`);
   };
   return (
-    <Page title={t('playFriend')}>
+    <Page back="go" title={t('playFriend')}>
       <div className="form">
         {!online && <p className="alert" role="alert">{t('onlineNeedsNet')}</p>}
         <button className="btn primary big" onClick={() => go('online-new')}>{t('createRoom')}</button>
