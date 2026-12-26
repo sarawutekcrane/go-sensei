@@ -1,6 +1,9 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { stone, tap } from './helpers.ts';
 
+const SERVER = process.env.E2E_ONLINE_URL ?? 'http://localhost:8787';
+const SITE = new URL(process.env.E2E_URL ?? 'http://localhost:4174').origin;
+
 /** Every player gets a separate browser profile, as on two different phones. */
 const player = async (browser: Browser) => (await browser.newContext({ permissions: ['clipboard-write'] })).newPage();
 
@@ -40,6 +43,7 @@ test('two players finish a game, with a reload in the middle and agreement on th
   await black.getByRole('button', { name: 'ผ่านตา' }).click();
   await white.getByRole('button', { name: 'ผ่านตา' }).click();
 
+  await expect(black.getByRole('heading', { name: 'นับคะแนน' })).toBeVisible();
   await tap(black, 0, 0); // Marks White's stone dead on both screens.
   await expect(white.getByTestId('score').locator('tfoot td')).toHaveText(['81', '7.5']);
   await black.getByRole('button', { name: 'ยอมรับผล' }).click();
@@ -106,13 +110,13 @@ test('strangers cannot take a seat, watch or play', async ({ browser }) => {
   await join(stranger, code);
   await expect(stranger.getByRole('alert')).toContainText('ผู้เล่นครบสองคนแล้ว');
 
-  const attempt = (first: string) => stranger.evaluate(([room, message]) => new Promise<{ code: number; heard: number }>((resolve) => {
-    const ws = new WebSocket(`ws://localhost:8787/rooms/${room}/ws`);
+  const attempt = (first: string) => stranger.evaluate(([server, room, message]) => new Promise<{ code: number; heard: number }>((resolve) => {
+    const ws = new WebSocket(`${server!.replace(/^http/, 'ws')}/rooms/${room}/ws`);
     let heard = 0;
     ws.onopen = () => ws.send(message!);
     ws.onmessage = () => heard++;
     ws.onclose = (e) => resolve({ code: e.code, heard });
-  }), [code, first]);
+  }), [SERVER, code, first]);
   expect(await attempt(JSON.stringify({ type: 'hello', token: 'A'.repeat(43) }))).toEqual({ code: 4001, heard: 0 });
   expect(await attempt(JSON.stringify({ type: 'command', id: 'abcdefgh', version: 0, command: { type: 'resign' } }))).toEqual({ code: 4001, heard: 0 });
   expect(await attempt('nonsense')).toEqual({ code: 4001, heard: 0 });
@@ -120,8 +124,8 @@ test('strangers cannot take a seat, watch or play', async ({ browser }) => {
 });
 
 test('the server refuses other websites, unknown rooms and invalid settings', async ({ request }) => {
-  const url = 'http://localhost:8787/rooms';
-  const headers = { Origin: 'http://localhost:4174' };
+  const url = `${SERVER}/rooms`;
+  const headers = { Origin: SITE };
   const token = 'A'.repeat(43);
   const config = { size: 9, rules: 'chinese', komi: 7.5, handicap: 0 };
   expect((await request.post(url, { headers: { Origin: 'https://example.com' }, data: { config, color: 'B', token } })).status()).toBe(403);

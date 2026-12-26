@@ -12,8 +12,8 @@ export default defineConfig({
   projects: [
     { name: 'desktop', testIgnore: 'online.spec.ts', use: { ...devices['Desktop Chrome'] } },
     { name: 'phone', testIgnore: 'online.spec.ts', use: { ...devices['iPhone 14'], defaultBrowserType: 'chromium' } },
-    // A second build that points at a local copy of the room server.
-    ...(process.env.E2E_URL ? [] : [{ name: 'online', testMatch: 'online.spec.ts', use: { ...devices['iPhone 14'], defaultBrowserType: 'chromium' as const, baseURL: 'http://localhost:4174/go-sensei/' } }]),
+    // Locally: a second build that points at a local copy of the room server. Deployed: only when E2E_ONLINE_URL names the server.
+    ...(process.env.E2E_URL && !process.env.E2E_ONLINE_URL ? [] : [{ name: 'online', testMatch: 'online.spec.ts', use: { ...devices['iPhone 14'], defaultBrowserType: 'chromium' as const, baseURL: process.env.E2E_URL ?? 'http://localhost:4174/go-sensei/' } }]),
   ],
   // Set E2E_URL to run the same tests against the deployed site.
   webServer: process.env.E2E_URL ? undefined : [
