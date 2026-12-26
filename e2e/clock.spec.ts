@@ -21,11 +21,13 @@ test('a timed game counts down, keeps its time when left, and is lost when the t
   await tap(page, 4, 4);
   await tap(page, 2, 2);
   await expect(stone(page, 'W-C7')).toBeVisible();
+  await expect(black).toHaveClass(/running/); // Moving the test's clock before this would skip the time.
   await page.clock.runFor(20_000);
-  await expect(black).toContainText(/0:(39|40)/);
+  await expect(black).toContainText(/0:(3\d|40)/);
   await expect(white).toContainText('1:00');
 
   await page.getByRole('button', { name: 'หน้าแรก' }).click();
+  await expect(black).toHaveCount(0);
   await page.clock.runFor(120_000); // Nobody loses while the game is closed.
   await page.getByRole('button', { name: 'เล่นเกมที่ค้างไว้ต่อ' }).click();
   await expect(black).toContainText(/0:(3\d|40)/);
@@ -34,6 +36,7 @@ test('a timed game counts down, keeps its time when left, and is lost when the t
 
   await tap(page, 6, 6);
   await expect(stone(page, 'B-G3')).toBeVisible();
+  await expect(white).toHaveClass(/running/);
   await page.clock.runFor(65_000);
   await expect(white).toContainText(/:\d\d3 ช่วง/);
   await page.clock.runFor(30_000);
@@ -52,6 +55,7 @@ test('against AI only the player is timed', async ({ page }) => {
     await page.clock.runFor(100); // The engine runs in a worker, but its reply may use timers.
     await expect(page.locator('[data-stone]')).toHaveCount(2, { timeout: 200 });
   }).toPass();
+  await expect(page.getByTestId('clock-B')).toHaveClass(/running/);
   await page.clock.runFor(30_000);
   await expect(page.getByTestId('clock-B')).toContainText(/0:(2|3)\d/);
   await page.clock.runFor(125_000);

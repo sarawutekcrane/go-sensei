@@ -73,7 +73,10 @@ export function useLocalClock({ state, ai, saved, active, onPause, onTimeout }: 
 
   useEffect(() => {
     if (!running) return;
-    const start = () => setSince((s) => s ?? Date.now());
+    const start = () => {
+      const now = Date.now(); // Read here, because React may run the updater later.
+      setSince((s) => s ?? now);
+    };
     /** Keeps the time used so far on this turn, so leaving the game does not give it back. */
     const pause = () => {
       const { clock: c, spent: used, onPause: keep } = latest.current;
