@@ -1,10 +1,11 @@
 import type { EngineId, Level } from '@go-sensei/ai';
 import type { PositionNote } from '@go-sensei/coach';
-import type { Action, Color, GameConfig, Marks } from '@go-sensei/rules';
+import type { Action, Clock, Color, GameConfig, Marks } from '@go-sensei/rules';
 
 export type GameResult =
   | { kind: 'score'; winner: Color | null; margin: number; marks: Marks }
   | { kind: 'resign'; winner: Color }
+  | { kind: 'time'; winner: Color }
   | { kind: 'no-result'; winner: null };
 
 export interface Opponent {
@@ -28,6 +29,8 @@ export interface GameRecord {
   config: GameConfig;
   actions: Action[];
   result: GameResult | null;
+  /** Time left in a timed game on this device. */
+  clock?: Clock;
   /** The coach's estimate before each move and after the last, once the player asked for a review. */
   review?: (PositionNote | null)[];
 }

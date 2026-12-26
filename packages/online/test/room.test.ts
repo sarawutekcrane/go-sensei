@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Color, GameConfig } from '@go-sensei/rules';
-import { handle, newRoom, parseConfig, parseMessage, stateOf, type Command, type Room } from '../src/index.ts';
+import { clockView, deadline, expire, handle, newRoom, parseConfig, parseMessage, stateOf, type Command, type Room } from '../src/index.ts';
 
 const config: GameConfig = { size: 9, rules: 'chinese', komi: 7.5, handicap: 0 };
 let next = 0;
-const send = (room: Room, color: Color, command: Command, version = room.version, id = `command-${next++}`) => handle(room, color, id, version, command);
+const send = (room: Room, color: Color, command: Command, version = room.version, id = `command-${next++}`, now = 0) => handle(room, color, id, version, command, now);
 /** Applies commands that must all be accepted. */
 const run = (room: Room, ...list: [Color, Command][]) => list.reduce((r, [c, cmd]) => {
   const out = send(r, c, cmd);
@@ -65,7 +65,57 @@ describe('online room', () => {
   });
 });
 
+describe('timed room', () => {
+  const timed = { ...config, time: { main: 60, periods: 2, period: 10 } };
+  const at0 = run(newRoom(timed), ['B', at(4, 4)]);
+  const step = (room: Room, color: Color, command: Command, now: number) => {
+    const out = send(room, color, command, room.version, undefined, now);
+    expect(out.refused).toBeNull();
+    return out.room;
+  };
+
+  it('starts after each player’s first move and charges the player to move', () => {
+    expect(deadline(newRoom(timed))).toBeNull();
+    expect(deadline(at0)).toBeNull();
+    const two = step(at0, 'W', at(0, 0), 5_000); // Black's turn starts at 5.5 s, once the move has arrived.
+    expect(deadline(two)).toBe(85_500);
+    expect(clockView(two, 5_100)).toMatchObject({ spent: 0, running: true });
+    expect(clockView(two, 8_500)).toMatchObject({ spent: 3_000, running: true });
+    const three = step(two, 'B', at(1, 1), 25_500);
+    expect(three.clock).toMatchObject({ B: { main: 40_000, periods: 2 }, W: { main: 60_000, periods: 2 }, since: 26_000 });
+    expect(clockView(newRoom(config), 0)).toBeUndefined();
+  });
+
+  it('ends the game when the time runs out, whoever asks and whatever they send', () => {
+    const two = step(at0, 'W', at(0, 0), 5_000);
+    expect(expire(two, 85_499)).toBe(two);
+    expect(expire(two, 85_500)).toMatchObject({ result: { kind: 'time', winner: 'W' }, version: two.version + 1 });
+    const late = send(two, 'B', at(1, 1), two.version, undefined, 85_500);
+    expect(late).toMatchObject({ refused: 'finished', room: { result: { kind: 'time', winner: 'W' } } });
+    expect(late.room.actions).toHaveLength(2);
+    expect(deadline(late.room)).toBeNull();
+    expect(send(two, 'W', { type: 'resign' }, 0, undefined, 85_500).room.result).toEqual({ kind: 'time', winner: 'W' });
+  });
+
+  it('stops while counting, runs again after a dispute, and does not charge for allowing an undo', () => {
+    const two = step(at0, 'W', at(0, 0), 5_000);
+    const counting = step(step(two, 'B', PASS, 10_500), 'W', PASS, 12_000);
+    expect(deadline(counting)).toBeNull();
+    expect(deadline(step(counting, 'W', { type: 'resume' }, 900_000))).toBe(900_500 + 55_000 + 20_000);
+    const three = step(two, 'B', at(1, 1), 10_500);
+    const back = step(step(three, 'B', { type: 'offer', what: 'undo' }, 12_000), 'W', { type: 'answer', yes: true }, 40_000);
+    expect(back.clock).toMatchObject({ B: { main: 55_000 }, W: { main: 60_000 }, since: 40_500 });
+  });
+});
+
 describe('untrusted input', () => {
+  it('checks the time limit', () => {
+    const time = { main: 600, periods: 3, period: 30 };
+    expect(parseConfig({ ...config, time: { ...time, extra: 1 } })).toEqual({ ...config, time });
+    expect(parseConfig({ ...config, time: { main: 60, periods: 0, period: 0 } })).not.toBeNull();
+    for (const bad of [null, 5, {}, { ...time, main: -1 }, { ...time, main: 1.5 }, { ...time, main: 1e9 }, { ...time, periods: 0 }, { ...time, period: 0 }, { main: 0, periods: 0, period: 0 }]) expect(parseConfig({ ...config, time: bad })).toBeNull();
+  });
+
   it('checks settings', () => {
     expect(parseConfig({ ...config, extra: 1 })).toEqual(config);
     for (const bad of [null, {}, { ...config, size: 10 }, { ...config, rules: 'aga' }, { ...config, komi: 7.3 }, { ...config, komi: 1e9 }, { ...config, komi: NaN }, { ...config, handicap: 1 }, { ...config, handicap: 40 }, { ...config, handicap: '2' }]) expect(parseConfig(bad)).toBeNull();

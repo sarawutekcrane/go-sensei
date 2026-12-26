@@ -15,6 +15,8 @@ export function toSgf(config: GameConfig, actions: readonly Action[], meta: SgfM
   if (config.handicap > 0) {
     out += `HA[${config.handicap}]AB${handicapPoints(config.size, config.handicap).map((p) => `[${sgfPoint(p)}]`).join('')}PL[W]`;
   }
+  const { time } = config;
+  if (time) out += `TM[${time.main}]${time.periods > 0 ? `OT[${time.periods}x${time.period} byo-yomi]` : ''}`;
   const fields = { PB: meta.black, PW: meta.white, DT: meta.date, RE: meta.result };
   for (const [k, v] of Object.entries(fields)) if (v) out += `${k}[${escapeText(v)}]`;
   for (const a of actions) {

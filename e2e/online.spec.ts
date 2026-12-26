@@ -7,10 +7,11 @@ const SITE = new URL(process.env.E2E_URL ?? 'http://localhost:4174').origin;
 /** Every player gets a separate browser profile, as on two different phones. */
 const player = async (browser: Browser) => (await browser.newContext({ permissions: ['clipboard-write'] })).newPage();
 
-async function createRoom(page: Page): Promise<string> {
+async function createRoom(page: Page, timed = false): Promise<string> {
   await page.goto('');
   await page.getByRole('button', { name: 'เล่นกับเพื่อนออนไลน์' }).click();
   await page.getByRole('button', { name: 'สร้างห้อง' }).click();
+  if (timed) await page.getByText('จับเวลา', { exact: true }).click();
   await page.getByRole('button', { name: 'สร้างห้อง' }).click();
   return (await page.getByTestId('room-code').textContent())!;
 }
@@ -20,9 +21,9 @@ async function join(page: Page, code: string) {
   await page.getByRole('button', { name: 'เข้าร่วมเกม' }).click();
 }
 
-async function startGame(browser: Browser) {
+async function startGame(browser: Browser, timed = false) {
   const [black, white] = [await player(browser), await player(browser)];
-  const code = await createRoom(black);
+  const code = await createRoom(black, timed);
   await join(white, code);
   await expect(black.getByText('ตาของคุณ')).toBeVisible();
   await expect(white.getByText('ตาของเพื่อน')).toBeVisible();
@@ -147,9 +148,28 @@ test('the player is told when the friend leaves and when they return', async ({ 
   await expect(black.getByText('เพื่อนไม่ได้อยู่ในห้องตอนนี้')).toBeHidden();
 });
 
+test('the server keeps the time and ends the game while the player to move is away', async ({ browser }) => {
+  const [black, white] = [await player(browser), await player(browser)];
+  // Four seconds each: shorter than the shortest choice on the screen.
+  await black.route(/\/rooms$/, (route) => {
+    const body = route.request().postDataJSON();
+    return route.continue({ postData: JSON.stringify({ ...body, config: { ...body.config, time: { main: 4, periods: 0, period: 0 } } }) });
+  });
+  await join(white, await createRoom(black));
+  await expect(black.getByText('ตาของคุณ')).toBeVisible();
+  await expect(black.getByTestId('clock-B')).toContainText('0:04');
+  await tap(black, 4, 4);
+  await expect(stone(white, 'B-E5')).toBeVisible();
+  await tap(white, 2, 2);
+  await expect(stone(black, 'W-C7')).toBeVisible();
+  await black.goto('#/');
+  await expect(white.getByText('นาฬิกายังเดินต่อ')).toBeVisible();
+  await expect(white.getByTestId('result')).toHaveText('ขาวชนะ อีกฝ่ายหมดเวลา', { timeout: 15_000 });
+});
+
 for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
-  test(`online play fits ${width}×${height}`, async ({ browser }) => {
-    const { black, white } = await startGame(browser);
+  test(`timed online play fits ${width}×${height}`, async ({ browser }) => {
+    const { black, white } = await startGame(browser, true);
     await white.close();
     await black.setViewportSize({ width, height });
     await expect(black.getByText('เพื่อนไม่ได้อยู่ในห้องตอนนี้')).toBeVisible();

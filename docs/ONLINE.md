@@ -7,6 +7,7 @@ Two friends play on separate devices through a room link. No account is needed. 
 - Match settings are fixed when the room is created.
 - Each command carries an id and the position's version. After a lost connection the client sends an unconfirmed command again with the same id, and the server plays it only once.
 - Taking back a move and ending with no result need the other player's consent. Both players must accept the same dead stones before a score counts.
+- In a timed game the server measures every turn on its own clock and sets an alarm for the moment the time runs out. Time keeps running while a player is disconnected.
 - A finished game is copied to both devices.
 
 ## Privacy and limits

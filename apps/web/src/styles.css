@@ -106,7 +106,7 @@ button:disabled { cursor: default; }
 .board:focus { outline: none; }
 .board:focus-visible { outline: 3px solid var(--accent-strong); outline-offset: -4px; }
 .board-coords { font-size: 0.4px; fill: var(--board-line); text-anchor: middle; dominant-baseline: central; }
-.controls { grid-area: controls; display: grid; gap: 8px; align-content: start; padding: 6px 10px 10px; }
+.controls { grid-area: controls; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; padding: 6px 10px 10px; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .tools .btn { flex: 1 1 0; padding-inline: 6px; white-space: nowrap; }
 .tools .zoom { flex: 0 0 48px; font-size: 1.25rem; line-height: 1; }
@@ -117,13 +117,22 @@ button:disabled { cursor: default; }
 .status p { line-height: 1.4; }
 .notice { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--accent-strong); border-radius: 10px; }
 
+/* Time left, one half for each player. */
+.clocks { display: flex; gap: 8px; }
+.clock { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 28px; line-height: 1; color: var(--muted); white-space: nowrap; }
+.clock strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.clock span:last-child { margin-left: auto; font-size: 0.8125rem; line-height: 1.6; overflow: hidden; text-overflow: ellipsis; }
+.clock.running strong { color: var(--text); }
+.clock.running.urgent strong { color: var(--alert); }
+
 /* Coach */
 .board-label { font-size: 0.52px; font-weight: 700; fill: var(--board); text-anchor: middle; dominant-baseline: central; }
 .coach { gap: 6px; line-height: 1.4; border-color: var(--accent); }
 .coach > .btn.quiet { position: sticky; bottom: -13px; margin: 0 -12px -12px; background: var(--bg); border-radius: 0 0 10px 10px; }
 /* In play the advice scrolls inside the space below a full-width board. */
 .match.fixed .coach { max-height: max(120px, calc(100vh - 100vw - 70px)); overflow: auto; }
-@media (min-aspect-ratio: 11/10) { .match.fixed .coach { max-height: none; } }
+.match.fixed.timed .coach { max-height: max(120px, calc(100vh - 100vw - 106px)); }
+@media (min-aspect-ratio: 11/10) { .match.fixed .coach, .match.fixed.timed .coach { max-height: none; } }
 .candidates { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .lead { margin: 0; }
 .lead figcaption { color: var(--muted); font-size: 0.875rem; }
@@ -195,4 +204,9 @@ dialog .row { margin-top: 16px; }
 @media (prefers-reduced-motion: no-preference) {
   .sheet[open] { animation: sheet-in 0.18s ease-out; }
   @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+}
+@media (min-aspect-ratio: 11/10) and (max-width: 640px) {
+  .clock { gap: 4px; }
+  .clock strong { font-size: 1.0625rem; }
+  .clock span:last-child { font-size: 0.75rem; }
 }

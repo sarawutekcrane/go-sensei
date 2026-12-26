@@ -3,6 +3,7 @@ import { opponent, pointLabel, replay, score, whyIllegal, type Color, type Point
 import { undoFor, type Command, type OfferKind, type RoomView } from '@go-sensei/online';
 import { go } from '../App.tsx';
 import { Board } from '../Board.tsx';
+import { Clocks, useTimeText } from '../Clock.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
 import type { MessageKey } from '../messages.ts';
 import { forget, roomLink, useRoom, type Connection } from '../online.ts';
@@ -39,7 +40,8 @@ function Waiting({ room, online }: { room: RoomView; online: boolean }) {
   const name = useColorName();
   const [copied, setCopied] = useState(false);
   const link = roomLink(room.code);
-  const { size, rules, komi, handicap } = room.config;
+  const timeText = useTimeText();
+  const { size, rules, komi, handicap, time } = room.config;
   const copy = () => navigator.clipboard.writeText(link).then(() => setCopied(true), () => undefined);
   return (
     <Page title={t('waitingTitle')}>
@@ -49,7 +51,7 @@ function Waiting({ room, online }: { room: RoomView; online: boolean }) {
         {'share' in navigator && <button className="btn primary big" onClick={() => navigator.share({ title: 'Go Sensei', url: link }).catch(() => undefined)}>{t('shareLink')}</button>}
         <button className={`btn ${'share' in navigator ? '' : 'primary big'}`} onClick={copy}>{t(copied ? 'copied' : 'copyLink')}</button>
         <p className="link">{link}</p>
-        <p className="help">{size}×{size} · {t(rules)} · {t('rowKomi')} {komi}{handicap > 0 && ` · ${t('handicap')} ${handicap}`} · {t('youPlay', { c: name(room.you) })}</p>
+        <p className="help">{size}×{size} · {t(rules)} · {t('rowKomi')} {komi}{handicap > 0 && ` · ${t('handicap')} ${handicap}`} · {time ? timeText(time) : t('noTimeLimit')} · {t('youPlay', { c: name(room.you) })}</p>
         <p className="help">{t('inviteHelp')}</p>
       </div>
     </Page>
@@ -65,10 +67,10 @@ const OFFER: Record<OfferKind, MessageKey> = { undo: 'offerUndo', 'no-result': '
 /** Connection trouble and requests that need the other player's consent; shown during play and counting. */
 function Notices({ room, connection: { status, pending }, send }: LiveProps) {
   const { t } = useSettings();
-  const { offer, you, present } = room;
+  const { offer, you, present, clock } = room;
   return (
     <>
-      {status !== 'open' ? <p className="notice" role="alert">{t('reconnecting')}</p> : !present[opponent(you)] && <p className="notice" role="status">{t('friendAway')}</p>}
+      {status !== 'open' ? <p className="notice" role="alert">{t(clock?.running ? 'reconnectingTimed' : 'reconnecting')}</p> : !present[opponent(you)] && <p className="notice" role="status">{t(clock?.running ? 'friendAwayTimed' : 'friendAway')}</p>}
       {offer && (offer.by === you ? <p className="notice" role="status">{t('offerSent')}</p> : (
         <div className="notice" role="alert">
           <p>{t(OFFER[offer.what])}</p>
@@ -104,7 +106,8 @@ function Playing({ room, state, connection, send }: StateProps) {
   }, [room.version]);
   const { size } = room.config;
   const { you } = room;
-  const { pending, status, refused } = connection;
+  const { pending, status, refused, at } = connection;
+  const { clock, config: { time } } = room;
   const names = useNames(you);
   const preview = settings.confirm === 'on' || (settings.confirm === 'auto' && size === 19);
   const myTurn = state.toPlay === you;
@@ -124,7 +127,7 @@ function Playing({ room, state, connection, send }: StateProps) {
   const moves = state.actions.filter((a) => a.type !== 'resume').length;
 
   return (
-    <MatchLayout state={state} names={names} turn={state.toPlay} board={
+    <MatchLayout state={state} names={names} turn={state.toPlay} clocks={time && clock && <Clocks control={time} clock={clock} turn={state.toPlay} since={clock.running ? at : null} />} board={
       <Board size={size} board={state.board} label={t('boardLabel', { n: size })} coordinates={settings.coordinates} lastMove={state.lastMove}
         ghost={shown && { x: shown.x, y: shown.y, color: you }} onPoint={onPoint} />
     } tools={(zoom) => (

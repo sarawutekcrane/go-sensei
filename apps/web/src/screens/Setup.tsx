@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { LEVELS, type EngineId, type Level } from '@go-sensei/ai';
-import { HANDICAP_KOMI, RULE_PROFILES, maxHandicap, type BoardSize, type Color, type RuleSet } from '@go-sensei/rules';
+import { HANDICAP_KOMI, RULE_PROFILES, maxHandicap, type BoardSize, type Color, type RuleSet, type TimeControl } from '@go-sensei/rules';
 import { installState } from '../ai/engine-store.ts';
 import { go } from '../App.tsx';
 import type { MessageKey } from '../messages.ts';
 import { createRoom } from '../online.ts';
 import { useSettings } from '../settings.tsx';
 import { createGame, saveGame } from '../storage.ts';
+import { TimeChoice } from '../Clock.tsx';
 import { problemText } from './Online.tsx';
 import { Choice, CoachChoice, Page } from '../ui.tsx';
 
@@ -28,6 +29,7 @@ export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
       setEngine('katago');
     }, () => undefined);
   }, [mode]);
+  const [time, setTime] = useState<TimeControl | null>(null);
   const [failed, setFailed] = useState(false);
   const [problem, setProblem] = useState<MessageKey | null>(null);
   const [creating, setCreating] = useState(false);
@@ -36,18 +38,19 @@ export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
 
   const start = async () => {
     const seat = human === 'random' ? (Math.random() < 0.5 ? 'B' : 'W') : human;
+    const config = { size, rules, komi, handicap, ...(time && { time }) };
     if (mode === 'online') {
       setProblem(null);
       setCreating(true);
       try {
-        go(`online/${await createRoom({ size, rules, komi, handicap }, seat)}`);
+        go(`online/${await createRoom(config, seat)}`);
       } catch (e) {
         setProblem(problemText(e));
         setCreating(false);
       }
       return;
     }
-    const game = createGame({ size, rules, komi, handicap }, mode === 'ai'
+    const game = createGame(config, mode === 'ai'
       ? { human: seat, engine, level }
       : undefined);
     try {
@@ -96,6 +99,7 @@ export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
           </span>
         </div>
         <p className="help">{t('komiHelp')} {t('lockedRules')}</p>
+        <TimeChoice value={time} onChange={setTime} mode={mode} />
         {mode !== 'online' && <CoachChoice />}
         {failed && <p className="alert" role="alert">{t('saveFailed')}</p>}
         {problem && <p className="alert" role="alert">{t(problem)}</p>}

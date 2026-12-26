@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { opponent, pass, play, pointLabel, replay, undo, whyIllegal, type GameState, type Point } from '@go-sensei/rules';
 import { katago, providerFor } from '../ai/providers.ts';
 import { Board } from '../Board.tsx';
+import { Clocks, useLocalClock } from '../Clock.tsx';
 import { HintPanel, useHint } from '../Coach.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
 import type { MessageKey } from '../messages.ts';
@@ -33,10 +34,21 @@ function Match({ initial, view }: { initial: GameRecord; view?: string }) {
   const save = (next: GameRecord) => {
     saveGame({ ...next, updatedAt: Date.now() }).then(() => setSaveFailed(false), () => setSaveFailed(true));
   };
+  const timer = useLocalClock({
+    state, ai, saved: initial.clock, active: !result && view !== 'replay',
+    onPause: (clock) => save({ ...record, clock }),
+    onTimeout: () => loseOnTime(),
+  });
+  const loseOnTime = () => {
+    setResult(timer.lost);
+    save({ ...record, result: timer.lost, review: undefined });
+  };
   const commit: Commit = (next, nextResult = null) => {
+    const clock = timer.endTurn();
+    if (clock === null) return loseOnTime(); // The time ran out just before this move.
     setState(next);
     setResult(nextResult);
-    save({ ...record, actions: [...next.actions], result: nextResult, review: undefined }); // A review describes other moves.
+    save({ ...record, ...(clock && { clock }), actions: [...next.actions], result: nextResult, review: undefined }); // A review describes other moves.
   };
   /** Lets a game finish on a device where KataGo cannot run, for example because it is out of memory. */
   const useLight = () => {
@@ -47,13 +59,14 @@ function Match({ initial, view }: { initial: GameRecord; view?: string }) {
     save({ ...record, ai: next });
   };
 
-  const record: GameRecord = { ...initial, ...(ai && { ai }), actions: [...state.actions], result };
+  const record: GameRecord = { ...initial, ...(ai && { ai }), ...(timer.clock && { clock: timer.clock }), actions: [...state.actions], result };
   return (
     <>
       {saveFailed && <p className="banner warn" role="alert">{t('saveFailed')}</p>}
       {view === 'replay' ? <Replay record={record} /> : result ? <Result record={record} state={state} />
         : state.phase === 'scoring' ? <Scoring key={state.actions.length} ai={ai} state={state} commit={commit} />
-          : <Playing ai={ai} state={state} commit={commit} onUseLight={useLight} />}
+          : <Playing ai={ai} state={state} commit={commit} onUseLight={useLight}
+            clocks={state.config.time && timer.clock && <Clocks control={state.config.time} clock={timer.clock} turn={state.toPlay} since={timer.since} only={ai?.human} />} />}
     </>
   );
 }
@@ -79,7 +92,7 @@ function useOpponent(ai: Opponent | undefined, state: GameState, onMove: (next: 
   return { thinking, failed, retry: () => { setFailed(false); setAttempt((n) => n + 1); }, reset: () => setFailed(false) };
 }
 
-function Playing({ ai, state, commit, onUseLight }: { ai?: Opponent; state: GameState; commit: Commit; onUseLight: () => void }) {
+function Playing({ ai, state, commit, onUseLight, clocks }: { ai?: Opponent; state: GameState; commit: Commit; onUseLight: () => void; clocks?: ReactNode }) {
   const { t, settings } = useSettings();
   const name = useColorName();
   const [ghost, setGhost] = useState<Point | null>(null);
@@ -125,7 +138,7 @@ function Playing({ ai, state, commit, onUseLight }: { ai?: Opponent; state: Game
   const last = state.lastMove ? t('lastWas', { p: pointLabel(state.lastMove, size) }) : state.passes > 0 ? t(ai && state.toPlay === ai.human ? 'aiPassed' : 'lastPass') : '';
 
   return (
-    <MatchLayout state={state} ai={ai} turn={state.toPlay} board={
+    <MatchLayout state={state} ai={ai} turn={state.toPlay} clocks={clocks} board={
       <Board size={size} board={state.board} label={t('boardLabel', { n: size })} coordinates={settings.coordinates} lastMove={state.lastMove}
         ghost={ghost && { ...ghost, color: state.toPlay }} labels={hint.labels} onPoint={onPoint} />
     } tools={advising ? undefined : (zoom) => (

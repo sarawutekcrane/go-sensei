@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { stone, tap } from './helpers.ts';
 
-async function start(page: Page, opts: { size?: string; rules?: string } = {}) {
+async function start(page: Page, opts: { size?: string; rules?: string; timed?: boolean } = {}) {
   await page.goto('');
   await page.getByRole('button', { name: 'เล่นสองคนในเครื่องเดียว' }).click();
   if (opts.size) await page.getByText(opts.size, { exact: true }).click();
   if (opts.rules) await page.getByText(opts.rules, { exact: true }).click();
+  if (opts.timed) await page.getByText('จับเวลา', { exact: true }).click();
   await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
   await expect(page.getByTestId('board')).toBeVisible();
 }
@@ -112,9 +113,9 @@ test('pinching zooms the board and touches still land on the right point', async
 const PORTRAIT = [[320, 568], [360, 640], [375, 667], [390, 844], [412, 915], [430, 932], [768, 1024]] as const;
 const LANDSCAPE = [[568, 320], [667, 375], [844, 390], [915, 412], [932, 430], [1280, 800]] as const;
 for (const [width, height] of [...PORTRAIT, ...LANDSCAPE]) {
-  test(`the board fills a ${width}x${height} screen with every control visible`, async ({ page }) => {
+  test(`the board fills a ${width}x${height} screen with every control visible, clocks included`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await start(page, { size: '19×19' });
+    await start(page, { size: '19×19', timed: true });
     const box = (await page.getByTestId('board').boundingBox())!;
     // Portrait: full width, or all the height left on tablets. Landscape: full height.
     if (width < 500) expect(box.width).toBeGreaterThanOrEqual(width * 0.98);

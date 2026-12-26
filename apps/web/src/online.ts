@@ -79,13 +79,15 @@ export interface Connection {
   /** A command that the server has not confirmed yet. It is sent again after a reconnect. */
   pending: Command | null;
   refused: Refusal | null;
+  /** When `room` arrived, by this device's clock. */
+  at: number;
 }
 
 const PING_EVERY = 20_000;
 const PONG_WITHIN = 8_000;
 
 class RoomClient {
-  snapshot: Connection = { room: null, status: 'connecting', pending: null, refused: null };
+  snapshot: Connection = { room: null, status: 'connecting', pending: null, refused: null, at: 0 };
   private listeners = new Set<() => void>();
   private ws: WebSocket | null = null;
   private pending: Extract<ClientMessage, { type: 'command' }> | null = null;
@@ -191,7 +193,7 @@ class RoomClient {
         clearTimeout(this.timer);
         this.retry = 0;
       }
-      this.set({ room: m.room, status: 'open' });
+      this.set({ room: m.room, at: Date.now(), status: 'open' });
       if (back && this.pending) this.send(this.pending);
     } else if (m.id === this.pending?.id) {
       this.pending = null;
