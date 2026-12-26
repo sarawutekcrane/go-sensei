@@ -128,7 +128,7 @@ export function OfflineAi() {
             <tr><th>{t('engineModel')}</th><td>g170 b10c128</td></tr>
             <tr><th>WebAssembly SIMD</th><td>{t(supported ? 'available' : 'unavailable')}</td></tr>
             <tr><th>WebGPU</th><td>{t('gpu' in navigator ? 'gpuUnused' : 'unavailable')}</td></tr>
-            {storage && <tr><th>{t('storageFree')}</th><td>{mb(storage.free)} MB</td></tr>}
+            {storage && <tr><th>{t('storageFree')}</th><td>{storage.free >= 1e9 ? `${(storage.free / 1e9).toFixed(1)} GB` : `${mb(storage.free)} MB`}</td></tr>}
           </tbody>
         </table>
         <p className="help">{t('coachAbout')}</p>

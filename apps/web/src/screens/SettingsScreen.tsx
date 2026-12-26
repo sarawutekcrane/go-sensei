@@ -10,7 +10,7 @@ export function SettingsScreen() {
         <CoachChoice />
         <p className="help">{t('coachAbout')}</p>
         <BoardOptions />
-        <p className="note"><a href={`${import.meta.env.BASE_URL}licenses.txt`} target="_blank" rel="noreferrer">{t('licenses')}</a></p>
+        <p className="note"><a className="tap" href={`${import.meta.env.BASE_URL}licenses.txt`} target="_blank" rel="noreferrer">{t('licenses')}</a></p>
         <p className="note">{t('version', { v: __COMMIT__ })}</p>
       </div>
     </Page>

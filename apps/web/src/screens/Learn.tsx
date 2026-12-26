@@ -60,8 +60,10 @@ const move = (state: GameState, label: string) => {
 };
 
 /** One diagram with its text and, if it has a task, the learner's answer. */
-function StepView({ step, title, back, count, onSolved, actions }: {
+function StepView({ step, title, back, count, onSolved, actions, oneRow = false }: {
   step: Step; title: string; back: string; count: string; onSolved: () => void; actions: (solved: boolean) => ReactNode;
+  /** Puts the actions beside the task's own buttons, to save height on small phones. */
+  oneRow?: boolean;
 }) {
   const { t, settings } = useSettings();
   const text = useText();
@@ -105,9 +107,10 @@ function StepView({ step, title, back, count, onSolved, actions }: {
           {!solved && !hint && <button className="btn" onClick={() => setHint(true)}>{t('hint')}</button>}
           {solved && line.length > 0 && <button className="btn" onClick={() => { setState(move(state, line[0]!)); setLine(line.slice(1)); }}>{t('nextMove')}</button>}
           {solved && <button className="btn" onClick={() => { setState(initial); setHint(false); setLine([]); }}>{t('replayTask')}</button>}
+          {oneRow && actions(solved)}
         </div>
       )}
-      <div className="row">{actions(solved)}</div>
+      {!oneRow && <div className="row">{actions(solved)}</div>}
     </LessonLayout>
   );
 }
@@ -142,7 +145,7 @@ export function PuzzleScreen({ id }: { id: string }) {
   if (!puzzle) return <PuzzleList />;
   const next = PUZZLES[n + 1];
   return (
-    <StepView step={puzzle} title={text(puzzle.title)} back="puzzles" count={t('stepOf', { n: n + 1, m: PUZZLES.length })} onSolved={() => markDone(`puzzles/${id}`)}
+    <StepView oneRow step={puzzle} title={text(puzzle.title)} back="puzzles" count={t('stepOf', { n: n + 1, m: PUZZLES.length })} onSolved={() => markDone(`puzzles/${id}`)}
       actions={(solved) => <button className={`btn ${solved ? 'primary' : ''}`} onClick={() => go(next ? `puzzles/${next.id}` : 'puzzles')}>{t(next ? 'nextPuzzle' : 'allPuzzles')}</button>} />
   );
 }

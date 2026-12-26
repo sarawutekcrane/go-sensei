@@ -20,7 +20,7 @@ export function History() {
     setImported(null);
     try {
       const { config, actions, rulesAssumed, variationsSkipped } = fromSgf(await file.text());
-      const game = { ...createGame(config), actions };
+      const game = { ...createGame(config), imported: true, actions };
       await saveGame(game);
       const notes: MessageKey[] = [...(rulesAssumed ? ['sgfRulesAssumed' as const] : []), ...(variationsSkipped ? ['sgfVariations' as const] : [])];
       if (notes.length === 0) go(`game/${game.id}/replay`);
@@ -45,12 +45,12 @@ export function History() {
         {importError && <p className="alert" role="alert">{importError}</p>}
         {imported && <div className="notice" role="status">{imported.notes.map((n) => <p key={n}>{t(n)}</p>)}<button className="btn primary" onClick={() => go(`game/${imported.id}/replay`)}>{t('openGame')}</button></div>}
       </div>
-      {games?.length === 0 && <p className="help">{t('noGames')}</p>}
-      <ul className="games">
+      {games?.length === 0 && <p className="help section">{t('noGames')}</p>}
+      <ul className="games section">
         {games?.map((g) => (
           <li key={g.id}>
-            <button className="game-link" onClick={() => go(`game/${g.id}`)}>
-              <strong>{resultText(g.result)}</strong>
+            <button className="game-link" onClick={() => go(g.imported ? `game/${g.id}/replay` : `game/${g.id}`)}>
+              <strong>{g.imported ? t('importedGame') : resultText(g.result)}</strong>
               <span>{g.mode !== 'local' && `${t(g.mode === 'ai' ? 'playAi' : 'playFriend')} · `}{g.config.size}×{g.config.size} · {t(g.config.rules)} · {t('rowKomi')} {g.config.komi}</span>
               <small>{date.format(g.updatedAt)}</small>
             </button>

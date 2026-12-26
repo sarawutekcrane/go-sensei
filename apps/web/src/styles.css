@@ -57,8 +57,9 @@ button:disabled { cursor: default; }
 
 .page { max-width: 620px; margin: auto; padding: 4px 16px 24px; }
 .topbar { display: flex; align-items: center; gap: 8px; min-height: 52px; }
+.topbar .btn { flex: none; white-space: nowrap; }
 .topbar h1 { font-size: 1.25rem; }
-.form { display: grid; gap: 18px; padding-top: 12px; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding-top: 12px; }
 .form-action { position: sticky; bottom: 0; padding: 10px 0; background: var(--bg); display: grid; }
 .choice legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
 .choice-row { display: flex; gap: 8px; }
@@ -95,9 +96,12 @@ button:disabled { cursor: default; }
 .match-bar h1 { flex: 1; font-size: 1.125rem; }
 .player { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 8px; border-radius: 10px; border: 2px solid transparent; background: var(--surface); white-space: nowrap; }
 .player span:last-child { margin-left: auto; color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 350px) { .player { gap: 4px; padding: 0 5px; } .player span:last-child { font-size: 0.75rem; } }
+.player i { font-style: normal; }
 .player.active { border-color: var(--accent); }
 .stone-icon { flex: none; display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--stone-edge); }
 .stone-icon.B { background: var(--stone-black); box-shadow: 0 0 0 1px var(--line); }
+:root[data-theme='dark'] .stone-icon.B { box-shadow: 0 0 0 1px var(--muted); }
 .stone-icon.W { background: var(--stone-white); }
 .board-area { grid-area: board; container-type: size; display: grid; place-items: center; }
 .board-scroll { width: min(100vw, 100vh - 190px); /* Browsers without container units (before Chromium 105). */ width: min(100cqw, 100cqh); aspect-ratio: 1; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scrollbar-width: none; }
@@ -125,6 +129,9 @@ button:disabled { cursor: default; }
 .clock.running strong { color: var(--text); }
 .clock.running.urgent strong { color: var(--alert); }
 
+a.tap { display: inline-flex; align-items: center; min-height: 44px; }
+.section { margin-top: 16px; }
+
 /* Coach */
 .board-label { font-size: 0.52px; font-weight: 700; fill: var(--board); text-anchor: middle; dominant-baseline: central; }
 .coach { gap: 6px; line-height: 1.4; border-color: var(--accent); }
@@ -145,7 +152,7 @@ button:disabled { cursor: default; }
 .code { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
 .big-code { font-size: 1.75rem; font-weight: 600; text-align: center; user-select: all; -webkit-user-select: all; }
 .link { color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
-.join { display: grid; gap: 6px; }
+.join { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .join label { font-weight: 600; }
 .join input { flex: 1; min-width: 0; min-height: 48px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; text-transform: uppercase; }
 .join .btn { flex: none; }
@@ -178,6 +185,7 @@ button:disabled { cursor: default; }
   .match-bar .icon { width: 36px; }
   .player { gap: 4px; padding: 0 5px; }
 }
+@media (min-aspect-ratio: 11/10) and (max-width: 700px) { .player { gap: 3px; padding: 0 3px; } .player i { display: none; } .player strong { font-size: 0.8125rem; } .player .stone-icon { width: 16px; height: 16px; } }
 
 .result { display: grid; gap: 14px; }
 .result h2 { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; }
@@ -190,7 +198,7 @@ button:disabled { cursor: default; }
 .score tfoot th { font-weight: 600; }
 .score tr { border-bottom: 1px solid var(--line); }
 .replay { display: grid; }
-.replay input { width: 100%; min-height: 36px; accent-color: var(--accent); }
+.replay input { width: 100%; margin: 0; min-height: 36px; accent-color: var(--accent); }
 dialog { max-width: min(360px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); }
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 dialog .row { margin-top: 16px; }

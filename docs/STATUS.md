@@ -67,6 +67,7 @@ Text and positions are in `packages/lessons`. Each task states its goal (capture
 - Portrait: the board uses the full width at 320, 375, 390 and 430 px. Landscape: it uses the full height.
 - While playing, only turn, captures, pass, undo, zoom and move confirmation are on screen. Resign and display options are in the menu, which opens over the match and leaves it unchanged.
 - Android: also checked at 360×640, 412×915 and 915×412. Browsers from before 2022 (Chromium 91 to 107) lack some layout units, so there are fallbacks; these were checked once by removing the newer CSS in the browser, not on an old browser.
+- `e2e/screens.spec.ts` opens every screen at 320×568 and 568×320 in Thai and English and fails if anything sticks out or a button is too low to tap.
 - Every size above, plus tablet and desktop, is checked by `e2e/local-game.spec.ts`.
 
 ## Not tested

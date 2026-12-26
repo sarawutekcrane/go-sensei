@@ -11,14 +11,28 @@ import { TimeChoice } from '../Clock.tsx';
 import { problemText } from './Online.tsx';
 import { Choice, CoachChoice, Page } from '../ui.tsx';
 
+interface Choices { size: BoardSize; rules: RuleSet; handicap: number; komi: number | null; human: Color | 'random'; level: Level; time: TimeControl | null }
+const LAST = 'go-sensei-setup';
+
+/** The settings of the last game that was started, so the next one is two taps away. */
+function lastChoices(): Choices {
+  const first: Choices = { size: 9, rules: 'chinese', handicap: 0, komi: null, human: 'B', level: 1, time: null };
+  try {
+    return { ...first, ...JSON.parse(localStorage.getItem(LAST) ?? '{}') };
+  } catch {
+    return first;
+  }
+}
+
 export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
   const { t } = useSettings();
-  const [size, setSize] = useState<BoardSize>(9);
-  const [rules, setRules] = useState<RuleSet>('chinese');
-  const [handicap, setHandicap] = useState(0);
-  const [customKomi, setCustomKomi] = useState<number | null>(null);
-  const [human, setHuman] = useState<Color | 'random'>('B');
-  const [level, setLevel] = useState<Level>(1);
+  const [last] = useState(lastChoices);
+  const [size, setSize] = useState(last.size);
+  const [rules, setRules] = useState(last.rules);
+  const [handicap, setHandicap] = useState(last.handicap);
+  const [customKomi, setCustomKomi] = useState(last.komi);
+  const [human, setHuman] = useState(last.human);
+  const [level, setLevel] = useState(last.level);
   const [engine, setEngine] = useState<EngineId>('light');
   const [installed, setInstalled] = useState(false);
   useEffect(() => {
@@ -29,7 +43,7 @@ export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
       setEngine('katago');
     }, () => undefined);
   }, [mode]);
-  const [time, setTime] = useState<TimeControl | null>(null);
+  const [time, setTime] = useState(last.time);
   const [failed, setFailed] = useState(false);
   const [problem, setProblem] = useState<MessageKey | null>(null);
   const [creating, setCreating] = useState(false);
@@ -37,6 +51,9 @@ export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
   const setKomi = (k: number) => setCustomKomi(Math.max(-50, Math.min(50, k)));
 
   const start = async () => {
+    try {
+      localStorage.setItem(LAST, JSON.stringify({ size, rules, handicap, komi: customKomi, human, level, time } satisfies Choices));
+    } catch { /* Only a convenience. */ }
     const seat = human === 'random' ? (Math.random() < 0.5 ? 'B' : 'W') : human;
     const config = { size, rules, komi, handicap, ...(time && { time }) };
     if (mode === 'online') {
@@ -62,7 +79,7 @@ export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
   };
 
   return (
-    <Page title={t(mode === 'ai' ? 'playAi' : mode === 'online' ? 'createRoom' : 'localTwo')}>
+    <Page back={mode === 'online' ? 'online' : ''} title={t(mode === 'ai' ? 'playAi' : mode === 'online' ? 'createRoom' : 'localTwo')}>
       <div className="form">
         {mode === 'ai' && (
           <>

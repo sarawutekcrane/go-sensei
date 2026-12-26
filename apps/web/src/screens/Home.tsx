@@ -18,7 +18,7 @@ export function Home() {
   useEffect(() => {
     let live = true;
     listGames().then((games) => {
-      const record = games.find((g) => !g.result);
+      const record = games.find((g) => !g.result && !g.imported);
       if (live && record) setCurrent({ record, state: replay(record.config, record.actions) });
     }).catch(() => undefined);
     return () => { live = false; };
