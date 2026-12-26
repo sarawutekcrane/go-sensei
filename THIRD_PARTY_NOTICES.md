@@ -9,6 +9,20 @@ Shipped in the website:
 
 Full licence texts are in each package's folder after `npm ci`. Build and test tools are not shipped.
 
+## Stockfish, the chess opponent
+
+Two files of the npm package `stockfish` 19.0.2 (package SHA-256 `0b56a53aac1f99c7581b04de1b0f9a0a34de4a85193691b1dce613aa43938cbe`), served unchanged from `stockfish/`.
+
+| File | SHA-256 |
+|---|---|
+| `stockfish-19-lite-single.js` | `2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c` |
+| `stockfish-19-lite-single.wasm` | `ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de` |
+
+- **Licence:** GNU General Public License v3; full text in `apps/web/licenses/GPL-3.0.txt` and on the site's licence page. Stockfish.js 19 (c) 2026 Chess.com, LLC, based on Stockfish by T. Romstad, M. Costalba, J. Kiiski, G. Linscott and other contributors. Network by Chris Bao (sscg13).
+- **Source:** https://github.com/nmrugg/stockfish.js and https://github.com/official-stockfish/Stockfish
+- **How it is used:** as a separate program in its own thread, spoken to in text by the UCI protocol. No code of this project is part of it or linked with it, and this project's own licence is not changed by it.
+- **Provenance limit:** compiled by the package's author; not rebuilt here.
+
 ## Offline KataGo engine
 
 Installed on the player's device only when they ask for it. Served unchanged from the npm package `xiaokuihua-engine-go` 1.0.0, pinned in `package-lock.json`.

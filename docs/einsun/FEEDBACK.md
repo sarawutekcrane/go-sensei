@@ -9,3 +9,4 @@ Kinds: bug, differs from a requirement, usability, new wish. States: open, fixed
 | Othello | 26 Dec 2026 | none yet | | |
 | Thai checkers | 26 Dec 2026 | none yet | | |
 | Makruk | 26 Dec 2026 | none yet | | |
+| Chess | 26 Dec 2026 | none yet | | |

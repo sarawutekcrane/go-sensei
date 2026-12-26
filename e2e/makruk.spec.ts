@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { at, play } from './checkers-moves.ts';
+import { at, play } from './moves.ts';
 import { MATE, NO_BIA } from './makruk-moves.ts';
 
 async function start(page: Page) {

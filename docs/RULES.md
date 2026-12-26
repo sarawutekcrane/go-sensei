@@ -57,3 +57,13 @@ Sources, read on 26 December 2026: [PlayMakruk](https://www.playmakruk.com/rules
 - Only moves of the counting side are counted. After its move with the last number, the other side has one more move to give mate; then the game is drawn.
 - The third repetition of a position with the same side to move is a draw. The university regulations leave repetition to a referee.
 - Draw by agreement. PyChess also lets the stronger side declare a draw during the board count; here it can agree to one.
+
+# Chess
+Source: FIDE Laws of Chess in force from 1 January 2023, [articles 1 to 9](https://rcc.fide.com/fide-laws-of-chess_fulltexthtml/), read on 26 December 2026. Move generation gives the published counts for five test positions ([Perft Results](https://www.chessprogramming.org/Perft_Results)).
+
+- Castling, en passant and the choice of piece on promotion as in article 3. Checkmate and stalemate as in article 5.
+- The side to move may claim a draw at the third repetition or after 50 moves by each player without a capture or a pawn move (9.2, 9.3). Claims are made for the position on the board; claiming with an announced next move is not offered.
+- The fifth repetition and 75 such moves end the game by themselves (9.6). Checkmate on the last move comes first.
+- Positions are the same if the same side is to move, all pieces stand the same, and the rights to castle and to capture en passant are the same. En passant counts only when the capture is really possible.
+- Dead positions (5.2.2) are recognised by material: king against king, with one minor piece, or with bishops that all stand on squares of one colour. Positions that are dead because pawns block everything are not recognised; the players can agree to a draw.
+- Running out of time is a draw if the other side could not mate by any legal moves (6.9), judged by material in the same way.

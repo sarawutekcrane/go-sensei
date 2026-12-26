@@ -8,8 +8,9 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | 2 Othello | Completed and live | Ready for owner testing |
 | 3 Accounts and online services | Completed except the real sign-in, which waits for the owner's Firebase project | Guests can already be matched and use open rooms |
 | 4 Thai checkers | Completed and live | Ready for owner testing |
-| 5 Makruk | Completed | Ready for owner testing |
-| 6 Chess · 7 Poker · 8 Thai Dummy | Not started | |
+| 5 Makruk | Completed and live | Ready for owner testing |
+| 6 Chess | Completed | Ready for owner testing |
+| 7 Poker · 8 Thai Dummy | Not started | |
 | 9 Final integration | Not started | |
 
 Owner acceptance is completed for no new game yet; it follows the consolidated list ([FEEDBACK.md](FEEDBACK.md)). All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
@@ -36,6 +37,11 @@ Everything Thai checkers has, and also: original 2D pieces; check shown on the K
 
 Known limits: as for Thai checkers. Fairy-Stockfish plays Makruk, but its browser build needs shared memory, which GitHub Pages does not allow, so the AI was written for this project.
 
+## Chess: what is included
+Everything Makruk has except its counting, and also: Stockfish 19 (small network) as the opponent; the choice of piece on promotion; draw claims, and automatic draws after FIDE's rules; coordinates and the difference in material, each with a switch.
+
+Known limits: levels have no rating. Level 1 to 3 are made weaker partly by random moves. Not tried on a real iPhone or iPad.
+
 ## Evidence
 | Date | What | Result |
 |---|---|---|
@@ -52,6 +58,9 @@ Known limits: as for Thai checkers. Fairy-Stockfish plays Makruk, but its browse
 | 26 Dec 2026 | Makruk rules against Fairy-Stockfish: 297,880 positions of random games, and move counts to depth 3 | Match |
 | 26 Dec 2026 | Makruk AI: each level against the one below | L2 27 won 12 drawn of 40, L3 36 won 4 drawn of 40, L4 10 won 1 drawn of 12, L5 3 of 3 |
 | 26 Dec 2026 | Makruk in the browser: whole games on one device and online, counting, AI offline, seven screen sizes | Passed |
+| 26 Dec 2026 | Chess rules: move counts of five positions against published numbers | Match |
+| 26 Dec 2026 | Chess levels: each against the one below | L2 19 won 1 drawn of 20, L3 16 of 16, L4 8 of 8; L5 3 of 3 |
+| 26 Dec 2026 | Chess in the browser: whole games on one device and online, promotion, castling, claims, Stockfish offline, seven screen sizes | Passed |
 
 ## Rollback
 Revert the merge commit. The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms.
@@ -61,7 +70,7 @@ Revert the merge commit. The site then returns to the version before. Leave the 
 - Asked before each game starts: the Thai checkers move limit for a draw (asked), poker rule profile, Dummy DR-I1 to DR-I7.
 
 ## Next
-Chess. Left for the final integration: ranked play and open rooms for Go, the administrator's page (reports are already stored), usage warnings, and a tested restore of the database.
+Poker. Left for the final integration: ranked play and open rooms for Go, the administrator's page (reports are already stored), usage warnings, and a tested restore of the database.
 
 ---
 

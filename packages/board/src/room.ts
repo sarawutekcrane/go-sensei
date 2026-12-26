@@ -1,4 +1,4 @@
-import { other, positions, undoLength, type BoardGame, type Result, type Side } from './game.ts';
+import { other, outOfTime, positions, undoLength, type BoardGame, type Result, type Side } from './game.ts';
 
 /** A person in the room: 0 made the room, 1 joined. They swap sides on a rematch. */
 export type Player = 0 | 1;
@@ -181,10 +181,11 @@ export function roomRules<S, M>(game: BoardGame<S, M>) {
   function expire(room: Room<M>, now: number): Room<M> {
     const due = deadline(room);
     if (due === null || now < due) return room;
-    const loser = game.turn(stateOf(room));
+    const state = stateOf(room);
+    const loser = game.turn(state);
     const left: [number, number] = [...room.clock!.left];
     left[loser] = 0;
-    return { ...room, offer: null, clock: { left, since: null }, result: { winner: other(loser), reason: 'time' }, version: room.version + 1, endedAt: now };
+    return { ...room, offer: null, clock: { left, since: null }, result: outOfTime(game, state), version: room.version + 1, endedAt: now };
   }
 
   /** Charges the time used and sets when the next turn starts. */

@@ -5,6 +5,7 @@ import {
 } from '@go-sensei/online';
 import { readSettings } from '@go-sensei/board';
 import { checkers } from '@go-sensei/checkers';
+import { chess } from '@go-sensei/chess';
 import { makruk } from '@go-sensei/makruk';
 import { othello } from '@go-sensei/othello';
 import type { Color, GameConfig } from '@go-sensei/rules';
@@ -16,11 +17,12 @@ import { DAY, MAX_MESSAGES, MAX_SOCKETS, WINDOW, newCode, readBody, sha256 } fro
 
 export { Budget };
 export class CheckersRoom extends boardRoom('checkers', checkers) {}
+export class ChessRoom extends boardRoom('chess', chess) {}
 export class MakrukRoom extends boardRoom('makruk', makruk) {}
 export class OthelloRoom extends boardRoom('othello', othello) {}
 
 /** The rooms of a game other than Go, by the game's name in addresses. */
-const roomsOf = (env: Env, game: string) => (game === 'othello' ? env.OTHELLO_ROOMS : game === 'checkers' ? env.CHECKERS_ROOMS : game === 'makruk' ? env.MAKRUK_ROOMS : null);
+const roomsOf = (env: Env, game: string) => (game === 'othello' ? env.OTHELLO_ROOMS : game === 'checkers' ? env.CHECKERS_ROOMS : game === 'makruk' ? env.MAKRUK_ROOMS : game === 'chess' ? env.CHESS_ROOMS : null);
 const takeRoom = (env: Env) => env.BUDGET.getByName('rooms').take(env.ROOM_BUDGET);
 export class Lounge extends lounge<Env>((env) => ({
   roomOf: (game, code) => (roomsOf(env, game)?.getByName(code) as unknown as RoomStub | undefined) ?? null,
@@ -33,6 +35,7 @@ interface Env extends ApiEnv {
   JOIN_LIMIT: RateLimit;
   ALLOWED_ORIGINS: string;
   CHECKERS_ROOMS: DurableObjectNamespace<CheckersRoom>;
+  CHESS_ROOMS: DurableObjectNamespace<ChessRoom>;
   MAKRUK_ROOMS: DurableObjectNamespace<MakrukRoom>;
   OTHELLO_ROOMS: DurableObjectNamespace<OthelloRoom>;
   LOUNGE: DurableObjectNamespace<Lounge>;

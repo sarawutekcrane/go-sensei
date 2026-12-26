@@ -84,3 +84,24 @@
 .taken { display: flex; justify-content: space-between; gap: 8px; min-height: 22px; }
 .taken div { display: flex; flex-wrap: wrap; align-content: flex-start; }
 .taken svg { width: 20px; height: 20px; margin-right: -5px; }
+
+/* Chess */
+.chess { --pale: #ecd9b4; --deep: #a9764c; --mark: #1f8f5f; }
+[data-look='wood'] .chess { --pale: #d9ab6c; --deep: #87542b; --mark: #2fae74; }
+[data-look='modern'] .chess { --pale: #dfe6ee; --deep: #7089a6; --mark: #f0a63a; }
+.chess .pale { background: var(--pale); }
+.chess .deep { background: var(--deep); }
+.chess .rank, .chess .file { position: absolute; font: 600 0.625rem/1 system-ui, sans-serif; color: var(--deep); pointer-events: none; }
+.chess .deep .rank, .chess .deep .file { color: var(--pale); }
+.chess .rank { top: 2px; left: 2px; }
+.chess .file { right: 2px; bottom: 2px; }
+.staunton { width: 90%; height: 90%; fill: #fffaf0; stroke: #2a2017; stroke-width: 1.8; stroke-linejoin: round; overflow: visible; }
+.staunton .cut { fill: none; stroke-width: 1.6; stroke-linecap: round; }
+.staunton .eye { fill: #2a2017; stroke: none; }
+.staunton.B { fill: #2b3034; stroke: #0a0c0d; }
+.staunton.B .cut { stroke: #e8dfcf; }
+.staunton.B .eye { fill: #e8dfcf; }
+.taken b { font-size: 0.875rem; margin-left: 10px; align-self: center; }
+.promotions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.promotions .btn { min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.promotions svg { width: 44px; height: 44px; }

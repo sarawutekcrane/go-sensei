@@ -24,7 +24,8 @@ export function MoveBoard<M>({ label, className, bottom, routes, active, legal, 
   moves: number;
   last: readonly number[] | null;
   piece: (at: number) => { label: string; content: ReactNode } | null;
-  square: (at: number) => { label: string; className?: string };
+  /** `corner` is drawn small in the corners of the square. */
+  square: (at: number) => { label: string; className?: string; corner?: ReactNode };
   onMove: (move: M) => void;
   /** A piece was tapped that has no move now. */
   onStuck?: (at: number) => void;
@@ -66,8 +67,10 @@ export function MoveBoard<M>({ label, className, bottom, routes, active, legal, 
 
   const play = (options: readonly Route<M>[], byHand: boolean) => {
     dragged.current = byHand;
-    if (options.length > 1 && choose) choose(options, onMove);
-    else onMove(options[0]!.move);
+    if (options.length > 1 && choose) {
+      setWay([]);
+      choose(options, onMove);
+    } else onMove(options[0]!.move);
   };
   const tap = (at: number, byHand = false) => {
     if (!active) return;
@@ -136,6 +139,7 @@ export function MoveBoard<M>({ label, className, bottom, routes, active, legal, 
           label: `${s.label} ${p?.label ?? ''} ${next.has(at) ? '•' : ''}`.trim(),
           className: `${s.className ?? ''} ${at === stand && way.length > 0 ? 'chosen' : ''} ${way.includes(at) && at !== stand ? 'passed' : ''} ${legal && mine && way.length === 0 ? 'can-move' : ''} ${mark} ${last && (at === last[0] || at === last[last.length - 1]) ? 'last' : ''}`,
           content: <>
+            {s.corner}
             {p && <span className="piece" style={drag && at === stand ? { transform: `translate(${drag.x}px, ${drag.y}px)`, zIndex: 3 } : undefined}>{p.content}</span>}
             {mark && <i className="mark" />}
           </>,
