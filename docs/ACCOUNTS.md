@@ -17,7 +17,19 @@ Playing never needs an account. Members get a friend list, statistics that follo
 - Games against the AI are counted by the device itself and kept apart, because the server cannot check them.
 - A guest's AI results on a device move to the first account that signs in there.
 - Single results are deleted after 90 days, totals stay. Deleting an account removes the profile, friends, ratings, totals and reports, and unlinks its results.
-- Go has no ranked play yet. It comes with the final integration.
+- Go's matched games, ranked or not, use a 9×9 board, Chinese rules, komi 7.5 and 10 minutes for each side. In ranked games the clock runs from the start. An agreed score must be answered within 2 minutes: accepted, changed or played on. A repetition that ends without a result counts for nobody.
+- Poker and Dummy have no rating. They count hands: a poker hand is won by gaining chips, a Dummy round by winning it. The gain is in big blinds or points. Hands with a computer player at the table are kept apart. A sitting is reported when the member gets up or the table closes.
+- Looking for a card table: any open table with a free seat, or a new one as soon as two people look. "Similar skill" uses the average gain from 50 poker hands or 10 Dummy rounds on, drawn towards the middle while hands are few. With fewer hands it looks for any table and says so.
+
+## Administration
+`#/admin` is for the owner alone; the button is in the owner's account. It shows members, games of the last 7 days, the app's own count of the day's budget, open reports, pairs who play ranked unusually often, and problems by kind. The owner can stop new online rooms of a game. To open it, put the owner's user id from Firebase (Authentication, Users) in `OWNER` in `apps/server/wrangler.jsonc`. For everyone else the server answers as if the address did not exist.
+
+Nothing is punished automatically. Cloudflare's real usage is not shown, because reading it needs an account token that this project does not hold.
+
+## Backup and restore
+- D1 keeps restore points for the last 7 days on the free plan ([source](https://developers.cloudflare.com/d1/reference/time-travel/)). From a computer signed in to the owner's Cloudflare account: `npx wrangler d1 time-travel restore <database> --timestamp=<time>`.
+- The administration page saves all tables as a file. It holds personal data, so it never belongs in this repository, and it should be deleted after 90 days. `node scripts/restore-members.ts backup.json > restore.sql` turns it into SQL, and `npx wrangler d1 execute <database> --remote --file=restore.sql` puts it back. Members who deleted their account after the backup must be removed again.
+- `restore.test.ts` restores a backup on a used and on an empty SQLite database and compares every row. It has not been done on the real database.
 
 ## Setting up sign-in
 The build needs two public values, set in `.github/workflows/pages.yml`: `VITE_FIREBASE_KEY` and `VITE_GOOGLE_CLIENT`. The server needs `AUTH_PROJECT` in `apps/server/wrangler.jsonc`. While they are empty, sign-in is not shown and every token is refused; matching with anyone and open rooms work for guests.

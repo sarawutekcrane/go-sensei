@@ -1,5 +1,5 @@
 /** Tables for members. Each step runs once, in order, and is never edited after a release; changes are new steps. */
-const STEPS: readonly (readonly string[])[] = [[
+export const STEPS: readonly (readonly string[])[] = [[
   // `sub` is the sign-in provider's name for the person. No address is stored.
   'CREATE TABLE users (id TEXT PRIMARY KEY, sub TEXT NOT NULL UNIQUE, name TEXT NOT NULL, avatar TEXT NOT NULL, picture TEXT, open INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL)',
   // One row per direction. state: asked, asking, friend, blocked.
@@ -18,7 +18,18 @@ const STEPS: readonly (readonly string[])[] = [[
   'CREATE INDEX matches_ended ON matches (ended)',
   'CREATE TABLE reports (id TEXT PRIMARY KEY, by TEXT NOT NULL, about TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID',
   'CREATE INDEX reports_open ON reports (done, at)',
+], [
+  // Card games count hands. kind: casual (people only) or mixed (with computer players). gain: big blinds or points.
+  'CREATE TABLE card_stats (user TEXT NOT NULL, game TEXT NOT NULL, kind TEXT NOT NULL, hands INTEGER NOT NULL, wins INTEGER NOT NULL, draws INTEGER NOT NULL, gain REAL NOT NULL, PRIMARY KEY (user, game, kind)) WITHOUT ROWID',
+  // One stay at a table.
+  'CREATE TABLE sittings (id TEXT PRIMARY KEY, user TEXT NOT NULL, game TEXT NOT NULL, kind TEXT NOT NULL, hands INTEGER NOT NULL, wins INTEGER NOT NULL, draws INTEGER NOT NULL, gain REAL NOT NULL, seconds INTEGER NOT NULL, ended INTEGER NOT NULL) WITHOUT ROWID',
+  'CREATE INDEX sittings_user ON sittings (user, ended DESC)',
+  'CREATE INDEX sittings_ended ON sittings (ended)',
+  // Games for which the owner has stopped new online rooms.
+  'CREATE TABLE paused (game TEXT PRIMARY KEY) WITHOUT ROWID',
 ]];
+/** Every table, in an order in which they can be filled again. */
+export const TABLES = STEPS.flat().flatMap((sql) => /^CREATE TABLE (\w+)/.exec(sql)?.[1] ?? []);
 
 let ready: Promise<void> | null = null;
 

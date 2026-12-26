@@ -73,6 +73,7 @@ export async function cleanUp(d1: D1Database, now: number): Promise<void> {
   const db = await database(d1);
   await db.batch([
     db.prepare('DELETE FROM matches WHERE ended < ?').bind(now - 90 * DAY),
+    db.prepare('DELETE FROM sittings WHERE ended < ?').bind(now - 90 * DAY),
     db.prepare('DELETE FROM reports WHERE at < ?').bind(now - 90 * DAY),
     db.prepare('DELETE FROM activity WHERE month < ?').bind(monthOf(now - 400 * DAY)),
   ]);

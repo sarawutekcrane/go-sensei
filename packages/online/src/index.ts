@@ -7,6 +7,8 @@ export type OnlineResult =
   | { kind: 'score'; winner: Color | null; margin: number; marks: Marks }
   | { kind: 'resign'; winner: Color }
   | { kind: 'time'; winner: Color }
+  /** The other player stayed away from a matched game. */
+  | { kind: 'left'; winner: Color }
   | { kind: 'no-result'; winner: null };
 
 /** What one player asks for. The server derives the colour from the player's seat, never from the message. */
@@ -20,7 +22,9 @@ export type Command =
   | { type: 'resume' }
   /** Asks the other player for something that needs their consent. */
   | { type: 'offer'; what: OfferKind }
-  | { type: 'answer'; yes: boolean };
+  | { type: 'answer'; yes: boolean }
+  /** Ends a matched game because the other player has been away for too long. */
+  | { type: 'claim' };
 
 export type OfferKind = 'undo' | 'no-result';
 
@@ -37,6 +41,17 @@ export interface Room {
   recent: readonly string[];
   /** Only in timed games. `since` is when the current turn began on the server's clock, null while it is stopped. */
   clock?: Clock & { since: number | null };
+  /** Only in rooms that the matchmaker made. */
+  matched?: Matched;
+}
+
+export interface Matched {
+  /** Rated: no undo, and the clock runs from the start. */
+  ranked: boolean;
+  /** When each player's last connection closed. */
+  away: { B: number | null; W: number | null };
+  /** Since when one player waits for the other to agree to the score. */
+  asked: number | null;
 }
 
 export type Refusal = 'stale' | 'waiting' | 'finished' | 'not-your-turn' | 'illegal' | 'not-now';
@@ -56,6 +71,26 @@ export interface RoomView {
   present: { B: boolean; W: boolean };
   /** `spent` is as of sending, so the player's device clock does not have to agree with the server's. */
   clock?: Clock & { running: boolean };
+  /** Only in matched games. `awayFor` is how long the other player has been away, and `waited` how long an agreed score has been waiting. */
+  matched?: { ranked: boolean; awayFor: number | null; waited: number | null };
+  /** The other player, if signed in. */
+  rival?: { id: string; name: string; rating: number | null } | null;
+  /** How this player's rating changed, once a ranked game is recorded. */
+  change?: number | null;
+}
+
+/** Every matched game is played like this, so that ratings compare the same thing. */
+export const MATCHED_GO: GameConfig = { size: 9, rules: 'chinese', komi: 7.5, handicap: 0, time: { main: 600, periods: 0, period: 0 } };
+/** How long a player of a matched game may be away, and may leave an agreed score unanswered. */
+export const AWAY = 60_000;
+export const ANSWER = 120_000;
+/** Time for both players' apps to open the room. */
+const ARRIVAL = 10_000;
+
+/** A room for two players who were just matched. Both count as away until they connect. */
+export function matchedRoom(ranked: boolean, now: number): Room {
+  const room = newRoom(MATCHED_GO);
+  return { ...room, matched: { ranked, away: { B: now, W: now }, asked: null }, clock: { ...room.clock!, since: ranked ? now + ARRIVAL : null } };
 }
 
 export type ClientMessage =
@@ -112,7 +147,7 @@ const advance = (s: GameState): Partial<Room> => {
   return { ...CLEAR, actions: s.actions };
 };
 
-function run(room: Room, color: Color, command: Command): Outcome {
+function run(room: Room, color: Color, command: Command, now: number): Outcome {
   const state = stateOf(room);
   switch (command.type) {
     case 'play':
@@ -147,8 +182,12 @@ function run(room: Room, color: Color, command: Command): Outcome {
     case 'resume':
       return state.phase === 'scoring' ? advance(resume(state)) : 'not-now';
     case 'offer':
-      if (room.offer || (command.what === 'undo' ? !undoFor(state, color) : !state.repetition)) return 'not-now';
+      if (room.offer || (command.what === 'undo' && room.matched?.ranked) || (command.what === 'undo' ? !undoFor(state, color) : !state.repetition)) return 'not-now';
       return { offer: { what: command.what, by: color } };
+    case 'claim': {
+      const since = room.matched?.away[opponent(color)];
+      return since == null || now - since < AWAY ? 'not-now' : { ...CLEAR, result: { kind: 'left', winner: color } };
+    }
     case 'answer': {
       if (!room.offer || room.offer.by === color) return 'not-now';
       if (!command.yes) return { offer: null };
@@ -164,7 +203,8 @@ const TRAVEL = 500;
 
 /** When the player to move loses on time, or null while no clock runs. */
 export function deadline(room: Room): number | null {
-  const { clock, config: { time } } = room;
+  const { clock, config: { time }, matched } = room;
+  if (matched && matched.asked !== null) return room.result ? null : matched.asked + ANSWER;
   return clock && time && clock.since !== null ? clock.since + turnLimit(time, clock[stateOf(room).toPlay]) : null;
 }
 
@@ -172,6 +212,10 @@ export function deadline(room: Room): number | null {
 export function expire(room: Room, now: number): Room {
   const due = deadline(room);
   if (due === null || now < due) return room;
+  if (room.matched && room.matched.asked !== null) {
+    const winner: Color = room.accepted.B ? 'B' : 'W';
+    return { ...room, ...CLEAR, matched: { ...room.matched, asked: null }, result: { kind: 'time', winner }, version: room.version + 1 };
+  }
   const loser = stateOf(room).toPlay;
   const clock = { ...withTime(room.clock!, loser, { main: 0, periods: 0 }), since: null };
   return { ...room, ...CLEAR, clock, result: { kind: 'time', winner: opponent(loser) }, version: room.version + 1 };
@@ -191,7 +235,7 @@ function turnClock(before: Room, after: Room, command: Command, now: number): Ro
   // Agreeing to the other player's request to take back a move costs the player to move nothing.
   const free = clock.since === null || (command.type === 'answer' && before.offer?.by !== toPlay);
   const left = free ? clock[toPlay] : spendTime(time, clock[toPlay], Math.max(0, now - clock.since!)) ?? clock[toPlay];
-  const running = !after.result && isTimed(stateOf(after));
+  const running = !after.result && (after.matched?.ranked ? stateOf(after).phase === 'play' : isTimed(stateOf(after)));
   return { ...after, clock: { ...withTime(clock, toPlay, left), since: running ? now + TRAVEL : null } };
 }
 
@@ -203,9 +247,10 @@ export function handle(room: Room, color: Color, id: string, version: number, co
   if (current.result) return { room: current, refused: 'finished' };
   // Resigning never depends on the position, so a late one still counts.
   if (version !== room.version && command.type !== 'resign') return { room, refused: 'stale' };
-  const out = run(room, color, command);
+  const out = run(room, color, command, now);
   if (typeof out === 'string') return { room, refused: out };
-  const next = { ...room, ...out, version: room.version + 1, recent: [...room.recent, id].slice(-RECENT) };
+  const next: Room = { ...room, ...out, version: room.version + 1, recent: [...room.recent, id].slice(-RECENT) };
+  if (next.matched) next.matched = { ...next.matched, asked: !next.result && next.accepted.B !== next.accepted.W ? next.matched.asked ?? now : null };
   return { room: turnClock(room, next, command, now), refused: null };
 }
 
@@ -239,7 +284,7 @@ function parseCommand(v: unknown): Command | null {
   if (!isObject(v)) return null;
   switch (v.type) {
     case 'play': return isIndex(v.x, 19) && isIndex(v.y, 19) ? { type: 'play', x: v.x, y: v.y } : null;
-    case 'pass': case 'resign': case 'accept': case 'resume': return { type: v.type };
+    case 'pass': case 'resign': case 'accept': case 'resume': case 'claim': return { type: v.type };
     case 'mark': return (v.kind === 'dead' || v.kind === 'seki') && isIndex(v.point, 361) ? { type: 'mark', kind: v.kind, point: v.point } : null;
     case 'offer': return v.what === 'undo' || v.what === 'no-result' ? { type: 'offer', what: v.what } : null;
     case 'answer': return typeof v.yes === 'boolean' ? { type: 'answer', yes: v.yes } : null;

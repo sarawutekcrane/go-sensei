@@ -17,4 +17,4 @@ export const GAMES: readonly GameInfo[] = [
 ];
 
 /** Games with ranked play and a leaderboard. The server has the same list. */
-export const RATED: readonly GameId[] = ['othello', 'checkers', 'makruk', 'chess'];
+export const RATED: readonly GameId[] = ['go', 'othello', 'checkers', 'makruk', 'chess'];

@@ -268,4 +268,14 @@ export const poker: CardGame<Hand, Options, Action, View> = {
   },
   think,
   scores: (h) => h.players.map((p) => ({ seat: p.seat, score: p.stack })),
+  /** A hand is won by whoever gains chips. Getting exactly the own chips back from a pot is neither. */
+  outcomes(h) {
+    const second = h.players.map((p) => p.total).sort((a, b) => b - a)[1]!;
+    return h.players.map((p) => {
+      const got = h.result!.won.find((w) => w.seat === p.seat)?.amount ?? 0;
+      const gain = got - Math.min(p.total, second); // Chips that nobody called were never at risk.
+      return { seat: p.seat, won: gain > 0 ? true : gain === 0 && got > 0 ? null : false, gain: gain / h.options.big };
+    });
+  },
+  usual: { stack: 1000, small: 5, big: 10, refill: true },
 };

@@ -8,7 +8,7 @@ import { InviteFriends } from '../members/Friends.tsx';
 import type { MessageKey } from '../messages.ts';
 import { useOnline } from '../pwa.ts';
 import { OnlineError, readCode, type Rooms } from '../rooms.ts';
-import { go } from '../router.ts';
+import { go, roomAddress } from '../router.ts';
 import { useSettings } from '../settings.tsx';
 import { Confirm, Page } from '../ui.tsx';
 
@@ -160,15 +160,16 @@ export function RoomGone({ onRemove, route, text = 'online-missing' }: { onRemov
 /** Rooms whose players wait for anyone to join. */
 export function OpenRooms({ game }: { game: GameId }) {
   const { t } = useSettings();
-  const { data, again } = useApi<{ rooms: OpenRoom[] }>(`lounge/${game}`);
+  const { data, again } = useApi<{ rooms: OpenRoom[]; low?: boolean }>(`lounge/${game}`);
   const rooms = data?.rooms ?? [];
   const time = (s: number | null) => (s === null ? t('noTimeLimit') : s < 120 ? t('seconds', { n: s }) : t('minutes', { n: Math.round(s / 60) }));
   return (
     <section>
       <h2 className="list-title">{t('openRooms')} <button className="btn quiet" onClick={again}>{t('refresh')}</button></h2>
+      {data?.low && <p className="notice">{t('roomsLow')}</p>}
       {rooms.length === 0 && <p className="help">{t('noOpenRooms')}</p>}
       <ul className="games">{rooms.map((r) => (
-        <li key={r.code}><button className="game-link" onClick={() => go(`${game}/online/${r.code}`)}><strong>{r.host ?? t('guest')}</strong><small>{time(r.settings.time)}</small></button></li>
+        <li key={r.code}><button className="game-link" onClick={() => go(roomAddress(game, r.code))}><strong>{r.host ?? t('guest')}</strong><small>{r.size && `${r.size}×${r.size} · `}{time(r.settings.time)}</small></button></li>
       ))}</ul>
     </section>
   );

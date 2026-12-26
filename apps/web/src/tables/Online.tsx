@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { go } from '../router.ts';
-import { OpenRooms, RoomGone, RoomScreens } from '../screens/Rooms.tsx';
+import { FindGame } from '../screens/FindGame.tsx';
+import { RoomGone, RoomScreens } from '../screens/Rooms.tsx';
 import { useSettings } from '../settings.tsx';
 import { Page } from '../ui.tsx';
 import type { TableDef } from './def.ts';
@@ -8,7 +9,7 @@ import { TableScreen } from './TableScreen.tsx';
 
 export function OnlineTables<H, O, A, V>({ def, code }: { def: TableDef<H, O, A, V>; code?: string }) {
   const Match = useMemo(() => ({ code: c, token }: { code: string; token: string }) => <OnlineTable def={def} code={c} token={token} />, [def]);
-  return <RoomScreens code={code} place={{ rooms: def.rooms, home: def.id, route: `${def.id}/online`, newRoute: `${def.id}/new-room`, title: 'playOthers', about: 'tablesAbout', create: 'createTable', Match, more: <OpenRooms game={def.id} /> }} />;
+  return <RoomScreens code={code} place={{ rooms: def.rooms, home: def.id, route: `${def.id}/online`, newRoute: `${def.id}/new-room`, title: 'playOthers', about: 'tablesAbout', create: 'createTable', Match, more: <FindGame game={def.id} take={def.rooms.take} table /> }} />;
 }
 
 function OnlineTable<H, O, A, V>({ def, code, token }: { def: TableDef<H, O, A, V>; code: string; token: string }) {

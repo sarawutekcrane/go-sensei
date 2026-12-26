@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { secure, tableRules, type Table, type TableCommand } from '@go-sensei/cards';
+import { countAiGame } from '../account/ai-stats.ts';
 import { go } from '../router.ts';
 import { useSettings } from '../settings.tsx';
 import { Page } from '../ui.tsx';
@@ -30,6 +31,7 @@ function Running<H, O, A, V>({ def, initial }: { def: TableDef<H, O, A, V>; init
   const live = useRef(table);
   const put = (next: Table<H, O>) => {
     if (next === live.current) return;
+    if (live.current.playing && !next.playing && next.hand) countAiGame(def.id, def.game.outcomes(next.hand).find((o) => o.seat === 0)?.won ?? null);
     live.current = next;
     setTable(next);
     tableGames.save({ ...initial, table: next, updatedAt: Date.now() }).then(() => setFailed(false), () => setFailed(true));

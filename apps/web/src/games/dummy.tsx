@@ -255,7 +255,7 @@ const def: TableDef<Hand, Options, Action, View> = {
   name: 'dummyGame',
   rules: ['dummyRule1', 'dummyRule2', 'dummyRule3', 'dummyRule4', 'dummyRule5', 'dummyRule6', 'dummyRule7', 'dummyRule8', 'pointsNote'],
   game: dummy,
-  first: { mode: 'target', target: 500 },
+  first: dummy.usual,
   places: 4,
   rooms: roomsOf<TableView<View, Options>, TableCommand<Action>, TableRefusal>({ key: 'einsun-dummy-rooms', path: '/dummy/rooms', route: 'dummy/online' }),
   OptionsForm,

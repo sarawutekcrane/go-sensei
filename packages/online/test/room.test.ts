@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Color, GameConfig } from '@go-sensei/rules';
-import { clockView, deadline, expire, handle, newRoom, parseConfig, parseMessage, stateOf, type Command, type Room } from '../src/index.ts';
+import { clockView, deadline, expire, handle, matchedRoom, newRoom, parseConfig, parseMessage, stateOf, type Command, type Room } from '../src/index.ts';
 
 const config: GameConfig = { size: 9, rules: 'chinese', komi: 7.5, handicap: 0 };
 let next = 0;
@@ -126,5 +126,44 @@ describe('untrusted input', () => {
     expect(parseMessage(JSON.stringify({ ...ok, command: { ...ok.command, color: 'W' } }))).toEqual(ok);
     for (const bad of ['', '{', 'null', '[]', JSON.stringify({ type: 'hello', token: 'short' }), JSON.stringify({ ...ok, id: 'x' }), JSON.stringify({ ...ok, version: -1 }),
       JSON.stringify({ ...ok, command: { type: 'play', x: -1, y: 0 } }), JSON.stringify({ ...ok, command: { type: 'mark', kind: 'dead', point: 361 } }), JSON.stringify({ ...ok, command: { type: 'win' } }), `"${'x'.repeat(2000)}"`]) expect(parseMessage(bad)).toBeNull();
+  });
+});
+
+describe('matched games', () => {
+  const HERE = { B: null, W: null };
+  const arrived = (ranked: boolean): Room => { const r = matchedRoom(ranked, 0); return { ...r, matched: { ...r.matched!, away: HERE } }; };
+
+  it('rated games run on time from the start, and refuse taking back moves', () => {
+    const room = arrived(true);
+    expect(deadline(room)).toBe(610_000);
+    expect(expire(room, 610_000).result).toEqual({ kind: 'time', winner: 'W' });
+    const moved = send(room, 'B', at(4, 4), 0, undefined, 20_000).room;
+    expect(moved.clock).toMatchObject({ B: { main: 590_000 } });
+    expect(deadline(moved)).toBeGreaterThan(600_000);
+    expect(send(moved, 'B', { type: 'offer', what: 'undo' }).refused).toBe('not-now');
+    const casual = run(arrived(false), ['B', at(4, 4)]);
+    expect(deadline(casual)).toBeNull();
+    expect(send(casual, 'B', { type: 'offer', what: 'undo' }).refused).toBeNull();
+  });
+
+  it('a player who stays away for a minute loses to a claim, in matched games only', () => {
+    const room: Room = { ...arrived(true), matched: { ranked: true, away: { B: null, W: 5_000 }, asked: null } };
+    expect(send(room, 'B', { type: 'claim' }, 0, undefined, 64_000).refused).toBe('not-now');
+    expect(send(room, 'W', { type: 'claim' }, 0, undefined, 65_000).refused).toBe('not-now');
+    expect(send(room, 'B', { type: 'claim' }, 0, undefined, 65_000).room.result).toEqual({ kind: 'left', winner: 'B' });
+    expect(send(newRoom(config), 'B', { type: 'claim' }, 0, undefined, 1e9).refused).toBe('not-now');
+  });
+
+  it('nobody can hold up the end by not answering an agreed score', () => {
+    const counting = run(arrived(true), ['B', PASS], ['W', PASS]);
+    expect(deadline(counting)).toBeNull();
+    const asked = send(counting, 'W', { type: 'accept' }, undefined, undefined, 1_000).room;
+    expect(deadline(asked)).toBe(121_000);
+    expect(expire(asked, 121_000).result).toEqual({ kind: 'time', winner: 'W' });
+    // Changing the marks or playing on is an answer.
+    expect(deadline(send(asked, 'B', { type: 'accept' }).room)).toBeNull();
+    const on = send(asked, 'B', { type: 'resume' }, undefined, undefined, 2_000).room;
+    expect(on.matched!.asked).toBeNull();
+    expect(on.clock!.since).not.toBeNull();
   });
 });

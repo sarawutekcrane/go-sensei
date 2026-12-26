@@ -8,13 +8,13 @@ import { clockText } from '../time-text.ts';
 import { Confirm, Page } from '../ui.tsx';
 import type { BoardDef } from './def.ts';
 import { playSound, vibrate } from './effects.ts';
-import { FindGame } from './FindGame.tsx';
+import { FindGame } from '../screens/FindGame.tsx';
 import { Frame, ResultPanel } from './Frame.tsx';
 import { saving, useOptions } from './options.ts';
 
 export function BoardOnline<S, M>({ def, code }: { def: BoardDef<S, M>; code?: string }) {
   const Match = useMemo(() => ({ code: c, token }: { code: string; token: string }) => <OnlineBoard def={def} code={c} token={token} />, [def]);
-  return <RoomScreens code={code} place={{ rooms: def.rooms, home: def.id, route: `${def.id}/online`, newRoute: `${def.id}/new-room`, Match, more: <FindGame def={def} /> }} />;
+  return <RoomScreens code={code} place={{ rooms: def.rooms, home: def.id, route: `${def.id}/online`, newRoute: `${def.id}/new-room`, Match, more: <FindGame game={def.id} take={def.rooms.take} /> }} />;
 }
 
 const OFFER: Record<OfferKind, MessageKey> = { undo: 'offerUndo', pause: 'offerPause', rematch: 'offerRematch', draw: 'offerDraw' };

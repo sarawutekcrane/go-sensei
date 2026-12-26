@@ -11,8 +11,8 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | 5 Makruk | Completed and live | Ready for owner testing |
 | 6 Chess | Completed and live | Ready for owner testing |
 | 7 Poker | Completed and live | Ready for owner testing |
-| 8 Thai Dummy | Completed | Ready for owner testing |
-| 9 Final integration | Not started | |
+| 8 Thai Dummy | Completed and live | Ready for owner testing |
+| 9 Final integration | Completed, except what needs the real sign-in | Ready for owner testing, in part after sign-in is set up |
 
 Owner acceptance is completed for no new game yet; it follows the consolidated list ([FEEDBACK.md](FEEDBACK.md)). All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
 
@@ -48,12 +48,17 @@ Known limits: levels have no rating. Level 1 to 3 are made weaker partly by rand
 ## Poker: what is included
 No-limit Texas Hold'em with play chips; 2 to 6 seats with people and computer players of five levels in any mix; starting chips, usual or own blinds, free refills; 15, 30 or 60 seconds for an action, or no clock; three AI speeds; hands go on until the host closes the table; joining and leaving without disturbing a hand; holding the table; the host changes computer players between hands; tables by link or from the list of open rooms; the name of the own hand, poker terms with Thai explanations, original card pictures, three table colours, deal and reveal animation; winner, hand and chips after each hand; offline play against computer players.
 
-Known limits: levels have no rating. The AI was written for this project, because no free engine was found that runs in a browser and on the server's free plan. No matchmaking; people meet through links and the list of open tables. Results do not count in the members' statistics yet (milestone 9). Not tried on a real iPhone or iPad.
+Known limits: levels have no rating. The AI was written for this project, because no free engine was found that runs in a browser and on the server's free plan. Not tried on a real iPhone or iPad.
 
 ## Thai Dummy: what is included
 The owner's rules 1.0; 2 to 4 seats with people and computer players of five levels in any mix; one round, to a target (500 unless changed) or until the host closes the table; the same turn times, tables by link, open tables, holding, joining and leaving as poker; the hand sorted by rank or suit or moved by dragging; discards in order with those that can be taken marked, and the head marked; only allowed actions can be pressed; ways to take, to add and to knock are offered as cards; public penalties shown as they happen; an account for each player after the round with points on the table, head, speto, knock, multiplier, hand and penalties; offline play against computer players.
 
 Known limits: as for poker. Level 5 looks ahead by playing out possible deals, which can take up to about a quarter of a second on a fast computer and longer on an old phone.
+
+## Final integration: what is included
+Hands at card tables in the members' statistics and in this device's results against the AI; finding a card table, for members also by skill; Go with matchmaking, ranked play, open rooms and a leaderboard; the owner's administration page; warnings and limits before the day's budget is used up; a backup that is tested to restore; open card tables on the home page. See [../ACCOUNTS.md](../ACCOUNTS.md).
+
+Known limits: ranked play, member statistics and the administration page need the real sign-in; they were tested with a stand-in on a local server. Cloudflare's real usage is not read. Speed and the free limits were not tested under load.
 
 ## Evidence
 | Date | What | Result |
@@ -80,16 +85,20 @@ Known limits: as for poker. Level 5 looks ahead by playing out possible deals, w
 | 26 Dec 2026 | Thai Dummy rules: the fixtures of GAME_RULES 7.6 and whole rounds with 2 to 4 players at every level | 24 passed |
 | 26 Dec 2026 | Thai Dummy AI for two players, the same deals from both seats, in points a round | L2 over L1 +18 ± 3, L3 over L2 +15 ± 3, L4 over L3 +17 ± 3, L5 over L4 +29 ± 20 |
 | 26 Dec 2026 | Thai Dummy in the browser: whole rounds against the AI, sorting and dragging, allowed actions, six screen sizes; two people and an AI online, with every message from the server checked for closed cards | Passed |
+| 26 Dec 2026 | Thai Dummy, poker, Othello, Go and the home page on the live site | 42 passed |
+| 26 Dec 2026 | Members' database: results and sittings count once; a backup restored on a used and an empty database | Passed |
+| 26 Dec 2026 | Ranked Go, card statistics, finding a table and the administration page in the browser, on a local server with a stand-in for sign-in | Passed |
 
 ## Rollback
 Revert the merge commit. The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms.
 
 ## Open owner decisions
 - Firebase project for sign-in: its public key, project id and Google client id ([../ACCOUNTS.md](../ACCOUNTS.md)).
+- The owner's Firebase user id, which opens the administration page.
 - Asked before each game starts: the Thai checkers move limit for a draw (asked), Dummy DR-I1 to DR-I7 (asked).
 
 ## Next
-The final integration: card games in the members' statistics, ranked play and open rooms for Go, the administrator's page (reports are already stored), usage warnings, and a tested restore of the database.
+The real sign-in, once the owner's Firebase values are there, with a test of every member function on the live site. Then the owner's consolidated feedback.
 
 ---
 

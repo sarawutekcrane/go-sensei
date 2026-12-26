@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { forgetAiTotals, sendAiTotals, aiTotals } from '../account/ai-stats.ts';
-import { api, useApi, type Match, type Me, type Tally } from '../account/api.ts';
+import { api, useApi, type Match, type Me, type Sitting, type Tally } from '../account/api.ts';
 import { CAN_SIGN_IN, deleteSignIn, signOut, useSession } from '../account/auth.ts';
 import { GAMES, type GameId } from '../games.ts';
 import type { MessageKey } from '../messages.ts';
+import { go } from '../router.ts';
 import { useSettings } from '../settings.tsx';
 import { Confirm, Page } from '../ui.tsx';
 import { Avatar, COLOURS } from './Avatar.tsx';
@@ -30,7 +31,7 @@ function DeviceStats() {
 function Profile({ email }: { email: string }) {
   const { t, settings } = useSettings();
   const { data: me, failed, again } = useApi<Me>('me');
-  const { data: history } = useApi<{ matches: Match[] }>('me/matches');
+  const { data: history } = useApi<{ matches: Match[]; sittings: Sitting[] }>('me/matches');
   const [draft, setDraft] = useState<{ name: string; avatar: string; open: boolean } | null>(null);
   const [note, setNote] = useState<{ text: MessageKey; bad: boolean } | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -72,17 +73,21 @@ function Profile({ email }: { email: string }) {
       <section>
         <h2 className="list-title">{t('stats')}</h2>
         {me.ratings.map((r) => <p key={r.game}>{nameOf(r.game)}: {t('rating')} <strong>{r.rating}</strong></p>)}
-        <Stats stats={me.stats ?? []} />
+        <Stats stats={me.stats ?? []} cards={me.cards ?? []} />
       </section>
-      {history && history.matches.length > 0 && (
+      {history && history.matches.length + history.sittings.length > 0 && (
         <section>
           <h2 className="list-title">{t('recentMatches')}</h2>
           <ul className="games">{history.matches.map((m) => (
             <li key={m.id} className="offline-game"><span><strong>{t(m.won === null ? 'draw' : m.won ? 'won' : 'lost')} · {m.rival ?? t('guest')}{m.change !== null && ` (${m.change > 0 ? '+' : ''}${m.change})`}</strong><small>{nameOf(m.game)} · {t(`kind-${m.kind}`)} · {date.format(m.ended)}</small></span></li>
+          ))}
+          {history.sittings.map((s) => (
+            <li key={s.id} className="offline-game"><span><strong>{t('handsWon', { n: s.hands, w: s.wins })}</strong><small>{nameOf(s.game)} · {t(`kind-${s.kind}`)} · {date.format(s.ended)}</small></span></li>
           ))}</ul>
           <p className="help">{t('matchesKept')}</p>
         </section>
       )}
+      {me.owner && <button className="btn" onClick={() => go('admin')}>{t('admin')}</button>}
       <button className="btn" onClick={() => { signOut(); forgetAiTotals(); }}>{t('signOut')}</button>
       <button className="btn quiet" onClick={() => setDeleting(true)}>{t('deleteAccount')}</button>
       {deleting && <Confirm text={t('confirmDeleteAccount')} action={t('deleteAccount')} onClose={() => setDeleting(false)} onConfirm={remove} />}

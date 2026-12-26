@@ -287,5 +287,10 @@ export const dummy: CardGame<Hand, Options, Action, View> = {
     };
   },
   think,
+  outcomes: (h) => h.result!.accounts.map(({ seat, net }) => {
+    const { winners } = h.result!;
+    return { seat, won: !winners.includes(seat) ? false : winners.length > 1 ? null : true, gain: net };
+  }),
+  usual: { mode: 'target', target: 500 },
   scores: (h) => h.players.map((p) => ({ seat: p.seat, score: h.result?.accounts.find((a) => a.seat === p.seat)!.total ?? p.before })),
 };
