@@ -1,0 +1,1 @@
+{ "name": "@go-sensei/coach", "private": true, "version": "0.1.0", "type": "module", "exports": "./src/index.ts", "dependencies": { "@go-sensei/ai": "0.1.0", "@go-sensei/rules": "0.1.0" } }

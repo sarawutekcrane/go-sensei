@@ -117,6 +117,21 @@ button:disabled { cursor: default; }
 .status p { line-height: 1.4; }
 .notice { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--accent-strong); border-radius: 10px; }
 
+/* Coach */
+.board-label { font-size: 0.52px; font-weight: 700; fill: var(--board); text-anchor: middle; dominant-baseline: central; }
+.coach { gap: 6px; line-height: 1.4; border-color: var(--accent); }
+.coach > .btn.quiet { position: sticky; bottom: -13px; margin: 0 -12px -12px; background: var(--bg); border-radius: 0 0 10px 10px; }
+/* In play the advice scrolls inside the space below a full-width board. */
+.match.fixed .coach { max-height: max(120px, calc(100vh - 100vw - 70px)); overflow: auto; }
+@media (min-aspect-ratio: 11/10) { .match.fixed .coach { max-height: none; } }
+.candidates { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.lead { margin: 0; }
+.lead figcaption { color: var(--muted); font-size: 0.875rem; }
+.lead svg { display: block; width: 100%; max-height: 180px; cursor: pointer; }
+.lead text { font-size: 10px; fill: var(--muted); }
+.mistakes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.mistakes .btn { width: 100%; text-align: left; font-weight: 400; }
+
 /* Online rooms */
 .code { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
 .big-code { font-size: 1.75rem; font-weight: 600; text-align: center; user-select: all; -webkit-user-select: all; }
@@ -151,6 +166,8 @@ button:disabled { cursor: default; }
   @supports not (width: 1cqw) { .board-scroll { width: min(100vh, 100vw - 252px); } }
   .match.flow .board-area { height: auto; }
   .controls { overflow: auto; }
+  .match-bar .icon { width: 36px; }
+  .player { gap: 4px; padding: 0 5px; }
 }
 
 .result { display: grid; gap: 14px; }

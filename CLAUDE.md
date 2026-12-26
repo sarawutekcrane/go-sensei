@@ -11,7 +11,9 @@
 - Report to the owner in Thai. UI is Thai first with an English option: every string goes in `apps/web/src/messages.ts` with both.
 
 ## Product rules
-- Offline AI is an opponent only. Offline mode must not show hints, candidate moves, win rates, heatmaps, coaching or deep review, and must not send network requests for them.
+- The AI Coach works online and offline and can be switched off (owner decision, 26 December 2026). It runs on the device with the installed KataGo and makes no network requests. When it is off, no coach search may run.
+- The coach explains moves only with facts the rules engine proves or the engine's own estimates, and says so when it has no reason. Estimates are labelled as estimates.
+- No coaching during online games with another person unless both players agree. That consent step does not exist yet, so online rooms have no coach until the game is over.
 - Name engines honestly. A fallback engine is never called KataGo. Never give an uncalibrated level a kyu/dan rating.
 - Difficulty is separate from the installed model; changing it never triggers a download.
 - Rules cannot change during a game. Do not present an estimate as an official score.
@@ -22,6 +24,7 @@
 - `packages/rules`: pure deterministic rules, scoring and SGF. No DOM, no network. Interpretations are in `docs/RULES.md`.
 - `packages/lessons`: lesson and puzzle content as data. New tasks need a goal the tests can verify.
 - `packages/ai`: engine-independent opponent code: levels, KataGo queries and move selection, the light fallback engine. No DOM.
+- `packages/coach`: provable facts about moves, advice from a search result, and review of a finished game. No DOM.
 - `packages/online`: room logic and messages shared by server and client. No Cloudflare code, no DOM.
 - `apps/server`: the Cloudflare Worker for online rooms. See `docs/ONLINE.md`.
 - `apps/web/src/ai`: engine install and storage, workers, providers. The KataGo pack is defined in `engine-manifest.ts`.

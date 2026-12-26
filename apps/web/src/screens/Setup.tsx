@@ -8,7 +8,7 @@ import { createRoom } from '../online.ts';
 import { useSettings } from '../settings.tsx';
 import { createGame, saveGame } from '../storage.ts';
 import { problemText } from './Online.tsx';
-import { Choice, Page } from '../ui.tsx';
+import { Choice, CoachChoice, Page } from '../ui.tsx';
 
 export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
   const { t } = useSettings();
@@ -96,6 +96,7 @@ export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
           </span>
         </div>
         <p className="help">{t('komiHelp')} {t('lockedRules')}</p>
+        {mode !== 'online' && <CoachChoice />}
         {failed && <p className="alert" role="alert">{t('saveFailed')}</p>}
         {problem && <p className="alert" role="alert">{t(problem)}</p>}
         <div className="form-action"><button className="btn primary big" disabled={creating} onClick={start}>{t(mode !== 'online' ? 'start' : creating ? 'connecting' : 'createRoom')}</button></div>

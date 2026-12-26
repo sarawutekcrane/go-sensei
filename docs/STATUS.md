@@ -5,7 +5,7 @@
 - [x] Phase 0: offline KataGo feasibility in the browser
 - [x] Phase 1: local two-player play, both rule profiles, scoring, tests
 - [ ] Phase 2: offline AI opponent, capability screen, five levels, fallback engine are done; real-device tests on iPad and Android are open
-- [ ] Phase 3: 11 Thai/English lessons and 8 puzzles are done and work offline; online AI Coach is open (needs an approved server or a decision to run it another way)
+- [x] Phase 3: 11 Thai/English lessons, 8 puzzles and the AI Coach are done and work offline. Coaching in online games by mutual consent is open
 - [ ] Phase 4: guest rooms with reconnection are live on the owner's Cloudflare account (see `ONLINE.md`). Accounts and online game history are open
 - [ ] Phase 5: online analysis, performance (SGF import and export are done)
 - [ ] Phase 6: release candidate
@@ -40,6 +40,13 @@ Level order on 9×9, colours alternating, using `scripts/calibrate.ts`: level 2 
 Browser tests cover: one download only, cold start and play with the network off, changing level without a download, refusing a damaged file, repairing only the missing file, and no requests to other sites.
 
 The light engine is a small Monte Carlo search written for this project. It is not KataGo and is weak on 13×13 and 19×19.
+
+## AI Coach
+The coach uses the installed KataGo on the device, online or offline alike, and sends nothing. It has three settings: off, hints (names only the area and the kind of move) and full (up to three moves with reasons). It is offered in games against AI, in two-player games on one device, and as a review of any saved game.
+
+- Reasons are only facts proved by the rules engine: captures, saving stones, atari, connections, cuts, and early corner or side moves. When there is none, the coach says so.
+- A review searches 16 visits per position (8 on 19×19) and lists up to six moves that lost at least four points. By the iPhone's measured speed, a 200-move 19×19 review should take about 75 seconds; this is a calculation, not a measurement. The result is saved with the game.
+- These short searches can be wrong, and the screen says so.
 
 ## Lessons and puzzles
 Text and positions are in `packages/lessons`. Each task states its goal (capture, connect, live, kill and so on), and the unit tests recompute the full set of correct moves with the rules engine and a small capture search. A lesson fails its test if it accepts a wrong move or rejects a right one. Tasks with a "point" goal (centre, cut, empty corner) are plain instructions and are not proved this way. The search looks six moves deep near the group, which is enough for these small closed shapes.

@@ -60,7 +60,7 @@ function useBoardZoom() {
  * The board fills the space left by a slim top bar and the controls. "fixed" keeps everything on one screen;
  * "flow" lets longer content, such as the score count, scroll below a full-width board.
  */
-export function MatchLayout({ state, ai, names, turn, board, children, tools, menu, title, variant = 'fixed' }: {
+export function MatchLayout({ state, ai, names, turn, board, children, tools, menu, title, variant = 'fixed', toolsFirst = false }: {
   state: GameState;
   ai?: Opponent;
   /** Player names, when they are not simply the colours. */
@@ -74,6 +74,8 @@ export function MatchLayout({ state, ai, names, turn, board, children, tools, me
   /** Extra entries for the overflow menu. */
   menu?: (close: () => void) => ReactNode;
   variant?: 'fixed' | 'flow';
+  /** Keeps the toolbar next to the board when long content follows. */
+  toolsFirst?: boolean;
 }) {
   const { t } = useSettings();
   const name = useColorName();
@@ -81,6 +83,7 @@ export function MatchLayout({ state, ai, names, turn, board, children, tools, me
   const [open, setOpen] = useState(false);
   const { config, captures } = state;
   const close = () => setOpen(false);
+  const toolbar = tools && <div className="tools">{tools(zoom)}</div>;
 
   return (
     <main className={`match ${variant}`}>
@@ -101,8 +104,9 @@ export function MatchLayout({ state, ai, names, turn, board, children, tools, me
         <div className="board-scroll" ref={scroller}><div style={{ width: `${zoom.value * 100}%` }}>{board}</div></div>
       </div>
       <section className="controls">
+        {toolsFirst && toolbar}
         {children}
-        {tools && <div className="tools">{tools(zoom)}</div>}
+        {!toolsFirst && toolbar}
       </section>
       {open && (
         <Sheet title={t('menu')} onClose={close}>

@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { opponent, pass, play, pointLabel, replay, undo, whyIllegal, type GameState, type Point } from '@go-sensei/rules';
 import { katago, providerFor } from '../ai/providers.ts';
 import { Board } from '../Board.tsx';
+import { HintPanel, useHint } from '../Coach.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
 import type { MessageKey } from '../messages.ts';
 import { useSettings } from '../settings.tsx';
 import { loadGame, saveGame, type GameRecord, type GameResult, type Opponent } from '../storage.ts';
-import { Confirm, Page, StoneIcon, useColorName } from '../ui.tsx';
+import { CoachChoice, Confirm, Page, StoneIcon, useColorName } from '../ui.tsx';
 import { Replay } from './Replay.tsx';
 import { Result } from './Result.tsx';
 import { Scoring } from './Scoring.tsx';
@@ -35,7 +36,7 @@ function Match({ initial, view }: { initial: GameRecord; view?: string }) {
   const commit: Commit = (next, nextResult = null) => {
     setState(next);
     setResult(nextResult);
-    save({ ...record, actions: [...next.actions], result: nextResult });
+    save({ ...record, actions: [...next.actions], result: nextResult, review: undefined }); // A review describes other moves.
   };
   /** Lets a game finish on a device where KataGo cannot run, for example because it is out of memory. */
   const useLight = () => {
@@ -94,6 +95,9 @@ function Playing({ ai, state, commit, onUseLight }: { ai?: Opponent; state: Game
   };
   const { thinking, failed, retry, reset } = useOpponent(ai, state, act);
   const blocked = thinking || failed;
+  const hint = useHint(state);
+  /** Advice takes the place of the controls, so the board keeps its size. Aiming a stone brings them back. */
+  const advising = !!hint.current && !ghost && !message;
   /** Against AI, step back to the player's own previous turn. */
   const undoTurn = () => {
     let s = undo(state);
@@ -123,23 +127,30 @@ function Playing({ ai, state, commit, onUseLight }: { ai?: Opponent; state: Game
   return (
     <MatchLayout state={state} ai={ai} turn={state.toPlay} board={
       <Board size={size} board={state.board} label={t('boardLabel', { n: size })} coordinates={settings.coordinates} lastMove={state.lastMove}
-        ghost={ghost && { ...ghost, color: state.toPlay }} onPoint={onPoint} />
-    } tools={(zoom) => (
+        ghost={ghost && { ...ghost, color: state.toPlay }} labels={hint.labels} onPoint={onPoint} />
+    } tools={advising ? undefined : (zoom) => (
       <>
         <button className="btn" disabled={blocked} onClick={() => act(pass(state))}>{t('pass')}</button>
         <button className="btn" disabled={!canUndo} onClick={undoTurn}>{t('undo')}</button>
+        {hint.on && <button className="btn" disabled={blocked || !!hint.current} onClick={hint.ask}>{t('hint')}</button>}
         {size > 9 && <ZoomButtons zoom={zoom} />}
         {preview && <button className="btn primary place" disabled={!ghost} onClick={() => ghost && act(play(state, ghost.x, ghost.y))}>{t('place', { p: ghost ? pointLabel(ghost, size) : '–' })}</button>}
       </>
-    )} menu={(close) => <button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button>}>
-      <div className="status" role="status">
+    )} menu={(close) => (
+      <>
+        <button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button>
+        <CoachChoice />
+      </>
+    )}>
+      {!advising && <div className="status" role="status">
         {message ? <p className="alert">{t(message)}</p> : (
           <>
             <strong><StoneIcon color={state.toPlay} />{thinking ? t('thinking') : t('turnOf', { c: name(state.toPlay) })}</strong>
             <span>{preview && !ghost && moves < 2 ? t('previewHint') : `${t('moveNo', { n: moves + 1 })}${last && ` · ${last}`}`}</span>
           </>
         )}
-      </div>
+      </div>}
+      {advising && <HintPanel hint={hint} size={size} />}
       {failed && <div className="notice" role="alert"><p>{t('aiError')}</p><button className="btn" onClick={retry}>{t('retry')}</button>
         {ai?.engine === 'katago' && <><button className="btn" onClick={() => { reset(); onUseLight(); }}>{t('useLight')}</button><p className="help">{t('lightHelp')}</p></>}</div>}
       {state.repetition && !blocked && (

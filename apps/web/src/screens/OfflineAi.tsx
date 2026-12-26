@@ -131,7 +131,7 @@ export function OfflineAi() {
             {storage && <tr><th>{t('storageFree')}</th><td>{mb(storage.free)} MB</td></tr>}
           </tbody>
         </table>
-        <p className="help">{t('offlineNoCoach')}</p>
+        <p className="help">{t('coachAbout')}</p>
       </div>
       {removing && <Confirm text={t('confirmRemove')} action={t('remove')} onClose={() => setRemoving(false)}
         onConfirm={() => { setRemoving(false); setVerified(false); setBench(null); katago.stop(); uninstall().then(refresh); }} />}

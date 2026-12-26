@@ -130,3 +130,52 @@ test('a device that reports little memory starts with the light device effort', 
   await page.goto('#/offline-ai');
   await expect(page.locator('label.selected')).toContainText('3 วิ');
 });
+
+const coach = (page: Page, mode: string) => page.getByRole('group', { name: 'โค้ช AI' }).getByText(mode, { exact: true }).click();
+
+test('the coach hints, explains and reviews a game with the network off', async ({ page, context }) => {
+  const seen = watch(context);
+  await installKataGo(page);
+  await context.setOffline(true);
+  // Black's three stones are in atari; only E2 saves them.
+  const moves = [[4, 4], [3, 4], [4, 5], [3, 5], [4, 6], [3, 6], [2, 2], [5, 4], [6, 2], [5, 5], [2, 6], [5, 6], [6, 6], [4, 3]];
+  await putKataGoGame(page, moves.map(([x, y], i) => ({ type: 'play', color: i % 2 ? 'W' : 'B', x, y })));
+  await page.goto('#/game/fixture');
+  await page.getByRole('button', { name: 'คำใบ้' }).click();
+  const panel = page.getByTestId('coach');
+  await expect(panel).toContainText('ลองดูด้านล่าง', { timeout: 20_000 });
+  await expect(panel).toContainText('กลุ่มของคุณที่ถูกอาตาริ');
+  await expect(page.getByTestId('label')).toHaveCount(0); // A hint does not give the move away.
+  await page.getByRole('button', { name: 'แสดงตาที่แนะนำ' }).click();
+  await expect(page.locator('[data-point="E2"]')).toHaveText('A');
+  await expect(panel).toContainText('ช่วยหมาก 3 เม็ดที่ถูกอาตาริ');
+
+  await tap(page, 0, 0); // Ignores the advice; it disappears with the position it was about.
+  await expect(panel).toBeHidden();
+  await expect(page.locator('[data-stone^="W-"]')).toHaveCount(8, { timeout: 20_000 });
+
+  await page.goto('#/game/fixture/replay');
+  await page.getByRole('button', { name: 'ให้โค้ชทบทวนเกมนี้' }).click();
+  await page.getByRole('button', { name: /ตาที่ 15 ดำ A9/ }).click({ timeout: 40_000 });
+  await expect(page.getByTestId('mistake')).toContainText('คู่แข่งจับกินได้ทันที 3 เม็ด');
+  await expect(page.locator('[data-point="E2"]')).toHaveText('A');
+  await expect(page.locator('[data-point="A9"]')).toHaveText('×');
+  await page.reload();
+  await expect(page.getByTestId('lead-chart')).toBeVisible(); // Saved with the game.
+  expect(seen).toEqual({ engine: 2, foreign: [] });
+});
+
+test('switching the coach off removes it, and without KataGo it says what is missing', async ({ page }) => {
+  await startAi(page, 'เริ่มหัด');
+  await page.getByRole('button', { name: 'คำใบ้' }).click();
+  await expect(page.getByTestId('coach')).toContainText('ต้องติดตั้ง KataGo');
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect((await page.getByTestId('board').boundingBox())!.width).toBeGreaterThanOrEqual(319); // Advice never shrinks the board.
+  await page.getByRole('button', { name: 'เมนู' }).click();
+  await coach(page, 'ปิด');
+  await page.getByRole('button', { name: 'เสร็จ', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'คำใบ้' })).toHaveCount(0);
+  await expect(page.getByTestId('coach')).toHaveCount(0);
+  await tap(page, 4, 4);
+  await expect(page.locator('[data-stone^="W-"]')).toHaveCount(1);
+});

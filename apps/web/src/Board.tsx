@@ -14,11 +14,13 @@ interface Props {
   seki?: ReadonlySet<number>;
   /** Points a lesson refers to. */
   marks?: readonly Point[];
+  /** Moves the coach talks about, each with a letter. */
+  labels?: readonly (Point & { text: string })[];
   onPoint?: (p: Point) => void;
 }
 
 /** One board cell is one SVG unit; intersections sit on integer coordinates. */
-export function Board({ size, board, label, coordinates = true, lastMove, ghost, owner, dead, seki, marks, onPoint }: Props) {
+export function Board({ size, board, label, coordinates = true, lastMove, ghost, owner, dead, seki, marks, labels, onPoint }: Props) {
   const id = useId();
   const [cursor, setCursor] = useState<Point | null>(null);
   const pad = coordinates ? 1.05 : 0.6;
@@ -94,6 +96,12 @@ export function Board({ size, board, label, coordinates = true, lastMove, ghost,
         return <rect key={i} x={x - 0.15} y={y - 0.15} width="0.3" height="0.3" fill={o === 'B' ? 'var(--stone-black)' : 'var(--stone-white)'} stroke="var(--stone-edge)" strokeWidth="0.03" />;
       })}
       {marks?.map((p) => <circle key={`m${p.x}-${p.y}`} cx={p.x} cy={p.y} r="0.24" fill="var(--accent-strong)" stroke="var(--stone-white)" strokeWidth="0.05" data-testid="mark" />)}
+      {labels?.map((p) => (
+        <g key={`l${p.x}-${p.y}`} data-testid="label" data-point={pointLabel(p, size)}>
+          <circle cx={p.x} cy={p.y} r="0.42" fill="var(--accent-strong)" stroke="var(--board)" strokeWidth="0.06" />
+          <text className="board-label" x={p.x} y={p.y + 0.02}>{p.text}</text>
+        </g>
+      ))}
       {lastMove && <circle cx={lastMove.x} cy={lastMove.y} r="0.21" fill="none" stroke={markColor(board[lastMove.y * size + lastMove.x]!)} strokeWidth="0.08" data-testid="last-move" />}
       {ghost && (
         <g data-testid="ghost">

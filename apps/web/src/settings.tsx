@@ -8,6 +8,8 @@ export interface Settings {
   /** Tap once to preview and again to place. "auto" enables it on 19x19 only. */
   confirm: 'auto' | 'on' | 'off';
   coordinates: boolean;
+  /** Off, a hint that does not name the move, or full suggestions with reasons. */
+  coach: 'off' | 'hint' | 'full';
   /** Search effort per move for offline AI. */
   profile: Profile;
 }
@@ -16,7 +18,7 @@ export interface Settings {
 const memory = (navigator as { deviceMemory?: number }).deviceMemory;
 const lowSpec = memory !== undefined && memory <= 4;
 
-const DEFAULTS: Settings = { lang: 'th', theme: 'classic', confirm: 'auto', coordinates: true, profile: lowSpec ? 'lite' : 'balanced' };
+const DEFAULTS: Settings = { lang: 'th', theme: 'classic', confirm: 'auto', coordinates: true, coach: 'hint', profile: lowSpec ? 'lite' : 'balanced' };
 const KEY = 'go-sensei-settings';
 
 function load(): Settings {
