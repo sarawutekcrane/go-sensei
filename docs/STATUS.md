@@ -5,7 +5,7 @@
 - [x] Phase 0: offline KataGo feasibility in the browser
 - [x] Phase 1: local two-player play, both rule profiles, scoring, tests
 - [ ] Phase 2: offline AI opponent, capability screen, five levels, fallback engine are done; real-device tests on iPad and Android are open
-- [x] Phase 3: 11 Thai/English lessons, 8 puzzles and the AI Coach are done and work offline. Coaching in online games by mutual consent is open
+- [x] Phase 3: 11 Thai/English lessons, 8 puzzles and the AI Coach are done and work offline. In online games it needs both players' consent
 - [ ] Phase 4: guest rooms with reconnection are live on the owner's Cloudflare account (see `ONLINE.md`). Accounts and online game history are open
 - [ ] Phase 5: online analysis, performance (SGF import and export are done)
 - [ ] Phase 6: release candidate
@@ -42,7 +42,7 @@ Browser tests cover: one download only, cold start and play with the network off
 The light engine is a small Monte Carlo search written for this project. It is not KataGo and is weak on 13×13 and 19×19.
 
 ## AI Coach
-The coach uses the installed KataGo on the device, online or offline alike, and sends nothing. It has three settings: off, hints (names only the area and the kind of move) and full (up to three moves with reasons). It is offered in games against AI, in two-player games on one device, and as a review of any saved game.
+The coach uses the installed KataGo on the device, online or offline alike, and sends nothing. It has three settings: off, hints (names only the area and the kind of move) and full (up to three moves with reasons). It is offered in games against AI, in two-player games on one device, in online games once both players agree, and as a review of any saved game.
 
 - Reasons are only facts proved by the rules engine: captures, saving stones, atari, connections, cuts, and early corner or side moves. When there is none, the coach says so.
 - A review searches 16 visits per position (8 on 19×19) and lists up to six moves that lost at least four points. By the iPhone's measured speed, a 200-move 19×19 review should take about 75 seconds; this is a calculation, not a measurement. The result is saved with the game.

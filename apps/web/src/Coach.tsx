@@ -10,8 +10,10 @@ const LETTERS = ['A', 'B', 'C'];
 type Hint = { state: GameState; advice: Advice | 'thinking' | 'failed' };
 
 /** On-demand hints for one position. A hint disappears, and its search stops, as soon as the position changes. */
-export function useHint(state: GameState) {
-  const { settings: { coach, profile } } = useSettings();
+export function useHint(state: GameState, allowed = true) {
+  const { settings } = useSettings();
+  const { profile } = settings;
+  const coach = allowed ? settings.coach : 'off';
   const [hint, setHint] = useState<Hint | null>(null);
   const [control, setControl] = useState<AbortController | null>(null);
   useEffect(() => () => control?.abort(), [control, state, coach]);
