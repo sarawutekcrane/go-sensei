@@ -16,7 +16,7 @@
 * { box-sizing: border-box; }
 html { background: var(--bg); -webkit-text-size-adjust: 100%; }
 body { margin: 0; color: var(--text); background: var(--bg); touch-action: manipulation; }
-#root { min-height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#root { min-height: 100vh; min-height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 h1, h2, p, fieldset, ul { margin: 0; padding: 0; border: 0; }
 h1, h2 { font-weight: 600; line-height: 1.35; }
 button, select, input { font: inherit; color: inherit; }
@@ -73,7 +73,7 @@ button:disabled { cursor: default; }
 .stepper { display: flex; align-items: center; gap: 4px; }
 .stepper output { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
 
-@media (max-width: 480px) { .choice-row:has(label:nth-child(5)) { flex-wrap: wrap; } .choice-row:has(label:nth-child(5)) label { flex-basis: 30%; } }
+@media (max-width: 480px) { .choice-row { flex-wrap: wrap; } .choice-row label:first-of-type:nth-last-of-type(n + 5), .choice-row label:first-of-type:nth-last-of-type(n + 5) ~ label { flex-basis: 30%; } }
 .engine { display: grid; gap: 10px; }
 .engine h2 { font-size: 1.125rem; }
 .status-line { font-weight: 600; color: var(--accent); }
@@ -88,6 +88,7 @@ button:disabled { cursor: default; }
 /* One screen: slim bar, board as large as the space allows, controls. No page scrolling while playing. */
 .match {
   display: grid; grid-template: 'bar' auto 'board' minmax(0, 1fr) 'controls' auto / minmax(0, 1fr);
+  height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); /* Browsers without dvh. */
   height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); max-width: 1200px; margin: auto;
 }
 .match-bar { grid-area: bar; display: flex; align-items: center; gap: 4px; height: 48px; }
@@ -99,7 +100,7 @@ button:disabled { cursor: default; }
 .stone-icon.B { background: var(--stone-black); box-shadow: 0 0 0 1px var(--line); }
 .stone-icon.W { background: var(--stone-white); }
 .board-area { grid-area: board; container-type: size; display: grid; place-items: center; }
-.board-scroll { width: min(100cqw, 100cqh); aspect-ratio: 1; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scrollbar-width: none; }
+.board-scroll { width: min(100vw, 100vh - 190px); /* Browsers without container units (before Chromium 105). */ width: min(100cqw, 100cqh); aspect-ratio: 1; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scrollbar-width: none; }
 .board { display: block; width: 100%; aspect-ratio: 1; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .board[tabindex] { cursor: pointer; }
 .board:focus { outline: none; }
@@ -126,14 +127,18 @@ button:disabled { cursor: default; }
 
 /* Scoring needs more text than fits, so the board keeps full width and the rest scrolls below it. */
 .match.flow { height: auto; grid-template-rows: auto auto auto; }
-.match.flow .board-area { height: min(100vw, 66dvh); }
+.match.flow .board-area { height: min(100vw, 66vh); height: min(100vw, 66dvh); }
 .match.flow .controls { gap: 10px; padding-bottom: 20px; }
 
 @media (min-aspect-ratio: 11/10) {
   .match, .match.flow {
+    height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); justify-content: center; column-gap: 12px;
-    grid-template: 'board bar' auto 'board controls' minmax(0, 1fr) / min(100dvh, 100% - 252px) minmax(240px, 340px);
+    grid-template: 'board bar' auto 'board controls' minmax(0, 1fr) / min(100vh, 100% - 252px) minmax(240px, 340px);
   }
+  /* A separate rule, because the minifier drops the vh version when both are in one. */
+  @supports (height: 1dvh) { .match, .match.flow { grid-template-columns: min(100dvh, 100% - 252px) minmax(240px, 340px); } }
+  @supports not (width: 1cqw) { .board-scroll { width: min(100vh, 100vw - 252px); } }
   .match.flow .board-area { height: auto; }
   .controls { overflow: auto; }
 }
@@ -141,7 +146,7 @@ button:disabled { cursor: default; }
 .result { display: grid; gap: 14px; }
 .result h2 { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; }
 .result h2 .stone-icon { width: 26px; height: 26px; }
-.result-board { width: min(100%, 44dvh, 420px); }
+.result-board { width: min(100%, 44vh, 420px); width: min(100%, 44dvh, 420px); }
 .score { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .score th { text-align: left; font-weight: 400; padding: 5px 0; }
 .score th:not(:first-child), .score td { text-align: right; padding: 5px 0 5px 12px; }

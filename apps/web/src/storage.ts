@@ -6,7 +6,13 @@ export type GameResult =
   | { kind: 'resign'; winner: Color }
   | { kind: 'no-result'; winner: null };
 
-export interface Opponent { human: Color; engine: EngineId; level: Level }
+export interface Opponent {
+  human: Color;
+  engine: EngineId;
+  level: Level;
+  /** The engine that began the game, when the player had to replace it because it stopped working. */
+  first?: EngineId;
+}
 
 export interface GameRecord {
   v: 1;

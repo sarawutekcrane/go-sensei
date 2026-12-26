@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { opponent, pass, play, pointLabel, replay, undo, whyIllegal, type GameState, type Point } from '@go-sensei/rules';
-import { providerFor } from '../ai/providers.ts';
+import { katago, providerFor } from '../ai/providers.ts';
 import { Board } from '../Board.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
 import type { MessageKey } from '../messages.ts';
@@ -25,23 +25,34 @@ export function GameLoader({ id, view }: { id: string; view?: string }) {
 function Match({ initial, view }: { initial: GameRecord; view?: string }) {
   const { t } = useSettings();
   const [result, setResult] = useState(initial.result);
+  const [ai, setAi] = useState(initial.ai);
   const [state, setState] = useState(() => replay(initial.config, initial.actions));
   const [saveFailed, setSaveFailed] = useState(false);
 
+  const save = (next: GameRecord) => {
+    saveGame({ ...next, updatedAt: Date.now() }).then(() => setSaveFailed(false), () => setSaveFailed(true));
+  };
   const commit: Commit = (next, nextResult = null) => {
     setState(next);
     setResult(nextResult);
-    saveGame({ ...initial, actions: [...next.actions], result: nextResult, updatedAt: Date.now() })
-      .then(() => setSaveFailed(false), () => setSaveFailed(true));
+    save({ ...record, actions: [...next.actions], result: nextResult });
+  };
+  /** Lets a game finish on a device where KataGo cannot run, for example because it is out of memory. */
+  const useLight = () => {
+    if (!ai) return;
+    const next: Opponent = { ...ai, engine: 'light', first: ai.engine };
+    katago.stop();
+    setAi(next);
+    save({ ...record, ai: next });
   };
 
-  const record = { ...initial, actions: [...state.actions], result };
+  const record: GameRecord = { ...initial, ...(ai && { ai }), actions: [...state.actions], result };
   return (
     <>
       {saveFailed && <p className="banner warn" role="alert">{t('saveFailed')}</p>}
-      {result ? (view === 'replay' ? <Replay record={record} /> : <Result record={record} state={state} />)
-        : state.phase === 'scoring' ? <Scoring key={state.actions.length} ai={initial.ai} state={state} commit={commit} />
-          : <Playing ai={initial.ai} state={state} commit={commit} />}
+      {view === 'replay' ? <Replay record={record} /> : result ? <Result record={record} state={state} />
+        : state.phase === 'scoring' ? <Scoring key={state.actions.length} ai={ai} state={state} commit={commit} />
+          : <Playing ai={ai} state={state} commit={commit} onUseLight={useLight} />}
     </>
   );
 }
@@ -67,7 +78,7 @@ function useOpponent(ai: Opponent | undefined, state: GameState, onMove: (next: 
   return { thinking, failed, retry: () => { setFailed(false); setAttempt((n) => n + 1); }, reset: () => setFailed(false) };
 }
 
-function Playing({ ai, state, commit }: { ai?: Opponent; state: GameState; commit: Commit }) {
+function Playing({ ai, state, commit, onUseLight }: { ai?: Opponent; state: GameState; commit: Commit; onUseLight: () => void }) {
   const { t, settings } = useSettings();
   const name = useColorName();
   const [ghost, setGhost] = useState<Point | null>(null);
@@ -129,7 +140,8 @@ function Playing({ ai, state, commit }: { ai?: Opponent; state: GameState; commi
           </>
         )}
       </div>
-      {failed && <div className="notice" role="alert"><p>{t('aiError')}</p><button className="btn" onClick={retry}>{t('retry')}</button></div>}
+      {failed && <div className="notice" role="alert"><p>{t('aiError')}</p><button className="btn" onClick={retry}>{t('retry')}</button>
+        {ai?.engine === 'katago' && <><button className="btn" onClick={() => { reset(); onUseLight(); }}>{t('useLight')}</button><p className="help">{t('lightHelp')}</p></>}</div>}
       {state.repetition && !blocked && (
         <div className="notice"><p>{t('repetition')}</p><button className="btn" onClick={() => commit(state, { kind: 'no-result', winner: null })}>{t('noResult')}</button></div>
       )}
