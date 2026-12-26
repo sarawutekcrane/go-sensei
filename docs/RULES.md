@@ -78,3 +78,13 @@ No-limit Texas Hold'em for 2 to 6 players with play chips. Source: [Robert's Rul
 - At the end the last to bet or raise in the final round shows first, otherwise the first player after the button. Hands that are already beaten stay closed. When nobody can bet any more, the hands are turned up at once and the remaining cards are dealt (house choice).
 - Suits never decide. An ace counts below a two in a straight.
 - Out of time, or away for longer than the host allows: check if possible, otherwise fold (4.5.13). After three turns missed in a row the player leaves the table when the hand is over (house choice, it also protects the free server capacity).
+
+# Thai Dummy
+The rules are the owner's: EinsUn Thai Dummy Rules 1.0, decisions 4.6 and D.1 to D.30, written out in [einsun/GAME_RULES.md](einsun/GAME_RULES.md), section 7. Its proposals DR-I1 to DR-I7 are in use until the owner decides otherwise. In particular:
+
+- A full-set discard looks at all discards, wherever they lie in the pile (DR-I3).
+- The last discard counts as used for a foolish discard when it is laid, not when it is kept face down (DR-I2).
+- A knock in the turn in which the player was born is a dark knock (D.11).
+- Points belong to the person in the chair. Someone who sits down later starts from 0 (DR-I6).
+- Out of time, or away too long: draw, then discard the dearest card without a public penalty and never a speto if there is another. The last chance is let go. With a single card left, the knock is the only allowed move and is made (DR-I7).
+- When the stock is empty and the next player has no way to knock, the round ends at once.

@@ -10,8 +10,8 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | 4 Thai checkers | Completed and live | Ready for owner testing |
 | 5 Makruk | Completed and live | Ready for owner testing |
 | 6 Chess | Completed and live | Ready for owner testing |
-| 7 Poker | Completed | Ready for owner testing |
-| 8 Thai Dummy | Not started | |
+| 7 Poker | Completed and live | Ready for owner testing |
+| 8 Thai Dummy | Completed | Ready for owner testing |
 | 9 Final integration | Not started | |
 
 Owner acceptance is completed for no new game yet; it follows the consolidated list ([FEEDBACK.md](FEEDBACK.md)). All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
@@ -21,7 +21,7 @@ Owner acceptance is completed for no new game yet; it follows the consolidated l
 - Each game is one entry module in `apps/web/src/games/`. It loads when opened, and the service worker then stores that game's files. Settings can remove them; saved games are kept.
 - `apps/web/src/boards` holds the screens every two-player board game shares: setup, play, result, online room, options, sounds. A game adds its rules, board, AI worker and texts.
 - `packages/board` holds the room rules for those games. On the server each game has its own Durable Object class and storage, and all of them together may open 200 rooms a day (`ROOM_BUDGET`), an estimate that keeps most of the free plan for Go.
-- `packages/cards` holds cards and the table for several people and computer players; `apps/web/src/tables` its screens. On this device and on the server the same table code runs. The server deals and sends each person only what their seat may see.
+- `packages/cards` holds cards and the table for several people and computer players; `apps/web/src/tables` the screens. Poker and Thai Dummy use both. On this device and on the server the same table code runs. The server deals and sends each person only what their seat may see.
 - Card tables may make 40,000 steps a day together (`STEP_BUDGET`). A step stores about one of the free plan's 100,000 rows; this is an estimate, not a measurement. When the steps are used up, tables stop between hands until 00:00 UTC.
 - Board games save in their own database, `einsun-boards`, card tables in `einsun-tables`. Go's saved games are not touched.
 
@@ -50,6 +50,11 @@ No-limit Texas Hold'em with play chips; 2 to 6 seats with people and computer pl
 
 Known limits: levels have no rating. The AI was written for this project, because no free engine was found that runs in a browser and on the server's free plan. No matchmaking; people meet through links and the list of open tables. Results do not count in the members' statistics yet (milestone 9). Not tried on a real iPhone or iPad.
 
+## Thai Dummy: what is included
+The owner's rules 1.0; 2 to 4 seats with people and computer players of five levels in any mix; one round, to a target (500 unless changed) or until the host closes the table; the same turn times, tables by link, open tables, holding, joining and leaving as poker; the hand sorted by rank or suit or moved by dragging; discards in order with those that can be taken marked, and the head marked; only allowed actions can be pressed; ways to take, to add and to knock are offered as cards; public penalties shown as they happen; an account for each player after the round with points on the table, head, speto, knock, multiplier, hand and penalties; offline play against computer players.
+
+Known limits: as for poker. Level 5 looks ahead by playing out possible deals, which can take up to about a quarter of a second on a fast computer and longer on an old phone.
+
 ## Evidence
 | Date | What | Result |
 |---|---|---|
@@ -72,6 +77,9 @@ Known limits: levels have no rating. The AI was written for this project, becaus
 | 26 Dec 2026 | Chess on the live site: whole games at phone size, and online rooms of chess and Go | 20 passed |
 | 26 Dec 2026 | Poker AI for two players, the same deals from both seats, in big blinds per 100 hands | L2 over L1 +39 ± 16, L3 over L2 +48 ± 20, L4 over L3 +50 ± 19, L5 over L4 +58 ± 24 |
 | 26 Dec 2026 | Poker in the browser: hands against the AI, reload, raises, changing seats, six screen sizes; three people and an AI online, with every message from the server checked for closed cards | Passed |
+| 26 Dec 2026 | Thai Dummy rules: the fixtures of GAME_RULES 7.6 and whole rounds with 2 to 4 players at every level | 24 passed |
+| 26 Dec 2026 | Thai Dummy AI for two players, the same deals from both seats, in points a round | L2 over L1 +18 ± 3, L3 over L2 +15 ± 3, L4 over L3 +17 ± 3, L5 over L4 +29 ± 20 |
+| 26 Dec 2026 | Thai Dummy in the browser: whole rounds against the AI, sorting and dragging, allowed actions, six screen sizes; two people and an AI online, with every message from the server checked for closed cards | Passed |
 
 ## Rollback
 Revert the merge commit. The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms.
@@ -81,7 +89,7 @@ Revert the merge commit. The site then returns to the version before. Leave the 
 - Asked before each game starts: the Thai checkers move limit for a draw (asked), Dummy DR-I1 to DR-I7 (asked).
 
 ## Next
-Thai Dummy. Left for the final integration: card games in the members' statistics, ranked play and open rooms for Go, the administrator's page (reports are already stored), usage warnings, and a tested restore of the database.
+The final integration: card games in the members' statistics, ranked play and open rooms for Go, the administrator's page (reports are already stored), usage warnings, and a tested restore of the database.
 
 ---
 

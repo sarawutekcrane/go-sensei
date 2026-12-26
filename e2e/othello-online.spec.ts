@@ -24,6 +24,7 @@ test('friends play a whole game with a reload, a taken-back move, a pause and a 
   await square(white, 'D3').click(); // Not White's turn.
   await expect(white.locator('.disc')).toHaveCount(4);
   await square(black, 'E6').click();
+  await expect(white.locator('.disc')).toHaveCount(5); // A move made before the other has arrived is ignored.
   await square(white, 'F4').click();
   await expect(black.locator('.disc')).toHaveCount(6);
 
@@ -86,6 +87,7 @@ test('a player who stays away can be claimed against after the agreed wait, and 
   await enter(a, quick, token);
   await enter(c, quick);
   await square(a, 'D3').click();
+  await expect(c.locator('.disc')).toHaveCount(5);
   await square(c, 'C3').click();
   await expect(a.getByRole('timer').first()).toHaveText(/0:0[123]/);
   await expect(a.getByTestId('result')).toContainText('คุณแพ้');

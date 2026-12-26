@@ -4,8 +4,10 @@ import {
   type Room, type RoomView, type ServerMessage,
 } from '@go-sensei/online';
 import { readSettings } from '@go-sensei/board';
+import type { CardGame } from '@go-sensei/cards';
 import { checkers } from '@go-sensei/checkers';
 import { chess } from '@go-sensei/chess';
+import { dummy } from '@go-sensei/dummy';
 import { makruk } from '@go-sensei/makruk';
 import { othello } from '@go-sensei/othello';
 import { poker } from '@go-sensei/poker';
@@ -20,13 +22,14 @@ import { DAY, MAX_MESSAGES, MAX_SOCKETS, WINDOW, newCode, readBody, sha256 } fro
 export { Budget };
 export class CheckersRoom extends boardRoom('checkers', checkers) {}
 export class ChessRoom extends boardRoom('chess', chess) {}
+export class DummyRoom extends cardRoom('dummy', dummy) {}
 export class MakrukRoom extends boardRoom('makruk', makruk) {}
 export class OthelloRoom extends boardRoom('othello', othello) {}
 export class PokerRoom extends cardRoom('poker', poker) {}
 
 /** The rooms of a game other than Go, by the game's name in addresses. */
 const roomsOf = (env: Env, game: string) => (game === 'othello' ? env.OTHELLO_ROOMS : game === 'checkers' ? env.CHECKERS_ROOMS : game === 'makruk' ? env.MAKRUK_ROOMS : game === 'chess' ? env.CHESS_ROOMS : null);
-const tablesOf = (env: Env, game: string) => (game === 'poker' ? { game: poker, rooms: env.POKER_ROOMS } : null);
+const tablesOf = (env: Env, name: string) => (name === 'poker' ? cardTables(poker, env.POKER_ROOMS) : name === 'dummy' ? cardTables(dummy, env.DUMMY_ROOMS) : null);
 const takeRoom = (env: Env) => env.BUDGET.getByName('rooms').take(env.ROOM_BUDGET);
 export class Lounge extends lounge<Env>((env) => ({
   roomOf: (game, code) => (roomsOf(env, game)?.getByName(code) as unknown as RoomStub | undefined) ?? null,
@@ -42,6 +45,7 @@ interface Env extends ApiEnv {
   CHESS_ROOMS: DurableObjectNamespace<ChessRoom>;
   MAKRUK_ROOMS: DurableObjectNamespace<MakrukRoom>;
   OTHELLO_ROOMS: DurableObjectNamespace<OthelloRoom>;
+  DUMMY_ROOMS: DurableObjectNamespace<DummyRoom>;
   POKER_ROOMS: DurableObjectNamespace<PokerRoom>;
   LOUNGE: DurableObjectNamespace<Lounge>;
   API_LIMIT: RateLimit;
@@ -213,13 +217,15 @@ function roomKind(env: Env, name: string): Pick<RoomRoute, 'room' | 'plan'> | nu
       },
     };
   }
-  const tables = tablesOf(env, name);
-  if (!tables) return null;
-  const room = (code: string) => tables.rooms.getByName(code) as unknown as CardStub;
+  return tablesOf(env, name);
+}
+
+function cardTables<H, O, A, V>(game: CardGame<H, O, A, V>, rooms: { getByName(code: string): unknown }): Pick<RoomRoute, 'room' | 'plan'> {
+  const room = (code: string) => rooms.getByName(code) as CardStub;
   return {
     room,
     plan: (body, token) => {
-      const plan = readPlan(tables.game, body);
+      const plan = readPlan(game, body);
       return plan && ((code, person) => room(code).create(code, plan, token, person));
     },
   };

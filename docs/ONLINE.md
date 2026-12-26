@@ -18,7 +18,7 @@ Two friends play on separate devices through a room link. No account is needed. 
 - All of them together may open `ROOM_BUDGET` rooms a day. When it is used up, new rooms wait until 00:00 UTC and Go's rooms still open.
 
 ## Card tables
-- Address `/poker/rooms`. `card-room.ts` runs the table of `packages/cards`: seats, deals, turns, computer players and time.
+- Addresses `/poker/rooms` and `/dummy/rooms`. `card-room.ts` runs the table of `packages/cards`: seats, deals, turns, computer players and time.
 - A person gets a view made for their seat. The deck and the closed cards of others are never sent.
 - A table stores each step once. Waits under 10 seconds use a timer in memory, with an alarm as a spare.
 - Tables take their steps from a shared daily budget, `STEP_BUDGET`, 300 at a time.
