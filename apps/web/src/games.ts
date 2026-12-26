@@ -13,7 +13,7 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'makruk', name: 'makrukGame', about: 'aboutMakruk', open: true },
   { id: 'chess', name: 'chessGame', about: 'aboutChess', open: true },
   { id: 'poker', name: 'pokerGame', about: 'aboutPoker', open: true },
-  { id: 'dummy', name: 'dummyGame', about: 'aboutDummy', open: false },
+  { id: 'dummy', name: 'dummyGame', about: 'aboutDummy', open: true },
 ];
 
 /** Games with ranked play and a leaderboard. The server has the same list. */

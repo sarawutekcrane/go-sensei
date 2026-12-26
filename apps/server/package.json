@@ -14,6 +14,7 @@
     "@go-sensei/checkers": "0.1.0",
     "@go-sensei/online": "0.1.0",
     "@go-sensei/chess": "0.1.0",
+    "@go-sensei/dummy": "0.1.0",
     "@go-sensei/makruk": "0.1.0",
     "@go-sensei/othello": "0.1.0",
     "@go-sensei/poker": "0.1.0",

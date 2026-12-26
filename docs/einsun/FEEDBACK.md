@@ -11,3 +11,4 @@ Kinds: bug, differs from a requirement, usability, new wish. States: open, fixed
 | Makruk | 26 Dec 2026 | none yet | | |
 | Chess | 26 Dec 2026 | none yet | | |
 | Poker | 26 Dec 2026 | none yet | | |
+| Thai Dummy | 26 Dec 2026 | none yet | | |

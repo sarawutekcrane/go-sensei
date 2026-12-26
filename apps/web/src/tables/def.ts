@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { CardGame, Level, TableCommand, TableRefusal, TableView } from '@go-sensei/cards';
+import type { Card, CardGame, Level, TableCommand, TableRefusal, TableView } from '@go-sensei/cards';
 import type { GameId } from '../games.ts';
 import type { MessageKey } from '../messages.ts';
 import type { Rooms } from '../rooms.ts';
@@ -16,6 +16,9 @@ export interface TableProps<O, A, V> {
   at: number;
   /** Null while an action cannot be sent. */
   act: ((action: A) => void) | null;
+  /** Cards the player has marked in the hand. */
+  picked: readonly Card[];
+  pick: (cards: readonly Card[]) => void;
 }
 
 /** One card game for the shared table screens. The rules see every card; these screens get only what one seat may see. */

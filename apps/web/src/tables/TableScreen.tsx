@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Level, TableCommand, TableView } from '@go-sensei/cards';
+import type { Card, Level, TableCommand, TableView } from '@go-sensei/cards';
 import { canVibrate, playSound, vibrate } from '../boards/effects.ts';
 import { Fullscreen } from '../boards/Frame.tsx';
 import { saving } from '../boards/options.ts';
@@ -80,6 +80,7 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
     return seat === you ? t('you') : s?.bot ? `AI ${seat + 1}` : s?.name ?? t('playerNo', { n: seat + 1 });
   };
   const close = () => setSheet(null);
+  const [picked, pick] = useState<readonly Card[]>([]);
 
   const seen = useRef({ version, playing });
   useEffect(() => {
@@ -90,7 +91,7 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
     if (options.vibrate && turn === you) vibrate();
   }, [version]);
 
-  const props = { view, name, options, at, act: send && turn === you && !mine.auto ? (action: A) => send({ type: 'act', action }) : null };
+  const props = { view, name, options, at, picked, pick, act: send && turn === you && !mine.auto ? (action: A) => send({ type: 'act', action }) : null };
   const ask = (c: TableCommand<A>) => send?.(c);
   const refill = def.game.refill?.(mine.score, view.options) != null;
   const refillButton = <button className="btn" disabled={!send} onClick={() => { close(); ask({ type: 'refill' }); }}>{t('refill')}</button>;
