@@ -21,7 +21,7 @@ export function History() {
           <li key={g.id}>
             <button className="game-link" onClick={() => go(`game/${g.id}`)}>
               <strong>{resultText(g.result)}</strong>
-              <span>{g.config.size}×{g.config.size} · {t(g.config.rules)} · {t('rowKomi')} {g.config.komi}</span>
+              <span>{g.ai ? `${t('playAi')} · ` : ''}{g.config.size}×{g.config.size} · {t(g.config.rules)} · {t('rowKomi')} {g.config.komi}</span>
               <small>{date.format(g.updatedAt)}</small>
             </button>
             <button className="btn quiet" onClick={() => setDeleting(g.id)}>{t('delete')}</button>

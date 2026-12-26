@@ -1,3 +1,4 @@
+import type { EngineId, Level } from '@go-sensei/ai';
 import type { Action, Color, GameConfig, Marks } from '@go-sensei/rules';
 
 export type GameResult =
@@ -5,10 +6,14 @@ export type GameResult =
   | { kind: 'resign'; winner: Color }
   | { kind: 'no-result'; winner: null };
 
+export interface Opponent { human: Color; engine: EngineId; level: Level }
+
 export interface GameRecord {
   v: 1;
   id: string;
-  mode: 'local';
+  mode: 'local' | 'ai';
+  /** Set when mode is 'ai'. */
+  ai?: Opponent;
   createdAt: number;
   updatedAt: number;
   config: GameConfig;
@@ -91,7 +96,7 @@ export async function listGames(): Promise<GameRecord[]> {
   return (await run<GameRecord[]>('readonly', (s) => s.getAll())).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-export function createGame(config: GameConfig): GameRecord {
+export function createGame(config: GameConfig, ai?: Opponent): GameRecord {
   const now = Date.now();
-  return { v: 1, id: crypto.randomUUID(), mode: 'local', createdAt: now, updatedAt: now, config, actions: [], result: null };
+  return { v: 1, id: crypto.randomUUID(), mode: ai ? 'ai' : 'local', ...(ai && { ai }), createdAt: now, updatedAt: now, config, actions: [], result: null };
 }

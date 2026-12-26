@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import type { Color, GameState } from '@go-sensei/rules';
 import { go } from './App.tsx';
 import { useSettings } from './settings.tsx';
+import type { Opponent } from './storage.ts';
 import { BoardOptions, Sheet, StoneIcon, useColorName } from './ui.tsx';
 
 const MAX_ZOOM = 3;
@@ -59,8 +60,9 @@ function useBoardZoom() {
  * The board fills the space left by a slim top bar and the controls. "fixed" keeps everything on one screen;
  * "flow" lets longer content, such as the score count, scroll below a full-width board.
  */
-export function MatchLayout({ state, turn, board, children, tools, menu, title, variant = 'fixed' }: {
+export function MatchLayout({ state, ai, turn, board, children, tools, menu, title, variant = 'fixed' }: {
   state: GameState;
+  ai?: Opponent;
   turn?: Color;
   title?: string;
   board: ReactNode;
@@ -86,7 +88,7 @@ export function MatchLayout({ state, turn, board, children, tools, menu, title, 
         </button>
         {title ? <h1>{title}</h1> : (['B', 'W'] as const).map((c) => (
           <div key={c} className={`player ${turn === c ? 'active' : ''}`}>
-            <StoneIcon color={c} /><strong>{name(c)}</strong><span aria-label={t('captured', { n: captures[c] })}>{t('capturedShort', { n: captures[c] })}</span>
+            <StoneIcon color={c} /><strong>{!ai ? name(c) : ai.human === c ? t('you') : 'AI'}</strong><span aria-label={t('captured', { n: captures[c] })}>{t('capturedShort', { n: captures[c] })}</span>
           </div>
         ))}
         <button className="btn quiet icon" aria-label={t('menu')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
@@ -102,7 +104,8 @@ export function MatchLayout({ state, turn, board, children, tools, menu, title, 
       </section>
       {open && (
         <Sheet title={t('menu')} onClose={close}>
-          <p className="help">{config.size}×{config.size} · {t(config.rules)} · {t('rowKomi')} {config.komi}{config.handicap > 0 && ` · ${t('handicap')} ${config.handicap}`}<br />{t('autosaved')}</p>
+          <p className="help">{config.size}×{config.size} · {t(config.rules)} · {t('rowKomi')} {config.komi}{config.handicap > 0 && ` · ${t('handicap')} ${config.handicap}`}
+            {ai && <><br />{t('engine')}: {ai.engine === 'katago' ? 'KataGo' : t('lightName')} · {t('level')} {ai.level}</>}<br />{t('autosaved')}</p>
           {menu?.(close)}
           <BoardOptions />
         </Sheet>

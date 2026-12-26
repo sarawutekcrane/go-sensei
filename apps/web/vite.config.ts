@@ -1,13 +1,56 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { KATAGO } from './src/ai/engine-manifest.ts';
 
 const base = '/go-sensei/';
 const outDir = fileURLToPath(new URL('./dist', import.meta.url));
 
-/** Only same-origin requests are possible, so offline play cannot silently reach a remote service. */
+const enginePackage = createRequire(import.meta.url).resolve('xiaokuihua-engine-go/katago.js').replace(/katago\.js$/, '');
+
+function readEngineFile(source: string, sha256: string): Buffer {
+  const data = readFileSync(enginePackage + source);
+  if (createHash('sha256').update(data).digest('hex') !== sha256) throw new Error(`${source} does not match its recorded hash`);
+  return data;
+}
+
+/** Every shipped component's licence, linked from Settings. */
+function licenseTexts(): string {
+  const resolve = createRequire(import.meta.url).resolve;
+  const beside = (module: string, file: string) => readFileSync(resolve(module).replace(/[^/]*$/, file), 'utf8');
+  return [
+    readFileSync(new URL('../../THIRD_PARTY_NOTICES.md', import.meta.url), 'utf8'),
+    `KataGo WebAssembly build\n\n${readFileSync(`${enginePackage}LICENSE.md`, 'utf8')}\n\n${readFileSync(`${enginePackage}source/THIRD-PARTY-NOTICES.txt`, 'utf8')}`,
+    `React\n\n${beside('react', 'LICENSE')}`,
+    `IBM Plex Sans Thai\n\n${beside('@fontsource/ibm-plex-sans-thai/package.json', 'LICENSE')}`,
+  ].join(`\n\n${'='.repeat(72)}\n\n`);
+}
+
+/** Bundles KataGo's loader as a module and serves the large engine files unchanged from engine/. */
+function katagoPack(): Plugin {
+  const id = '\0katago-glue';
+  return {
+    name: 'katago-pack',
+    resolveId: (source) => (source === 'virtual:katago-glue' ? id : null),
+    load: (module) => (module === id
+      // Everything after the factory is a CommonJS/AMD export footer, replaced here by an ES export.
+      ? `${readEngineFile('katago.js', '960bcf5f4fab1392fb5c0fc4533bfcd1a1463d6206ad3a21afbfd46095819acf').toString().split('if(typeof exports===')[0]}\nexport default KataGoModule;`
+      : null),
+    configureServer(server) {
+      for (const f of KATAGO.files) server.middlewares.use(base + f.path, (_req, res) => void res.end(readEngineFile(f.source, f.sha256)));
+    },
+    generateBundle() {
+      if (this.environment.config.isWorker) return;
+      for (const f of KATAGO.files) this.emitFile({ type: 'asset', fileName: f.path, source: readEngineFile(f.source, f.sha256) });
+      this.emitFile({ type: 'asset', fileName: 'licenses.txt', source: licenseTexts() });
+    },
+  };
+}
+
+/** Only same-origin requests are possible, so the page cannot silently reach a remote service. */
 const CSP = [
   "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:", "connect-src 'self'", "worker-src 'self'", "object-src 'none'", "base-uri 'self'",
@@ -23,6 +66,7 @@ function offlineShell(): Plugin {
       const files = readdirSync(outDir, { recursive: true, withFileTypes: true })
         .filter((f) => f.isFile() && f.name !== 'sw.js' && !f.name.endsWith('.map'))
         .map((f) => `${f.parentPath}/${f.name}`.slice(outDir.length + 1))
+        .filter((f) => !f.startsWith('engine/')) // Installed on request by engine-store.ts, not with the shell.
         .sort();
       const hash = createHash('sha256');
       for (const f of files) hash.update(f).update(readFileSync(`${outDir}/${f}`));
@@ -38,7 +82,8 @@ function offlineShell(): Plugin {
 
 export default defineConfig({
   base,
-  plugins: [react(), offlineShell()],
+  plugins: [react(), katagoPack(), offlineShell()],
+  worker: { format: 'es', plugins: () => [katagoPack()] },
   define: { __COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? 'dev').slice(0, 7)) },
   build: { outDir, emptyOutDir: true, target: ['es2022', 'safari16.4'] },
 });

@@ -19,7 +19,7 @@ export function Replay({ record }: { record: GameRecord }) {
   const { size } = record.config;
 
   return (
-    <MatchLayout state={state} board={
+    <MatchLayout state={state} ai={record.ai} board={
       <Board size={size} board={state.board} label={t('replayAt', { n: at, m: end })} coordinates={settings.coordinates} lastMove={state.lastMove} />
     } tools={(zoom) => (
       <>

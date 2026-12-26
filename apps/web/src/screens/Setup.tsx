@@ -1,22 +1,39 @@
-import { useState } from 'react';
-import { HANDICAP_KOMI, RULE_PROFILES, maxHandicap, type BoardSize, type RuleSet } from '@go-sensei/rules';
+import { useEffect, useState } from 'react';
+import { LEVELS, type EngineId, type Level } from '@go-sensei/ai';
+import { HANDICAP_KOMI, RULE_PROFILES, maxHandicap, type BoardSize, type Color, type RuleSet } from '@go-sensei/rules';
+import { installState } from '../ai/engine-store.ts';
 import { go } from '../App.tsx';
+import type { MessageKey } from '../messages.ts';
 import { useSettings } from '../settings.tsx';
 import { createGame, saveGame } from '../storage.ts';
 import { Choice, Page } from '../ui.tsx';
 
-export function Setup() {
+export function Setup({ mode }: { mode: 'local' | 'ai' }) {
   const { t } = useSettings();
   const [size, setSize] = useState<BoardSize>(9);
   const [rules, setRules] = useState<RuleSet>('chinese');
   const [handicap, setHandicap] = useState(0);
   const [customKomi, setCustomKomi] = useState<number | null>(null);
+  const [human, setHuman] = useState<Color | 'random'>('B');
+  const [level, setLevel] = useState<Level>(1);
+  const [engine, setEngine] = useState<EngineId>('light');
+  const [installed, setInstalled] = useState(false);
+  useEffect(() => {
+    if (mode !== 'ai') return;
+    installState().then((s) => {
+      if (s !== 'installed') return;
+      setInstalled(true);
+      setEngine('katago');
+    }, () => undefined);
+  }, [mode]);
   const [failed, setFailed] = useState(false);
   const komi = customKomi ?? (handicap > 0 ? HANDICAP_KOMI : RULE_PROFILES[rules].defaultKomi);
   const setKomi = (k: number) => setCustomKomi(Math.max(-50, Math.min(50, k)));
 
   const start = async () => {
-    const game = createGame({ size, rules, komi, handicap });
+    const game = createGame({ size, rules, komi, handicap }, mode === 'ai'
+      ? { human: human === 'random' ? (Math.random() < 0.5 ? 'B' : 'W') : human, engine, level }
+      : undefined);
     try {
       await saveGame(game);
       go(`game/${game.id}`);
@@ -26,8 +43,21 @@ export function Setup() {
   };
 
   return (
-    <Page title={t('localTwo')}>
+    <Page title={t(mode === 'ai' ? 'playAi' : 'localTwo')}>
       <div className="form">
+        {mode === 'ai' && (
+          <>
+            <Choice<EngineId> label={t('engine')} value={engine} onChange={setEngine} options={[
+              { value: 'katago', text: 'KataGo', sub: t(installed ? 'engineInstalledShort' : 'engineNeedsInstall'), disabled: !installed },
+              { value: 'light', text: t('lightName'), sub: t('lightSub') },
+            ]} />
+            <p className="help">{t(engine === 'katago' ? 'katagoHelp' : 'lightHelp')}</p>
+            {!installed && <button className="btn" onClick={() => go('offline-ai')}>{t('goInstall')}</button>}
+            <Choice<Level> label={t('level')} value={level} onChange={setLevel} options={LEVELS.map((l) => ({ value: l, text: String(l), sub: t(`level${l}` as MessageKey) }))} />
+            <p className="help">{t('levelHelp')}</p>
+            <Choice<Color | 'random'> label={t('yourColor')} value={human} onChange={setHuman} options={[{ value: 'B', text: t('black') }, { value: 'W', text: t('white') }, { value: 'random', text: t('randomColor') }]} />
+          </>
+        )}
         <Choice label={t('boardSize')} value={size} onChange={(s) => { setSize(s); setHandicap((h) => Math.min(h, maxHandicap(s))); }} options={[
           { value: 9, text: '9×9', sub: t('size9') }, { value: 13, text: '13×13', sub: t('size13') }, { value: 19, text: '19×19', sub: t('size19') },
         ]} />
