@@ -32,7 +32,8 @@ test('friends play a whole game of Thai checkers, refuse a draw, and agree to on
 
   await white.getByRole('button', { name: 'ชวนเล่นอีกครั้ง' }).click();
   await black.getByRole('button', { name: 'ตกลง', exact: true }).click();
-  await play(black, GAME[0]); // Sides are swapped.
+  await expect(black.getByText('ตาของคุณ')).toBeVisible(); // Sides are swapped.
+  await play(black, GAME[0]);
   await expect(at(white, 44).locator('.man')).toBeVisible();
   await play(white, GAME[1]);
   await offerDraw();
