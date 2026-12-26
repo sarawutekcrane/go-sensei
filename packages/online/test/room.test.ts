@@ -65,25 +65,6 @@ describe('online room', () => {
   });
 });
 
-describe('coaching in an online game', () => {
-  const ask: Command = { type: 'offer', what: 'coach' };
-  it('starts only when the other player agrees, and either player ends it', () => {
-    const asked = run(newRoom(config), ['W', ask]);
-    expect(asked.coach).toBe(false);
-    expect(send(asked, 'W', { type: 'answer', yes: true }).refused).toBe('not-now');
-    expect(run(asked, ['B', { type: 'answer', yes: false }]).coach).toBe(false);
-    const on = run(asked, ['B', { type: 'answer', yes: true }]);
-    expect(on.coach).toBe(true);
-    expect(run(on, ['B', at(4, 4)]).coach).toBe(true);
-    expect(run(on, ['W', { type: 'coach-off' }]).coach).toBe(false);
-    expect(send(asked, 'W', { type: 'coach-off' }).refused).toBe('not-now');
-  });
-  it('lapses when the request is not answered before the next move', () => {
-    const room = run(newRoom(config), ['W', ask], ['B', at(4, 4)]);
-    expect(room).toMatchObject({ coach: false, offer: null });
-  });
-});
-
 describe('untrusted input', () => {
   it('checks settings', () => {
     expect(parseConfig({ ...config, extra: 1 })).toEqual(config);

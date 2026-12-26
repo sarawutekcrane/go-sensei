@@ -13,7 +13,7 @@
 ## Product rules
 - The AI Coach works online and offline and can be switched off (owner decision, 26 December 2026). It runs on the device with the installed KataGo and makes no network requests. When it is off, no coach search may run.
 - The coach explains moves only with facts the rules engine proves or the engine's own estimates, and says so when it has no reason. Estimates are labelled as estimates.
-- In online games with another person the coach works only after both players agree in the room. The server keeps that consent, both players see it, and either can end it.
+- No coaching during online games with another person, not even by consent (owner decision, 26 December 2026). Reviewing the game afterwards is fine.
 - Name engines honestly. A fallback engine is never called KataGo. Never give an uncalibrated level a kyu/dan rating.
 - Difficulty is separate from the installed model; changing it never triggers a download.
 - Rules cannot change during a game. Do not present an estimate as an official score.
