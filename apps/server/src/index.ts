@@ -139,7 +139,7 @@ export class GameRoom extends DurableObject<Env> {
   private view(you: Color, leaving?: WebSocket): RoomView {
     const { code, room: { recent: _, ...room }, seats } = this.stored!;
     const here = new Set(this.ctx.getWebSockets().filter((w) => w !== leaving && w.readyState === WebSocket.OPEN).map((w) => w.deserializeAttachment()));
-    return { ...room, coach: !!room.coach, code, you, seated: { B: !!seats.B, W: !!seats.W }, present: { B: here.has('B'), W: here.has('W') } };
+    return { ...room, code, you, seated: { B: !!seats.B, W: !!seats.W }, present: { B: here.has('B'), W: here.has('W') } };
   }
 
   private broadcast(leaving?: WebSocket) {

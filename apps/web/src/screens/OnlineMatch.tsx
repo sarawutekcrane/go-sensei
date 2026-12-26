@@ -3,13 +3,12 @@ import { opponent, pointLabel, replay, score, whyIllegal, type Color, type Point
 import { undoFor, type Command, type OfferKind, type RoomView } from '@go-sensei/online';
 import { go } from '../App.tsx';
 import { Board } from '../Board.tsx';
-import { HintPanel, useHint } from '../Coach.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
 import type { MessageKey } from '../messages.ts';
 import { forget, roomLink, useRoom, type Connection } from '../online.ts';
 import { useSettings } from '../settings.tsx';
 import { loadGame, saveGame, type GameRecord } from '../storage.ts';
-import { CoachChoice, Confirm, Page, ScoreTable, StoneIcon, useColorName } from '../ui.tsx';
+import { Confirm, Page, ScoreTable, StoneIcon, useColorName } from '../ui.tsx';
 import { Result } from './Result.tsx';
 
 type Send = (c: Command) => void;
@@ -61,7 +60,7 @@ function usePosition(room: RoomView) {
   return useMemo(() => replay(room.config, room.actions), [room.version]);
 }
 
-const OFFER: Record<OfferKind, MessageKey> = { undo: 'offerUndo', 'no-result': 'offerNoResult', coach: 'offerCoach' };
+const OFFER: Record<OfferKind, MessageKey> = { undo: 'offerUndo', 'no-result': 'offerNoResult' };
 
 /** Connection trouble and requests that need the other player's consent; shown during play and counting. */
 function Notices({ room, connection: { status, pending }, send }: LiveProps) {
@@ -70,8 +69,7 @@ function Notices({ room, connection: { status, pending }, send }: LiveProps) {
   return (
     <>
       {status !== 'open' ? <p className="notice" role="alert">{t('reconnecting')}</p> : !present[opponent(you)] && <p className="notice" role="status">{t('friendAway')}</p>}
-      {/* A newer server may send a request this version does not know. */}
-      {offer && OFFER[offer.what] && (offer.by === you ? <p className="notice" role="status">{t('offerSent')}</p> : (
+      {offer && (offer.by === you ? <p className="notice" role="status">{t('offerSent')}</p> : (
         <div className="notice" role="alert">
           <p>{t(OFFER[offer.what])}</p>
           <div className="row">
@@ -111,9 +109,6 @@ function Playing({ room, state, connection, send }: StateProps) {
   const preview = settings.confirm === 'on' || (settings.confirm === 'auto' && size === 19);
   const myTurn = state.toPlay === you;
   const ready = status === 'open' && !pending;
-  // The server's record of both players' consent decides, not this device's setting alone.
-  const hint = useHint(state, room.coach === true && myTurn);
-  const advising = !!hint.current && !ghost && !message && !room.offer && status === 'open';
   const shown = pending?.type === 'play' ? pending : ghost;
 
   const place = (p: Point) => send({ type: 'play', x: p.x, y: p.y });
@@ -131,12 +126,11 @@ function Playing({ room, state, connection, send }: StateProps) {
   return (
     <MatchLayout state={state} names={names} turn={state.toPlay} board={
       <Board size={size} board={state.board} label={t('boardLabel', { n: size })} coordinates={settings.coordinates} lastMove={state.lastMove}
-        ghost={shown && { x: shown.x, y: shown.y, color: you }} labels={hint.labels} onPoint={onPoint} />
-    } tools={advising ? undefined : (zoom) => (
+        ghost={shown && { x: shown.x, y: shown.y, color: you }} onPoint={onPoint} />
+    } tools={(zoom) => (
       <>
         <button className="btn" disabled={!ready || !myTurn} onClick={() => send({ type: 'pass' })}>{t('pass')}</button>
         <button className="btn" disabled={!ready || !!room.offer || !undoFor(state, you)} onClick={() => send({ type: 'offer', what: 'undo' })}>{t('askUndo')}</button>
-        {room.coach && settings.coach !== 'off' && <button className="btn" disabled={!ready || !myTurn || !!hint.current} onClick={hint.ask}>{t('hint')}</button>}
         {size > 9 && <ZoomButtons zoom={zoom} />}
         {preview && <button className="btn primary place" disabled={!ghost || !ready} onClick={() => ghost && place(ghost)}>{t('place', { p: ghost ? pointLabel(ghost, size) : '–' })}</button>}
       </>
@@ -144,20 +138,16 @@ function Playing({ room, state, connection, send }: StateProps) {
       <>
         <p className="help">{t('roomCode')} <strong className="code">{room.code}</strong></p>
         <button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button>
-        {room.coach === false && <button className="btn" disabled={!ready || !!room.offer} onClick={() => { close(); send({ type: 'offer', what: 'coach' }); }}>{t('askCoach')}</button>}
-        {room.coach && <><button className="btn" disabled={!ready} onClick={() => { close(); send({ type: 'coach-off' }); }}>{t('coachStop')}</button><CoachChoice /></>}
       </>
     )}>
-      {!advising && <div className="status" role="status">
+      <div className="status" role="status">
         {message || refused ? <p className="alert">{t(message ?? 'moveRefused')}</p> : (
           <>
             <strong><StoneIcon color={state.toPlay} />{t(pending ? 'sending' : myTurn ? 'yourTurn' : 'friendTurn')}</strong>
             <span>{t('moveNo', { n: moves + 1 })}{last && ` · ${last}`}</span>
           </>
         )}
-      </div>}
-      {room.coach && !advising && <p className="help">{t('coachBoth')}</p>}
-      {advising && <HintPanel hint={hint} size={size} />}
+      </div>
       <Notices room={room} connection={connection} send={send} />
       {state.repetition && !room.offer && (
         <div className="notice"><p>{t('repetition')}</p><button className="btn" disabled={!ready} onClick={() => send({ type: 'offer', what: 'no-result' })}>{t('proposeNoResult')}</button></div>

@@ -6,7 +6,7 @@ Two friends play on separate devices through a room link. No account is needed. 
 - The server decides everything. It replays the game with `packages/rules`, takes the player's colour from their seat and refuses illegal, late or out-of-turn commands. Room logic is in `packages/online` and has no Cloudflare code.
 - Match settings are fixed when the room is created.
 - Each command carries an id and the position's version. After a lost connection the client sends an unconfirmed command again with the same id, and the server plays it only once.
-- Taking back a move and ending with no result need the other player's consent. The AI Coach needs it too: the server records the agreement, both players see that the coach is on, and either can end it. The coach itself runs on each player's device. Both players must accept the same dead stones before a score counts.
+- Taking back a move and ending with no result need the other player's consent. Both players must accept the same dead stones before a score counts.
 - A finished game is copied to both devices.
 
 ## Privacy and limits
