@@ -9,8 +9,9 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | 3 Accounts and online services | Completed except the real sign-in, which waits for the owner's Firebase project | Guests can already be matched and use open rooms |
 | 4 Thai checkers | Completed and live | Ready for owner testing |
 | 5 Makruk | Completed and live | Ready for owner testing |
-| 6 Chess | Completed | Ready for owner testing |
-| 7 Poker · 8 Thai Dummy | Not started | |
+| 6 Chess | Completed and live | Ready for owner testing |
+| 7 Poker | Completed | Ready for owner testing |
+| 8 Thai Dummy | Not started | |
 | 9 Final integration | Not started | |
 
 Owner acceptance is completed for no new game yet; it follows the consolidated list ([FEEDBACK.md](FEEDBACK.md)). All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
@@ -20,7 +21,9 @@ Owner acceptance is completed for no new game yet; it follows the consolidated l
 - Each game is one entry module in `apps/web/src/games/`. It loads when opened, and the service worker then stores that game's files. Settings can remove them; saved games are kept.
 - `apps/web/src/boards` holds the screens every two-player board game shares: setup, play, result, online room, options, sounds. A game adds its rules, board, AI worker and texts.
 - `packages/board` holds the room rules for those games. On the server each game has its own Durable Object class and storage, and all of them together may open 200 rooms a day (`ROOM_BUDGET`), an estimate that keeps most of the free plan for Go.
-- New games save in their own database, `einsun-boards`. Go's saved games are not touched.
+- `packages/cards` holds cards and the table for several people and computer players; `apps/web/src/tables` its screens. On this device and on the server the same table code runs. The server deals and sends each person only what their seat may see.
+- Card tables may make 40,000 steps a day together (`STEP_BUDGET`). A step stores about one of the free plan's 100,000 rows; this is an estimate, not a measurement. When the steps are used up, tables stop between hands until 00:00 UTC.
+- Board games save in their own database, `einsun-boards`, card tables in `einsun-tables`. Go's saved games are not touched.
 
 ## Othello: what is included
 Standard 8×8; AI with five levels or one that adapts, and three speeds; two players on one device; private online rooms with code and link, undo, pause and rematch by consent, and the waiting time the host chose; no clock, 5, 10 or 30 minutes, or 1 to 180 minutes; three board themes; legal moves, animation, sound, vibration, full screen and resource saver; automatic skip with a notice; disc counts, last move and number of legal moves; saved games; offline play.
@@ -42,6 +45,11 @@ Everything Makruk has except its counting, and also: Stockfish 19 (small network
 
 Known limits: levels have no rating. Level 1 to 3 are made weaker partly by random moves. Not tried on a real iPhone or iPad.
 
+## Poker: what is included
+No-limit Texas Hold'em with play chips; 2 to 6 seats with people and computer players of five levels in any mix; starting chips, usual or own blinds, free refills; 15, 30 or 60 seconds for an action, or no clock; three AI speeds; hands go on until the host closes the table; joining and leaving without disturbing a hand; holding the table; the host changes computer players between hands; tables by link or from the list of open rooms; the name of the own hand, poker terms with Thai explanations, original card pictures, three table colours, deal and reveal animation; winner, hand and chips after each hand; offline play against computer players.
+
+Known limits: levels have no rating. The AI was written for this project, because no free engine was found that runs in a browser and on the server's free plan. No matchmaking; people meet through links and the list of open tables. Results do not count in the members' statistics yet (milestone 9). Not tried on a real iPhone or iPad.
+
 ## Evidence
 | Date | What | Result |
 |---|---|---|
@@ -61,16 +69,19 @@ Known limits: levels have no rating. Level 1 to 3 are made weaker partly by rand
 | 26 Dec 2026 | Chess rules: move counts of five positions against published numbers | Match |
 | 26 Dec 2026 | Chess levels: each against the one below | L2 19 won 1 drawn of 20, L3 16 of 16, L4 8 of 8; L5 3 of 3 |
 | 26 Dec 2026 | Chess in the browser: whole games on one device and online, promotion, castling, claims, Stockfish offline, seven screen sizes | Passed |
+| 26 Dec 2026 | Chess on the live site: whole games at phone size, and online rooms of chess and Go | 20 passed |
+| 26 Dec 2026 | Poker AI for two players, the same deals from both seats, in big blinds per 100 hands | L2 over L1 +39 ± 16, L3 over L2 +48 ± 20, L4 over L3 +50 ± 19, L5 over L4 +58 ± 24 |
+| 26 Dec 2026 | Poker in the browser: hands against the AI, reload, raises, changing seats, six screen sizes; three people and an AI online, with every message from the server checked for closed cards | Passed |
 
 ## Rollback
 Revert the merge commit. The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms.
 
 ## Open owner decisions
 - Firebase project for sign-in: its public key, project id and Google client id ([../ACCOUNTS.md](../ACCOUNTS.md)).
-- Asked before each game starts: the Thai checkers move limit for a draw (asked), poker rule profile, Dummy DR-I1 to DR-I7.
+- Asked before each game starts: the Thai checkers move limit for a draw (asked), Dummy DR-I1 to DR-I7 (asked).
 
 ## Next
-Poker. Left for the final integration: ranked play and open rooms for Go, the administrator's page (reports are already stored), usage warnings, and a tested restore of the database.
+Thai Dummy. Left for the final integration: card games in the members' statistics, ranked play and open rooms for Go, the administrator's page (reports are already stored), usage warnings, and a tested restore of the database.
 
 ---
 

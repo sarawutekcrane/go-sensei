@@ -35,7 +35,7 @@ export function DisplayOptions({ options, change, toggles = [] }: { options: Opt
   );
 }
 
-function Fullscreen() {
+export function Fullscreen() {
   const { t } = useSettings();
   const [on, setOn] = useState(!!document.fullscreenElement);
   useEffect(() => {

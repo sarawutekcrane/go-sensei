@@ -110,7 +110,7 @@ test('strangers cannot take a seat, watch or play', async ({ browser }) => {
   const { black, code } = await startGame(browser);
   const stranger = await player(browser);
   await join(stranger, code);
-  await expect(stranger.getByRole('alert')).toContainText('ผู้เล่นครบสองคนแล้ว');
+  await expect(stranger.getByRole('alert')).toContainText('ผู้เล่นครบแล้ว');
 
   const attempt = (first: string) => stranger.evaluate(([server, room, message]) => new Promise<{ code: number; heard: number }>((resolve) => {
     const ws = new WebSocket(`${server!.replace(/^http/, 'ws')}/rooms/${room}/ws`);

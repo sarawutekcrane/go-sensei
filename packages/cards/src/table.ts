@@ -1,0 +1,349 @@
+import type { Random } from './cards.ts';
+
+export type Level = 1 | 2 | 3 | 4 | 5;
+
+/**
+ * One card game for several players. H is a hand with every secret in it, O the table's options, A an action and
+ * V what one player may see. Everything is pure; chance comes only from `random`.
+ */
+export interface CardGame<H, O, A, V> {
+  minSeats: number;
+  maxSeats: number;
+  /** How long a finished hand stays on the table before the next, in milliseconds. */
+  pause: number;
+  /** Reads options from an untrusted source; anything unexpected gives null. */
+  readOptions(value: unknown): O | null;
+  readAction(value: unknown): A | null;
+  /** Points or chips of someone who sits down. */
+  start(options: O): number;
+  canPlay(score: number, options: O): boolean;
+  /** The score after a free refill, or null if none is due. */
+  refill?(score: number, options: O): number | null;
+  /** Whether the match is over after a hand, by the scores of those who played it. Without this the table goes on until it is closed. */
+  finished?(scores: readonly number[], options: O): boolean;
+  /** Deals to these seats, given clockwise. `last` is the hand before, if there was one. */
+  deal(options: O, players: readonly { seat: number; score: number }[], last: H | null, random: Random): H;
+  /** The seat to act, or null when the hand is over. */
+  turn(hand: H): number | null;
+  /** The next state, or null if the action is not allowed. */
+  act(hand: H, seat: number, action: A): H | null;
+  /** The plain action for a player who is away or out of time. It must always be allowed. */
+  basic(hand: H, seat: number): A;
+  view(hand: H, seat: number | null): V;
+  /** The computer player's choice. It gets only what a person in its seat would see. */
+  think(view: V, level: Level, random: Random): A;
+  scores(hand: H): readonly { seat: number; score: number }[];
+}
+
+export interface Seat {
+  /** Tells this person or bot from the next one in the same chair. */
+  id: string;
+  /** A member's name, or null for a guest. */
+  name: string | null;
+  /** The computer player's level, or null for a person. */
+  bot: Level | null;
+  score: number;
+  /** Gives up the chair when the hand is over. */
+  leaving: boolean;
+  /** Plays plain actions until the hand is over, because the person did not come back in time. */
+  auto: boolean;
+  /** When the person's last connection closed, or null while they are here. */
+  away: number | null;
+  /** Turns in a row that ran out of time. Someone who keeps missing them gives up the chair. */
+  missed: number;
+}
+
+export interface TableSettings {
+  /** Seconds for one action, or null. */
+  time: number | null;
+  /** Seconds a person may be away before plain actions are played for them. */
+  grace: number;
+  /** How quickly computer players act. */
+  speed: 'fast' | 'normal' | 'slow';
+}
+
+export interface Table<H, O> {
+  options: O;
+  settings: TableSettings;
+  seats: readonly (Seat | null)[];
+  host: number;
+  hand: H | null;
+  /** A hand is being played. */
+  playing: boolean;
+  /** Hands dealt so far. */
+  hands: number;
+  /** Grows with every step of a hand, so an action made for an older state is recognised. */
+  step: number;
+  /** When the running turn began. */
+  since: number;
+  /** When the next hand is dealt by itself, or null. */
+  nextAt: number | null;
+  /** The host has asked for no new hand for now. */
+  hold: boolean;
+  /** The match is over; the host may start a new one. */
+  finished: boolean;
+  closed: boolean;
+  /** No hand is dealt from this step on, or null for no limit. The server raises it while it has capacity left. */
+  limit: number | null;
+  recent: readonly string[];
+}
+
+export type TableCommand<A> =
+  | { type: 'act'; action: A }
+  /** For the host. Deals the first hand, or a new match after the last. With no other people at the table it also skips the pause. */
+  | { type: 'start' }
+  | { type: 'bot'; seat: number; level: Level | null }
+  | { type: 'hold'; on: boolean }
+  | { type: 'close' }
+  | { type: 'refill' }
+  | { type: 'leave' }
+  /** Keeps the chair after all. */
+  | { type: 'stay' };
+
+export type TableRefusal = 'stale' | 'not-your-turn' | 'illegal' | 'not-host' | 'not-now' | 'closed';
+
+export interface SeatView { name: string | null; bot: Level | null; score: number; leaving: boolean; auto: boolean; present: boolean }
+
+export interface TableView<V, O> {
+  code: string;
+  options: O;
+  settings: TableSettings;
+  seats: readonly (SeatView | null)[];
+  you: number;
+  host: number;
+  hand: V | null;
+  playing: boolean;
+  hands: number;
+  /** The step of the hand; sent back with an action. */
+  version: number;
+  /** Milliseconds of the running turn, and until the next hand, as of sending. */
+  spent: number;
+  nextIn: number | null;
+  hold: boolean;
+  finished: boolean;
+  closed: boolean;
+  /** The server has no capacity left for more hands today. */
+  full: boolean;
+}
+
+const BOT_PAUSE = { fast: 500, normal: 1200, slow: 2400 } as const;
+const AUTO_PAUSE = 700;
+/** Allows for the way to the player and back. */
+const TRAVEL = 700;
+const RECENT = 12;
+const MISSES = 3;
+
+export function newTable<H, O>(options: O, settings: TableSettings, places: number): Table<H, O> {
+  return {
+    options, settings, seats: Array<null>(places).fill(null), host: 0, hand: null, playing: false, hands: 0, step: 0, since: 0, nextAt: null,
+    hold: false, finished: false, closed: false, limit: null, recent: [],
+  };
+}
+
+export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
+  type T = Table<H, O>;
+  const withSeat = (t: T, seat: number, change: Partial<Seat>): T => ({ ...t, seats: t.seats.map((s, i) => (i === seat && s ? { ...s, ...change } : s)) });
+  const ready = (t: T) => t.seats.flatMap((s, seat) => (s && !s.leaving && game.canPlay(s.score, t.options) ? [{ seat, score: s.score }] : []));
+  const people = (t: T) => t.seats.flatMap((s, i) => (s && s.bot === null && !s.leaving ? [i] : []));
+
+  const full = (t: T) => t.limit !== null && t.step >= t.limit;
+  /** Whether a hand can be dealt. Computer players do not go on among themselves. */
+  const playable = (t: T) => !full(t) && ready(t).length >= game.minSeats && ready(t).some(({ seat }) => t.seats[seat]!.bot === null);
+
+  /** Empties chairs, passes the host on and closes a table without people. Only between hands. */
+  function tidy(t: T): T {
+    let next: T = { ...t, seats: t.seats.map((s) => (s?.leaving ? null : s)) };
+    const left = people(next);
+    if (left.length === 0) return { ...next, closed: true, nextAt: null };
+    if (!left.includes(next.host)) next = { ...next, host: left.find((i) => next.seats[i]!.away === null) ?? left[0]! };
+    return next;
+  }
+
+  /** Sets when the next hand starts, if the table can go on. */
+  function plan(from: T, now: number): T {
+    if (from.playing || from.closed) return { ...from, nextAt: null };
+    // Computer players take a refill whenever there is one.
+    const t: T = { ...from, seats: from.seats.map((s) => (s && s.bot !== null && !game.canPlay(s.score, from.options) ? { ...s, score: game.refill?.(s.score, from.options) ?? s.score } : s)) };
+    const on = t.hands > 0 && !t.hold && !t.finished && playable(t);
+    return { ...t, nextAt: on ? t.nextAt ?? now + game.pause : null };
+  }
+
+  function deal(t: T, now: number, random: Random): T {
+    const hand = game.deal(t.options, ready(t), t.hand, random);
+    return settle({ ...t, hand, playing: true, hands: t.hands + 1, step: t.step + 1, since: now, nextAt: null }, now);
+  }
+
+  /** After each step: if the hand is over, scores are written back once and chairs are tidied. */
+  function settle(t: T, now: number): T {
+    if (!t.playing || game.turn(t.hand!) !== null) return t;
+    const scores = new Map(game.scores(t.hand!).map((s) => [s.seat, s.score]));
+    const seats = t.seats.map((s, i) => (s && scores.has(i) ? { ...s, score: scores.get(i)!, auto: false } : s));
+    const finished = !!game.finished?.([...scores.values()], t.options);
+    return plan(tidy({ ...t, seats, playing: false, finished }), now);
+  }
+
+  function act(t: T, seat: number, action: A, now: number): T | null {
+    const hand = game.act(t.hand!, seat, action);
+    return hand && settle({ ...t, hand, step: t.step + 1, since: now }, now);
+  }
+
+  /** When the seat to act is played for: bots after a pause, others when their time is up. */
+  function turnDue(t: T): number | null {
+    if (!t.playing) return null;
+    const s = t.seats[game.turn(t.hand!)!]!;
+    if (s.bot !== null) return t.since + BOT_PAUSE[t.settings.speed];
+    if (s.auto || s.leaving) return t.since + AUTO_PAUSE;
+    return t.settings.time === null ? null : t.since + t.settings.time * 1000 + TRAVEL;
+  }
+  /** Before the first hand people may close the app, for example to send the invitation. */
+  const graceDue = (t: T, s: Seat | null) => (t.hands > 0 && s && s.away !== null && !s.leaving && s.bot === null ? s.away + t.settings.grace * 1000 : null);
+
+  /** When the table next changes by itself, or null. */
+  function due(t: T): number | null {
+    if (t.closed) return null;
+    const times = [t.nextAt, turnDue(t), ...t.seats.map((s) => graceDue(t, s))].filter((x): x is number => x !== null);
+    return times.length > 0 ? Math.min(...times) : null;
+  }
+
+  /** Does what is due by now, one thing at a time. The same table comes back when nothing was due. */
+  function tick(t: T, now: number, random: Random): T {
+    if (t.closed) return t;
+    const gone = t.seats.findIndex((s) => (graceDue(t, s) ?? Infinity) <= now);
+    if (gone >= 0) return depart(t, gone, now);
+    if (t.nextAt !== null && t.nextAt <= now) return playable(t) ? deal(t, now, random) : plan(t, now);
+    if ((turnDue(t) ?? Infinity) > now) return t;
+    const seat = game.turn(t.hand!)!;
+    const { bot, auto, leaving, missed } = t.seats[seat]!;
+    const chosen = bot === null ? null : game.think(game.view(t.hand!, seat), bot, random);
+    const next = (chosen && act(t, seat, chosen, now)) ?? act(t, seat, game.basic(t.hand!, seat), now)!;
+    if (bot !== null || auto || leaving) return next;
+    const late = withSeat(next, seat, { missed: missed + 1 });
+    return missed + 1 >= MISSES ? depart(late, seat, now) : late;
+  }
+
+  /** Someone gives up their chair: at once between hands, otherwise when the hand is over. */
+  function depart(t: T, seat: number, now: number): T {
+    const inHand = t.playing && game.scores(t.hand!).some((s) => s.seat === seat);
+    const next = withSeat(t, seat, { leaving: true, auto: inHand });
+    if (inHand) return people(next).length === 0 ? { ...next, closed: true, nextAt: null } : { ...next, host: tidy(next).host };
+    return t.playing ? { ...next, seats: next.seats.map((s, i) => (i === seat ? null : s)), host: tidy(next).host } : plan(tidy(next), now);
+  }
+
+  /** Takes a free chair. Returns null when the table is full or closed. */
+  function sit(t: T, id: string, name: string | null, now: number): { table: T; seat: number } | null {
+    const seat = t.seats.findIndex((s) => s === null);
+    if (seat < 0 || t.closed) return null;
+    const table: T = { ...t, seats: t.seats.map((s, i) => (i === seat ? { id, name, bot: null, score: game.start(t.options), leaving: false, auto: false, away: null, missed: 0 } : s)) };
+    return { table: plan(table, now), seat };
+  }
+
+  function setAway(t: T, seat: number, at: number | null): T {
+    const s = t.seats[seat];
+    if (!s || s.away === at) return t;
+    // Whoever is back before their chair is given up keeps it. The rest of the hand stays with the plain actions.
+    return withSeat(t, seat, { away: at, ...(at === null && { leaving: false }) });
+  }
+
+  function run(t: T, seat: number, command: TableCommand<A>, now: number, random: Random): T | TableRefusal {
+    if (t.closed) return 'closed';
+    switch (command.type) {
+      case 'act': {
+        if (!t.playing) return 'not-now';
+        if (game.turn(t.hand!) !== seat || t.seats[seat]!.auto) return 'not-your-turn';
+        return act(withSeat(t, seat, { missed: 0 }), seat, command.action, now) ?? 'illegal';
+      }
+      case 'leave': return depart(t, seat, now);
+      case 'stay': return withSeat(t, seat, { leaving: false, missed: 0 });
+      case 'refill': {
+        if (t.playing && game.scores(t.hand!).some((s) => s.seat === seat)) return 'not-now';
+        const score = game.refill?.(t.seats[seat]!.score, t.options) ?? null;
+        return score === null ? 'not-now' : plan(withSeat(t, seat, { score }), now);
+      }
+      default:
+    }
+    if (seat !== t.host) return 'not-host';
+    switch (command.type) {
+      case 'start': {
+        const running = t.hands > 0 && !t.finished;
+        const fresh: T = t.finished ? { ...t, seats: t.seats.map((s) => s && { ...s, score: game.start(t.options) }), hand: null, finished: false } : t;
+        if (t.playing || !playable(fresh) || (running && (t.nextAt === null || people(t).length > 1))) return 'not-now';
+        return deal(fresh, now, random);
+      }
+      case 'bot': {
+        const there = t.seats[command.seat];
+        if (t.playing || there === undefined || (there && there.bot === null)) return 'not-now';
+        const { seat: place, level } = command;
+        const bot: Seat | null = level === null ? null : there ? { ...there, bot: level } : { id: `bot-${t.step}-${t.hands}-${place}-${now}`, name: null, bot: level, score: game.start(t.options), leaving: false, auto: false, away: null, missed: 0 };
+        return plan({ ...t, seats: t.seats.map((s, i) => (i === place ? bot : s)) }, now);
+      }
+      case 'hold': return plan({ ...t, hold: command.on, nextAt: null }, now);
+      case 'close': return { ...t, closed: true, nextAt: null, playing: false, hand: t.playing ? null : t.hand }; // An unfinished hand counts for nobody.
+    }
+  }
+
+  /** Raises the step up to which hands may be dealt. */
+  const allow = (t: T, limit: number, now: number): T => plan({ ...t, limit }, now);
+
+  /** Applies one command. The table comes back unchanged when it is refused. */
+  function handle(t: T, seat: number, id: string, version: number, command: TableCommand<A>, now: number, random: Random): { table: T; refused: TableRefusal | null } {
+    if (t.recent.includes(id)) return { table: t, refused: null };
+    if (command.type === 'act' && version !== t.step) return { table: t, refused: 'stale' };
+    const next = run(t, seat, command, now, random);
+    if (typeof next === 'string') return { table: t, refused: next };
+    return { table: { ...next, recent: [...t.recent, id].slice(-RECENT) }, refused: null };
+  }
+
+  function view(t: T, seat: number, code: string, here: (seat: number) => boolean, now: number): TableView<V, O> {
+    const { options, settings, host, hand, playing, hands, step, since, nextAt, hold, finished, closed } = t;
+    return {
+      code, options, settings, host, playing, hands, version: step, hold, finished, closed, full: !playing && full(t), you: seat,
+      seats: t.seats.map((s, i) => s && { name: s.name, bot: s.bot, score: s.score, leaving: s.leaving, auto: s.auto, present: s.bot !== null || here(i) }),
+      hand: hand && game.view(hand, seat),
+      spent: playing ? Math.max(0, now - since) : 0,
+      nextIn: nextAt === null ? null : Math.max(0, nextAt - now),
+    };
+  }
+
+  function readCommand(v: unknown): TableCommand<A> | null {
+    if (!isObject(v)) return null;
+    switch (v.type) {
+      case 'act': {
+        const action = game.readAction(v.action);
+        return action === null ? null : { type: 'act', action };
+      }
+      case 'start': case 'close': case 'refill': case 'leave': case 'stay': return { type: v.type };
+      case 'hold': return typeof v.on === 'boolean' ? { type: 'hold', on: v.on } : null;
+      case 'bot': return Number.isInteger(v.seat) && (v.seat as number) >= 0 && (v.level === null || isLevel(v.level)) ? { type: 'bot', seat: v.seat as number, level: v.level } : null;
+      default: return null;
+    }
+  }
+
+  /** Reads a message from an untrusted client; anything unexpected gives null. */
+  function readMessage(text: unknown): { type: 'hello'; token: string } | { type: 'command'; id: string; version: number; command: TableCommand<A> } | null {
+    if (typeof text !== 'string' || text.length > 1_000) return null;
+    let v: unknown;
+    try {
+      v = JSON.parse(text);
+    } catch {
+      return null;
+    }
+    if (!isObject(v)) return null;
+    if (v.type === 'hello') return typeof v.token === 'string' ? { type: 'hello', token: v.token } : null;
+    if (v.type !== 'command' || typeof v.id !== 'string' || !/^[\w-]{8,64}$/.test(v.id) || !Number.isInteger(v.version)) return null;
+    const command = readCommand(v.command);
+    return command && { type: 'command', id: v.id, version: v.version as number, command };
+  }
+
+  return { due, tick, sit, setAway, allow, handle, view, readMessage };
+}
+
+export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+export const isLevel = (v: unknown): v is Level => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 5;
+
+export function readTableSettings(v: unknown): TableSettings | null {
+  if (!isObject(v)) return null;
+  const { time, grace, speed } = v;
+  const whole = (n: unknown, least: number, most: number): n is number => Number.isInteger(n) && (n as number) >= least && (n as number) <= most;
+  if ((time !== null && !whole(time, 2, 600)) || !whole(grace, 1, 1800) || (speed !== 'fast' && speed !== 'normal' && speed !== 'slow')) return null;
+  return { time, grace, speed };
+}

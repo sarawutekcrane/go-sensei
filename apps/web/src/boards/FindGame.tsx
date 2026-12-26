@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { OpenRoom, SeekMode } from '@go-sensei/board';
-import { useApi } from '../account/api.ts';
+import type { SeekMode } from '@go-sensei/board';
 import { CAN_SIGN_IN, useMember } from '../account/auth.ts';
 import { seek, stopSeeking, takeMatch, useLounge } from '../account/lounge.ts';
 import { RATED } from '../games.ts';
 import type { MessageKey } from '../messages.ts';
 import { go } from '../router.ts';
+import { OpenRooms } from '../screens/Rooms.tsx';
 import { useSettings } from '../settings.tsx';
 import { clockText } from '../time-text.ts';
 import type { BoardDef } from './def.ts';
@@ -15,7 +15,6 @@ export function FindGame<S, M>({ def }: { def: BoardDef<S, M> }) {
   const { t } = useSettings();
   const member = useMember();
   const { seeking, refused, matched } = useLounge();
-  const { data, again } = useApi<{ rooms: OpenRoom[] }>(`lounge/${def.id}`);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!seeking) return;
@@ -41,7 +40,6 @@ export function FindGame<S, M>({ def }: { def: BoardDef<S, M> }) {
     );
   }
   const option = (mode: SeekMode, label: MessageKey, sub: MessageKey) => <button className="btn wide" onClick={() => seek(def.id, mode)}>{t(label)}<small>{t(sub)}</small></button>;
-  const rooms = data?.rooms ?? [];
   return (
     <>
       <section className="form">
@@ -53,13 +51,7 @@ export function FindGame<S, M>({ def }: { def: BoardDef<S, M> }) {
         <p className="help">{t('matchedTerms')}</p>
         {refused && <p className="alert" role="alert">{t(`lounge-${refused}`)}</p>}
       </section>
-      <section>
-        <h2 className="list-title">{t('openRooms')} <button className="btn quiet" onClick={again}>{t('refresh')}</button></h2>
-        {rooms.length === 0 && <p className="help">{t('noOpenRooms')}</p>}
-        <ul className="games">{rooms.map((r) => (
-          <li key={r.code}><button className="game-link" onClick={() => go(`${def.id}/online/${r.code}`)}><strong>{r.host ?? t('guest')}</strong><small>{r.settings.time ? t('minutes', { n: Math.round(r.settings.time / 60) }) : t('noTimeLimit')}</small></button></li>
-        ))}</ul>
-      </section>
+      <OpenRooms game={def.id} />
     </>
   );
 }

@@ -67,3 +67,14 @@ Source: FIDE Laws of Chess in force from 1 January 2023, [articles 1 to 9](https
 - Positions are the same if the same side is to move, all pieces stand the same, and the rights to castle and to capture en passant are the same. En passant counts only when the capture is really possible.
 - Dead positions (5.2.2) are recognised by material: king against king, with one minor piece, or with bishops that all stand on squares of one colour. Positions that are dead because pawns block everything are not recognised; the players can agree to a draw.
 - Running out of time is a draw if the other side could not mate by any legal moves (6.9), judged by material in the same way.
+
+# Poker
+No-limit Texas Hold'em for 2 to 6 players with play chips. Source: [Robert's Rules of Poker, version 11](https://briggsoft.com/docs/pmavens/Rules_Roberts.htm), read on 26 December 2026. Where it leaves a choice to the house, the choice made here is marked.
+
+- The button moves one seat clockwise to the next player dealt in. The first button is drawn by lot. With two players the button posts the small blind and acts first before the flop. Newcomers and returning players are dealt in with the next hand without posting anything (house choice).
+- A bet is at least the big blind. A raise is at least as large as the last full bet or raise, unless it is all-in. All-in raises below that do not let someone who has acted raise again, until together they amount to a full raise.
+- Folding is not offered when checking is free (house choice).
+- Chips nobody called go back before the pots are counted. Side pots are made for each all-in amount; folded chips stay in. Chips that cannot be split go one each to the first winners after the button.
+- At the end the last to bet or raise in the final round shows first, otherwise the first player after the button. Hands that are already beaten stay closed. When nobody can bet any more, the hands are turned up at once and the remaining cards are dealt (house choice).
+- Suits never decide. An ace counts below a two in a straight.
+- Out of time, or away for longer than the host allows: check if possible, otherwise fold (4.5.13). After three turns missed in a row the player leaves the table when the hand is over (house choice, it also protects the free server capacity).

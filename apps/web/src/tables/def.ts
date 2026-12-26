@@ -1,0 +1,46 @@
+import type { ComponentType } from 'react';
+import type { CardGame, Level, TableCommand, TableRefusal, TableView } from '@go-sensei/cards';
+import type { GameId } from '../games.ts';
+import type { MessageKey } from '../messages.ts';
+import type { Rooms } from '../rooms.ts';
+import type { TableOptions } from './options.ts';
+
+export const LEVELS: readonly Level[] = [1, 2, 3, 4, 5];
+
+export interface TableProps<O, A, V> {
+  view: TableView<V, O>;
+  /** What to call the person or computer player in a chair. */
+  name: (seat: number) => string;
+  options: TableOptions<O>;
+  /** When the view arrived, by this device's clock. */
+  at: number;
+  /** Null while an action cannot be sent. */
+  act: ((action: A) => void) | null;
+}
+
+/** One card game for the shared table screens. The rules see every card; these screens get only what one seat may see. */
+export interface TableDef<H, O, A, V> {
+  id: GameId;
+  name: MessageKey;
+  rules: readonly MessageKey[];
+  /** More help under the rules. */
+  Help?: ComponentType;
+  game: CardGame<H, O, A, V>;
+  first: O;
+  /** How many seats a new table has at first. */
+  places: number;
+  rooms: Rooms<TableView<V, O>, TableCommand<A>, TableRefusal>;
+  /** Chooses the options of a new table. */
+  OptionsForm: ComponentType<{ value: O; onChange: (o: O) => void }>;
+  /** The options in one line. */
+  summary: (o: O, t: (key: MessageKey, vars?: Record<string, string | number>) => string) => string;
+  /** The table itself, and what the player can do below it during a hand. */
+  Felt: ComponentType<TableProps<O, A, V>>;
+  Controls: ComponentType<TableProps<O, A, V>>;
+  Result: ComponentType<TableProps<O, A, V>>;
+  /** Display choices that only this game has. */
+  toggles?: readonly { key: 'rank'; label: MessageKey }[];
+  /** Whether it is this seat's turn, and whether it did well in the finished hand. */
+  turnOf: (hand: V) => number | null;
+  won: (hand: V, seat: number) => boolean;
+}

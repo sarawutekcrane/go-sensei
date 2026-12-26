@@ -58,7 +58,7 @@ test('friends play a whole game with a reload, a taken-back move, a pause and a 
   const stranger = await player(browser);
   await stranger.goto(`#/othello/online/${code}`);
   await stranger.getByRole('button', { name: 'เข้าร่วมเกม' }).click();
-  await expect(stranger.getByRole('alert')).toContainText('ผู้เล่นครบสองคนแล้ว');
+  await expect(stranger.getByRole('alert')).toContainText('ผู้เล่นครบแล้ว');
 });
 
 test('a player who stays away can be claimed against after the agreed wait, and time runs on the server', async ({ browser, request }) => {

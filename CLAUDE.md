@@ -29,6 +29,8 @@ For Go, `Go-Sensei-Claude-Code-GitHub-Master-Prompt-EN.md` is the specification.
 - `apps/web/src/games/<game>.tsx`: the entry of each game, loaded on demand and stored offline as one pack.
 - `apps/web/src/boards`: screens shared by the two-player board games other than Go.
 - `packages/board`: what those games' rules look like, and their online rooms. `packages/othello`, `packages/checkers`, `packages/makruk`: rules and AI. `packages/chess`: rules; the opponent is Stockfish in `apps/web/public/stockfish`, spoken to by `boards/stockfish.ts`. `boards/MoveBoard.tsx` moves pieces by tap or drag.
+- `apps/web/src/tables`: screens shared by the card games; `Card.tsx` draws the cards.
+- `packages/cards`: cards and the table for several people and computer players. `packages/poker`: rules and AI. Closed cards never leave the server except to their owner.
 - `packages/rules`: pure deterministic rules, scoring and SGF. No DOM, no network. Interpretations are in `docs/RULES.md`.
 - `packages/lessons`: lesson and puzzle content as data. New tasks need a goal the tests can verify.
 - `packages/ai`: engine-independent opponent code: levels, KataGo queries and move selection, the light fallback engine. No DOM.
