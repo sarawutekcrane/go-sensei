@@ -7,6 +7,9 @@ import type { Level, Look } from './def.ts';
 export interface Options {
   look: Look;
   legal: boolean;
+  /** Letters and numbers beside the board, and the difference in material. Only some games offer them. */
+  coords: boolean;
+  material: boolean;
   animate: boolean;
   sound: boolean;
   vibrate: boolean;
@@ -21,7 +24,7 @@ export interface Options {
 }
 
 const FIRST: Options = {
-  look: 'classic', legal: true, animate: true, sound: true, vibrate: true, saver: 'auto',
+  look: 'classic', legal: true, coords: true, material: true, animate: true, sound: true, vibrate: true, saver: 'auto',
   level: 1, auto: { level: 2, streak: 0 }, speed: 'normal', side: 0, time: null, grace: 300,
 };
 const key = (game: GameId) => `einsun-${game}-options`;

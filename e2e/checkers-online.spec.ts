@@ -1,5 +1,5 @@
 import { expect, test, type Browser } from '@playwright/test';
-import { GAME, at, play } from './checkers-moves.ts';
+import { GAME, at, play } from './moves.ts';
 
 const player = async (browser: Browser) => (await browser.newContext()).newPage();
 

@@ -6,3 +6,5 @@ export const at = (page: Page, square: number) => page.locator(`.square[data-at=
 export async function play(page: Page, path: readonly number[]) {
   for (const square of path) await at(page, square).click();
 }
+/** Moves such as "e2e4" as squares counted from a8. */
+export const line = (text: string) => text.split(' ').map((m) => [0, 2].map((i) => 'abcdefgh'.indexOf(m[i]!) + (8 - Number(m[i + 1])) * 8));

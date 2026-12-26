@@ -95,7 +95,7 @@ export function BoardSetup<S, M>({ def, mode }: { def: BoardDef<S, M>; mode: 'ai
             <p className="help">{t('makeOpenHelp')}</p>
           </>
         )}
-        <details className="rules"><summary>{t('boardLook')}</summary><div className="form"><DisplayOptions options={options} change={change} /></div></details>
+        <details className="rules"><summary>{t('boardLook')}</summary><div className="form"><DisplayOptions options={options} change={change} toggles={def.toggles} /></div></details>
         {problem && <p className="alert" role="alert">{t(problem)}</p>}
         <div className="form-action"><button className="btn primary big" disabled={busy} onClick={start}>{t(mode !== 'online' ? 'start' : busy ? 'connecting' : 'createRoom')}</button></div>
       </div>

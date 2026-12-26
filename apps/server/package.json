@@ -12,6 +12,7 @@
     "@go-sensei/board": "0.1.0",
     "@go-sensei/checkers": "0.1.0",
     "@go-sensei/online": "0.1.0",
+    "@go-sensei/chess": "0.1.0",
     "@go-sensei/makruk": "0.1.0",
     "@go-sensei/othello": "0.1.0",
     "@go-sensei/rules": "0.1.0"

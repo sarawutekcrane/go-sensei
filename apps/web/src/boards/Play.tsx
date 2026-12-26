@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { other, positions, undoLength, type Result, type Side } from '@go-sensei/board';
+import { other, outOfTime, positions, undoLength, type Result, type Side } from '@go-sensei/board';
 import { countAiGame } from '../account/ai-stats.ts';
 import type { MessageKey } from '../messages.ts';
 import { go } from '../router.ts';
 import { useSettings } from '../settings.tsx';
 import { Confirm, Page } from '../ui.tsx';
-import type { BoardDef, Think, Thought } from './def.ts';
+import type { BoardDef, Opponent, Think, Thought } from './def.ts';
 import { playSound, vibrate } from './effects.ts';
 import { Frame, ResultPanel } from './Frame.tsx';
 import { adapt, readOptions, saving, useOptions, writeOptions, type Options } from './options.ts';
@@ -80,7 +80,7 @@ function useRecord<S, M>(def: BoardDef<S, M>, initial: BoardRecord) {
 
 /** Asks the AI for a move in its own thread. Leaving the game or taking back a move stops it. */
 function useThinker<S, M>(def: BoardDef<S, M>, onStuck: () => void) {
-  const worker = useRef<Worker | null>(null);
+  const worker = useRef<Opponent | null>(null);
   const stop = () => {
     worker.current?.terminate();
     worker.current = null;
@@ -155,7 +155,7 @@ function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecor
   // Running out of time.
   useEffect(() => {
     if (!running) return;
-    const timer = setTimeout(() => commit(() => finish({ winner: other(turn), reason: 'time' })), Math.max(0, left![turn] - (Date.now() - since!)));
+    const timer = setTimeout(() => commit(() => finish(outOfTime(def.game, state))), Math.max(0, left![turn] - (Date.now() - since!)));
     return () => clearTimeout(timer);
   }, [running, since, moves]);
 
@@ -175,11 +175,11 @@ function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecor
 
   const names = ([0, 1] as const).map((s) => (ai ? t(ai.human === s ? 'you' : 'aiName') : t(def.sides[s]))) as [string, string];
   const notice = def.notice(state, t);
-  const about = [ai ? `AI · ${t('level')} ${ai.level}` : t('localTwo'), record.time ? t('minutes', { n: record.time / 60 }) : t('noTimeLimit'), t('autosaved')].join(' · ');
+  const about = [ai ? `${def.engine ?? 'AI'} · ${t('level')} ${ai.level}` : t('localTwo'), record.time ? t('minutes', { n: record.time / 60 }) : t('noTimeLimit'), t('autosaved')].join(' · ');
   return (
     <Frame def={def} state={state} names={names} options={options} change={change} about={about} leave={result ? null : 'leaveGame'}
       clock={left && { left, since: running ? since : null }}
-      board={<def.Board state={state} moves={moves.length} bottom={turned ? other(ai?.human ?? 0) : ai?.human ?? 0} active={mine && !result} legal={options.legal} animate={options.animate && !saving(options)} onMove={move} onRefuse={setMessage} />}
+      board={<def.Board state={state} moves={moves.length} bottom={turned ? other(ai?.human ?? 0) : ai?.human ?? 0} active={mine && !result} legal={options.legal} animate={options.animate && !saving(options)} options={options} onMove={move} onRefuse={setMessage} />}
       onTurn={def.turns && (() => setTurned(!turned))}
       menu={(close) => !result && <>{def.game.drawOffers && !ai && <button className="btn" onClick={() => { close(); setAgreeing(true); }}>{t('agreeDraw')}</button>}<button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button></>}>
       {failed && <p className="alert" role="alert">{t('saveFailed')}</p>}

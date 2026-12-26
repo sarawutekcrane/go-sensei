@@ -11,10 +11,10 @@ export const GAMES: readonly GameInfo[] = [
   { id: 'othello', name: 'othelloGame', about: 'aboutOthello', open: true },
   { id: 'checkers', name: 'checkersGame', about: 'aboutCheckers', open: true },
   { id: 'makruk', name: 'makrukGame', about: 'aboutMakruk', open: true },
-  { id: 'chess', name: 'chessGame', about: 'aboutChess', open: false },
+  { id: 'chess', name: 'chessGame', about: 'aboutChess', open: true },
   { id: 'poker', name: 'pokerGame', about: 'aboutPoker', open: false },
   { id: 'dummy', name: 'dummyGame', about: 'aboutDummy', open: false },
 ];
 
 /** Games with ranked play and a leaderboard. The server has the same list. */
-export const RATED: readonly GameId[] = ['othello', 'checkers', 'makruk'];
+export const RATED: readonly GameId[] = ['othello', 'checkers', 'makruk', 'chess'];

@@ -14,12 +14,20 @@ export interface BoardGame<S, M> {
   /** The next position, or null if the move is not legal. */
   play(state: S, move: M): S | null;
   outcome(state: S): Outcome | null;
+  /** Whether a side could still win. If not, the game is drawn when the other side runs out of time. */
+  canWin?(state: S, side: Side): boolean;
   /** Reads a move from an untrusted source; anything unexpected gives null. */
   readMove(value: unknown): M | null;
 }
 
 /** Any way a game can end: by the rules, or because a player resigned, ran out of time or left. */
 export interface Result { winner: Side | null; reason: string }
+
+/** The result when the side to move has run out of time. */
+export function outOfTime<S, M>(game: BoardGame<S, M>, state: S): Result {
+  const winner = other(game.turn(state));
+  return game.canWin?.(state, winner) === false ? { winner: null, reason: 'time-draw' } : { winner, reason: 'time' };
+}
 
 export class IllegalMove extends Error {}
 

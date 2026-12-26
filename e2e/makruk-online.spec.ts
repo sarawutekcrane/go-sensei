@@ -1,5 +1,5 @@
 import { expect, test, type Browser } from '@playwright/test';
-import { at, play } from './checkers-moves.ts';
+import { at, play } from './moves.ts';
 import { MATE, NO_BIA } from './makruk-moves.ts';
 
 const player = async (browser: Browser) => (await browser.newContext()).newPage();

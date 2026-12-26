@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { other, type Result, type Side } from '@go-sensei/board';
 import { go } from '../router.ts';
 import { useSettings } from '../settings.tsx';
@@ -12,9 +12,9 @@ import { saving, type Options } from './options.ts';
 type Change = (c: Partial<Options>) => void;
 
 /** Choices that change how the game looks and sounds, never how it goes. */
-export function DisplayOptions({ options, change }: { options: Options; change: Change }) {
+export function DisplayOptions({ options, change, toggles = [] }: { options: Options; change: Change; toggles?: BoardDef<never, never>['toggles'] }) {
   const { t } = useSettings();
-  const toggle = (label: MessageKey, key: 'legal' | 'animate' | 'sound' | 'vibrate') => (
+  const toggle = (label: MessageKey, key: 'legal' | 'coords' | 'material' | 'animate' | 'sound' | 'vibrate') => (
     <label className="toggle"><span>{t(label)}</span><input type="checkbox" role="switch" checked={options[key]} onChange={(e) => change({ [key]: e.target.checked })} /></label>
   );
   return (
@@ -23,6 +23,7 @@ export function DisplayOptions({ options, change }: { options: Options; change: 
         options={[{ value: 'classic', text: t('lookClassic') }, { value: 'wood', text: t('lookWood') }, { value: 'modern', text: t('lookModern') }]} />
       <div className="toggles">
         {toggle('showLegal', 'legal')}
+        {toggles.map(({ key, label }) => <Fragment key={key}>{toggle(label, key)}</Fragment>)}
         {toggle('animation', 'animate')}
         {toggle('sound', 'sound')}
         {canVibrate && toggle('vibration', 'vibrate')}
@@ -106,7 +107,7 @@ export function Frame<S, M>({ def, state, names, clock, board, options, change, 
       <section className="controls">
         {clock && <Clocks left={clock.left} since={clock.since} turn={turn} names={names} />}
         {children}
-        {def.Extra && <def.Extra state={state} />}
+        {def.Extra && <def.Extra state={state} options={options} />}
       </section>
       {leaving && <Confirm text={t(leave ?? 'leaveGame')} action={t('leave')} onClose={() => setLeaving(false)} onConfirm={() => go(def.id)} />}
       {open && (
@@ -114,7 +115,7 @@ export function Frame<S, M>({ def, state, names, clock, board, options, change, 
           <p className="help">{about}</p>
           {menu?.(close)}
           {onTurn && <button className="btn" onClick={() => { close(); onTurn(); }}>{t('turnBoard')}</button>}
-          <DisplayOptions options={options} change={change} />
+          <DisplayOptions options={options} change={change} toggles={def.toggles} />
           <ThemeChoice />
           <Fullscreen />
           <details className="rules"><summary>{t('howToPlay')}</summary>{def.rules.map((k) => <p key={k}>{t(k)}</p>)}</details>

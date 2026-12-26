@@ -104,7 +104,7 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
     <Frame def={def} state={state} names={names} options={options} change={change} about={about}
       leave={result ? null : clock?.running ? 'leaveOnlineTimed' : 'leaveOnline'}
       clock={clock && { left: clock.left, since: running ? at - clock.spent : null }}
-      board={<def.Board state={state} moves={count} bottom={turned ? other(you) : you} active={ready && !result && !paused && turn === you} legal={options.legal} animate={options.animate && !saving(options)}
+      board={<def.Board state={state} moves={count} bottom={turned ? other(you) : you} active={ready && !result && !paused && turn === you} legal={options.legal} animate={options.animate && !saving(options)} options={options}
         onMove={(m) => send({ type: 'move', move: m })} onRefuse={setMessage} />}
       onTurn={def.turns && (() => setTurned(!turned))}
       menu={(close) => (

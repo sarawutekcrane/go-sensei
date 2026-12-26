@@ -29,6 +29,7 @@ function licenseTexts(): string {
   return [
     readFileSync(new URL('../../THIRD_PARTY_NOTICES.md', import.meta.url), 'utf8'),
     `KataGo WebAssembly build\n\n${readFileSync(`${enginePackage}LICENSE.md`, 'utf8')}\n\n${readFileSync(`${enginePackage}source/THIRD-PARTY-NOTICES.txt`, 'utf8')}`,
+    `Stockfish.js 19.0.2 (GPL-3.0). Source: https://github.com/nmrugg/stockfish.js and https://github.com/official-stockfish/Stockfish\n\n${readFileSync(new URL('./licenses/GPL-3.0.txt', import.meta.url), 'utf8')}`,
     `React\n\n${beside('react', 'LICENSE')}`,
     `IBM Plex Sans Thai\n\n${beside('@fontsource/ibm-plex-sans-thai/package.json', 'LICENSE')}`,
   ].join(`\n\n${'='.repeat(72)}\n\n`);
@@ -102,13 +103,14 @@ function offlineShell(): Plugin {
       for (const f of files) hash.update(f).update(readFileSync(`${outDir}/${f}`));
 
       // Workers and other files a game loads later appear by name in its code.
-      const scripts = files.filter((f) => f.endsWith('.js'));
+      const scripts = files.filter((f) => /\.(js|wasm)$/.test(f));
       const reach = (from: string) => {
         const seen = new Set<string>();
         const queue = [from];
         for (let f = queue.pop(); f; f = queue.pop()) {
           if (seen.has(f) || shell.has(f)) continue;
           seen.add(f);
+          if (f.endsWith('.wasm')) continue;
           const code = readFileSync(`${outDir}/${f}`, 'utf8');
           queue.push(...scripts.filter((s) => code.includes(s.slice(s.lastIndexOf('/') + 1))));
         }
