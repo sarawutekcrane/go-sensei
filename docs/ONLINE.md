@@ -23,7 +23,7 @@ VITE_ONLINE_URL=http://localhost:8787 npm run dev
 ```
 `npm run test:e2e` starts both by itself.
 
-## Deployment (not done yet)
-1. The owner creates a free Cloudflare account and, under Workers & Pages, imports this repository from GitHub with the project name `go-sensei`, root directory `apps/server` and deploy command `npm run deploy`.
-2. Set `VITE_ONLINE_URL` to the Worker's address in the build step of `.github/workflows/pages.yml`. Without it the site is built with online rooms switched off.
-3. Test a game on the live site.
+## Deployment
+- Server: https://go-sensei.sarawut-ekcrane.workers.dev, on the owner's free Cloudflare account. Cloudflare builds it from this repository (root directory `apps/server`, deploy command `npm run deploy`).
+- Site: `VITE_ONLINE_URL` in the build step of `.github/workflows/pages.yml` holds the server's address. Without it the site is built with online rooms switched off.
+- Live test: `E2E_URL=https://sarawutekcrane.github.io/go-sensei/ E2E_ONLINE_URL=https://go-sensei.sarawut-ekcrane.workers.dev npx playwright test --project online`. The whole file creates more rooms than the limit of 10 a minute, so run it in parts with `-g`.

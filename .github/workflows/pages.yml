@@ -25,6 +25,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+        env:
+          # The room server. Remove this line to build the site with online rooms switched off.
+          VITE_ONLINE_URL: https://go-sensei.sarawut-ekcrane.workers.dev
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
