@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { Profile } from '@go-sensei/ai';
 import { MESSAGES, type MessageKey } from './messages.ts';
 
 export interface Settings {
@@ -7,9 +8,11 @@ export interface Settings {
   /** Tap once to preview and again to place. "auto" enables it on 19x19 only. */
   confirm: 'auto' | 'on' | 'off';
   coordinates: boolean;
+  /** Search effort per move for offline AI. */
+  profile: Profile;
 }
 
-const DEFAULTS: Settings = { lang: 'th', theme: 'classic', confirm: 'auto', coordinates: true };
+const DEFAULTS: Settings = { lang: 'th', theme: 'classic', confirm: 'auto', coordinates: true, profile: 'balanced' };
 const KEY = 'go-sensei-settings';
 
 function load(): Settings {

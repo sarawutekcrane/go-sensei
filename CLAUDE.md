@@ -20,6 +20,8 @@
 
 ## Layout
 - `packages/rules`: pure deterministic rules, scoring and SGF. No DOM, no network. Interpretations are in `docs/RULES.md`.
+- `packages/ai`: engine-independent opponent code: levels, KataGo queries and move selection, the light fallback engine. No DOM.
+- `apps/web/src/ai`: engine install and storage, workers, providers. The KataGo pack is defined in `engine-manifest.ts`.
 - `apps/web`: React + Vite PWA, served from `/go-sensei/`, hash routing. `src/sw.template.js` is the service worker.
 - `e2e`: Playwright tests against the production build.
 - `docs/STATUS.md`: phase checklist, evidence and known limits. Update it with every feature.
@@ -33,6 +35,7 @@ npm run dev          # http://localhost:5173/go-sensei/
 npm run typecheck
 npm test             # unit tests
 npm run build
+node scripts/calibrate.ts k2 k1 4   # play levels against each other with real KataGo
 npm run test:e2e     # needs a build first; E2E_URL=<site> tests a deployed site
 ```
 

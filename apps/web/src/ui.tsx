@@ -16,15 +16,15 @@ export function Page({ title, children }: { title: string; children: ReactNode }
 }
 
 export function Choice<T extends string | number>({ label, value, options, onChange }: {
-  label: string; value: T; options: { value: T; text: string; sub?: string }[]; onChange: (v: T) => void;
+  label: string; value: T; options: { value: T; text: string; sub?: string; disabled?: boolean }[]; onChange: (v: T) => void;
 }) {
   return (
     <fieldset className="choice">
       <legend>{label}</legend>
       <div className="choice-row">
         {options.map((o) => (
-          <label key={o.value} className={o.value === value ? 'selected' : ''}>
-            <input type="radio" checked={o.value === value} onChange={() => onChange(o.value)} name={label} />
+          <label key={o.value} className={`${o.value === value ? 'selected' : ''} ${o.disabled ? 'disabled' : ''}`}>
+            <input type="radio" checked={o.value === value} disabled={o.disabled} onChange={() => onChange(o.value)} name={label} />
             <span>{o.text}</span>{o.sub && <small>{o.sub}</small>}
           </label>
         ))}

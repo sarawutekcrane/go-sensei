@@ -5,6 +5,7 @@ A Go (Baduk/Weiqi, หมากล้อม) game for the browser, Thai first, b
 **Play:** https://sarawutekcrane.github.io/go-sensei/
 
 ## What works now
+- Play against AI entirely on the device: KataGo after a one-time 12 MB install, or a small built-in engine that needs no download
 - Two players on one device, on 9×9, 13×13 or 19×19
 - Chinese (area) and Japanese (territory) rules, editable komi, handicap stones
 - Captures, ko, superko, suicide checks, dead-stone and seki marking, agreed scoring

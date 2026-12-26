@@ -7,8 +7,8 @@ import { useOnline, usePwa } from '../pwa.ts';
 import { useSettings } from '../settings.tsx';
 import { listGames, type GameRecord } from '../storage.ts';
 
-const MENU: { key: MessageKey; to: string }[] = [{ key: 'history', to: 'history' }, { key: 'settings', to: 'settings' }];
-const PLANNED: MessageKey[] = ['playAi', 'offlineAi', 'playFriend', 'learn', 'puzzles'];
+const MENU: { key: MessageKey; to: string }[] = [{ key: 'offlineAi', to: 'offline-ai' }, { key: 'history', to: 'history' }, { key: 'settings', to: 'settings' }];
+const PLANNED: MessageKey[] = ['playFriend', 'learn', 'puzzles'];
 
 export function Home() {
   const { t } = useSettings();
@@ -34,10 +34,11 @@ export function Home() {
         <button className="continue" onClick={() => go(`game/${current.record.id}`)}>
           <Board size={current.state.config.size} board={current.state.board} coordinates={false} label="" />
           <span><strong>{t('continueGame')}</strong>
-            <small>{current.record.config.size}×{current.record.config.size} · {t(current.record.config.rules)} · {t('moveNo', { n: current.record.actions.length + 1 })}</small></span>
+            <small>{current.record.ai && `${t('playAi')} · `}{current.record.config.size}×{current.record.config.size} · {t(current.record.config.rules)} · {t('moveNo', { n: current.record.actions.length + 1 })}</small></span>
         </button>
       )}
-      <button className="btn primary big" onClick={() => go('local')}>{t('localTwo')}</button>
+      <button className="btn primary big" onClick={() => go('ai')}>{t('playAi')}</button>
+      <button className="btn big" onClick={() => go('local')}>{t('localTwo')}</button>
       <nav className="menu">
         {MENU.map(({ key, to }) => <button key={key} onClick={() => go(to)}><span>{t(key)}</span><span aria-hidden="true">›</span></button>)}
       </nav>

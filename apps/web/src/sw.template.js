@@ -23,6 +23,6 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
-  const key = event.request.mode === 'navigate' ? BASE : event.request;
+  const key = event.request.mode === 'navigate' && !URLS.includes(url.pathname) ? BASE : event.request;
   event.respondWith(caches.open(CACHE).then((c) => c.match(key, { ignoreVary: true })).then((hit) => hit ?? fetch(event.request)));
 });
