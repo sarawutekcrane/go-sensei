@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { boardGames, type BoardRecord } from '../boards/records.ts';
 import { GameIcon } from '../GameIcon.tsx';
-import { GAMES } from '../games.ts';
+import { GAMES, type GameId } from '../games.ts';
 import { useOnline } from '../pwa.ts';
 import { go } from '../router.ts';
 import { useSettings } from '../settings.tsx';
@@ -17,10 +18,22 @@ function useGoGame() {
   return game;
 }
 
+/** The latest unfinished game of each board game other than Go. */
+function useBoardGames() {
+  const [games, setGames] = useState<BoardRecord[]>([]);
+  useEffect(() => {
+    let live = true;
+    boardGames.list().then((all) => { if (live) setGames(all.filter((g) => !g.result)); }, () => undefined);
+    return () => { live = false; };
+  }, []);
+  return (id: GameId) => games.find((g) => g.game === id);
+}
+
 export function Hub() {
   const { t } = useSettings();
   const online = useOnline();
   const current = useGoGame();
+  const boards = useBoardGames();
   return (
     <main className="home hub">
       <header>
@@ -38,6 +51,11 @@ export function Hub() {
                 {t('continueGame')} <small>{current.config.size}×{current.config.size} · {t('moveNo', { n: current.actions.length + 1 })}</small>
               </button>
             )}
+            {[boards(id)].map((g) => g && (
+              <button key={g.id} className="btn resume" onClick={() => go(`${id}/game/${g.id}`)}>
+                {t('continueGame')} <small>{g.ai ? 'AI' : t('localTwo')} · {t('moveNo', { n: g.moves.length + 1 })}</small>
+              </button>
+            ))}
           </li>
         ))}
       </ul>

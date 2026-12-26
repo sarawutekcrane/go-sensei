@@ -3,17 +3,16 @@ import { LEVELS, type EngineId, type Level } from '@go-sensei/ai';
 import { HANDICAP_KOMI, RULE_PROFILES, maxHandicap, type BoardSize, type Color, type RuleSet, type TimeControl } from '@go-sensei/rules';
 import { installState } from '../ai/engine-store.ts';
 import { go } from '../router.ts';
-import { stored } from '../env.ts';
 import type { MessageKey } from '../messages.ts';
 import { createRoom } from '../online.ts';
 import { useSettings } from '../settings.tsx';
 import { createGame, saveGame } from '../storage.ts';
 import { TimeChoice } from '../Clock.tsx';
-import { problemText } from './Online.tsx';
+import { problemText } from './Rooms.tsx';
 import { Choice, CoachChoice, Page } from '../ui.tsx';
 
 interface Choices { size: BoardSize; rules: RuleSet; handicap: number; komi: number | null; human: Color | 'random'; level: Level; time: TimeControl | null }
-const LAST = stored('go-sensei-setup');
+const LAST = 'go-sensei-setup';
 
 /** The settings of the last game that was started, so the next one is two taps away. */
 function lastChoices(): Choices {

@@ -1,4 +1,5 @@
 # Software Requirements Specification — EinsUn Game Center
+> **Updated 26 December 2026 (P1 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** games are released to the one production website as soon as they are finished and tested. Approval per game, separate preview sites and waiting for acceptance, wherever this file mentions them, no longer apply.
 **v1.0 | 2026-12-26 | Approved decision baseline; implementation not authorized by this document.**
 
 ## 1 Purpose and scope
@@ -82,6 +83,6 @@ No new feature questionnaire is required now. Owner-approved Dummy profile is su
 2. Before corresponding engine: verified Thai checkers/Makruk/chess standard rules source/version and fixtures; licensing for engines/assets. If ambiguous, obtain specific Owner ruling. Poker technical rule profile, Dummy interpretation checkpoints.
 3. Before auth: provider supports Google + email and lifecycle within free tier; no paid fallback; confirm if email verification/reset cannot be provided free.
 4. Before online/mixed release: measured room and AI resource budgets, reconnect/clock policy, server secret projection, quotas. Before Ranked: Elo K/rounding/minimum policy, abandon/draw adjudication, atomic rating and leaderboard correctness; no new game Ranked until these pass.
-5. Before release: approved route preservation, no critical regression, compatible storage migration+rollback, actual browser evidence and Owner initial release approval.
+5. Before release: approved route preservation, no critical regression, compatible storage migration+rollback, and actual browser evidence. No approval per game (P1.2).
 
 Analysis of rules consistency is document-level, not tested source code or live service evidence. This package confers no permission to deploy or modify GitHub on its own.

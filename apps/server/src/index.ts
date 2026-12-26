@@ -3,13 +3,24 @@ import {
   CLOSE_DENIED, CLOSE_GONE, CLOSE_TOO_FAST, CODE, TOKEN, clockView, deadline, expire, handle, newRoom, parseConfig, parseMessage,
   type Room, type RoomView, type ServerMessage,
 } from '@go-sensei/online';
+import { readSettings } from '@go-sensei/board';
+import { othello } from '@go-sensei/othello';
 import type { Color, GameConfig } from '@go-sensei/rules';
+import { Budget, boardRoom, boardRoute, type RoomStub } from './board-room.ts';
+import { DAY, MAX_MESSAGES, MAX_SOCKETS, WINDOW, newCode, readBody, sha256 } from './shared.ts';
+
+export { Budget };
+export class OthelloRoom extends boardRoom(othello) {}
 
 interface Env {
   ROOMS: DurableObjectNamespace<GameRoom>;
   CREATE_LIMIT: RateLimit;
   JOIN_LIMIT: RateLimit;
   ALLOWED_ORIGINS: string;
+  OTHELLO_ROOMS: DurableObjectNamespace<OthelloRoom>;
+  BUDGET: DurableObjectNamespace<Budget>;
+  /** Most rooms per day for all games other than Go. */
+  ROOM_BUDGET: number;
 }
 
 interface Stored {
@@ -20,17 +31,8 @@ interface Stored {
   updatedAt: number;
 }
 
-const DAY = 86_400_000;
 /** An invitation nobody accepts is deleted after a day, any other room 30 days after its last change. */
 const lifetime = (s: Stored) => (s.seats.B && s.seats.W ? 30 * DAY : DAY);
-const MAX_SOCKETS = 12;
-const MAX_MESSAGES = 60;
-const WINDOW = 10_000;
-
-const sha256 = async (text: string) => {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-};
 
 /** One game. Cloudflare runs exactly one instance per room, so commands are handled strictly one after another. */
 export class GameRoom extends DurableObject<Env> {
@@ -169,24 +171,17 @@ export class GameRoom extends DurableObject<Env> {
   }
 }
 
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 letters without look-alikes: 50 bits per code.
-const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => ALPHABET[b % 32]).join('');
-
-async function readBody(request: Request): Promise<Record<string, unknown> | null> {
-  const text = await request.text();
-  if (text.length > 1_000) return null;
-  try {
-    const v: unknown = JSON.parse(text);
-    return typeof v === 'object' && v !== null ? v as Record<string, unknown> : null;
-  } catch {
-    return null;
-  }
-}
-
 async function route(request: Request, env: Env): Promise<Response> {
-  const [, rooms, code, action, extra] = new URL(request.url).pathname.split('/');
-  if (rooms !== 'rooms' || extra !== undefined) return new Response(null, { status: 404 });
+  const [, rooms, code, action, extra, ...more] = new URL(request.url).pathname.split('/');
   const address = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const { OTHELLO_ROOMS, BUDGET, ROOM_BUDGET } = env;
+  if (rooms === 'othello' && more.length === 0) {
+    return boardRoute(request, address, [code, action, extra].filter((x) => x !== undefined), {
+      room: (c) => OTHELLO_ROOMS.getByName(c) as unknown as RoomStub, readSettings, createLimit: env.CREATE_LIMIT, joinLimit: env.JOIN_LIMIT,
+      budget: () => BUDGET.getByName('rooms').take(ROOM_BUDGET),
+    });
+  }
+  if (rooms !== 'rooms' || extra !== undefined) return new Response(null, { status: 404 });
   const allowed = await (code === undefined ? env.CREATE_LIMIT : env.JOIN_LIMIT).limit({ key: address });
   if (!allowed.success) return Response.json({ error: 'too-many' }, { status: 429 });
 

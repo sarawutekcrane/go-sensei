@@ -7,9 +7,11 @@
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": false },
-  "vars": { "ALLOWED_ORIGINS": "https://sarawutekcrane.github.io" },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+  // ROOM_BUDGET is the most rooms a day for all games other than Go, so that Go keeps its share of the free plan.
+  "vars": { "ALLOWED_ORIGINS": "https://sarawutekcrane.github.io", "ROOM_BUDGET": 200 },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "OTHELLO_ROOMS", "class_name": "OthelloRoom" }, { "name": "BUDGET", "class_name": "Budget" }] },
+  // Applied migrations are never edited or removed; a rollback keeps them.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }, { "tag": "v2", "new_sqlite_classes": ["OthelloRoom", "Budget"] }],
   // Per address and per minute, at each Cloudflare location.
   "ratelimits": [
     { "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
@@ -18,8 +20,9 @@
   "env": {
     // Used only by the browser tests on this machine.
     "test": {
-      "vars": { "ALLOWED_ORIGINS": "http://localhost:4174 http://localhost:5173" },
-      "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
+      "vars": { "ALLOWED_ORIGINS": "http://localhost:4174 http://localhost:5173", "ROOM_BUDGET": 1000 },
+      "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }, { "name": "OTHELLO_ROOMS", "class_name": "OthelloRoom" }, { "name": "BUDGET", "class_name": "Budget" }] },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "OthelloRoom", "Budget"] }],
       "ratelimits": [
         { "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 1000, "period": 60 } },
         { "name": "JOIN_LIMIT", "namespace_id": "1002", "simple": { "limit": 1000, "period": 60 } }

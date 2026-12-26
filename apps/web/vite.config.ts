@@ -6,8 +6,6 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { KATAGO } from './src/ai/engine-manifest.ts';
 
-/** The preview build holds games the owner has not released yet. It is served beside the real site and shares nothing with it. */
-const preview = process.env.VITE_PREVIEW === '1';
 const base = process.env.BASE_PATH ?? '/go-sensei/';
 /** The room server's address. Without it the site is built with online rooms switched off. */
 const onlineUrl = process.env.VITE_ONLINE_URL ?? '';
@@ -76,7 +74,6 @@ function offlineShell(): Plugin {
     apply: 'build',
     transformIndexHtml: () => [
       { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' },
-      ...(preview ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' }, injectTo: 'head' as const }] : []),
     ],
     generateBundle(_options, bundle) {
       if (this.environment.config.isWorker) return;
@@ -94,10 +91,6 @@ function offlineShell(): Plugin {
       }
     },
     closeBundle() {
-      if (preview) {
-        const manifest = `${outDir}/manifest.webmanifest`;
-        writeFileSync(manifest, readFileSync(manifest, 'utf8').replaceAll('/go-sensei/', base).replace('EinsUn Game Center', 'EinsUn Preview').replace('"EinsUn"', '"EinsUn Preview"'));
-      }
       const files = readdirSync(outDir, { recursive: true, withFileTypes: true })
         .filter((f) => f.isFile() && f.name !== 'sw.js' && !f.name.endsWith('.map'))
         .map((f) => `${f.parentPath}/${f.name}`.slice(outDir.length + 1))
@@ -129,7 +122,7 @@ function offlineShell(): Plugin {
         .replace('__VERSION__', JSON.stringify(hash.digest('hex').slice(0, 12)))
         .replace('__SHELL__', JSON.stringify(files.filter((f) => !packed.has(f)).map(url)))
         .replace('__PACKS__', JSON.stringify(Object.fromEntries(Object.entries(packs).map(([game, list]) => [game, list.map(url)]))))
-        .replace('__PREFIX__', JSON.stringify(preview ? 'preview-' : 'go-sensei-'))
+        .replace('__PREFIX__', JSON.stringify('go-sensei-'))
         .replace('__BASE__', JSON.stringify(base)));
     },
   };

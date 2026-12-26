@@ -10,6 +10,13 @@ Two friends play on separate devices through a room link. No account is needed. 
 - In a timed game the server measures every turn on its own clock and sets an alarm for the moment the time runs out. Time keeps running while a player is disconnected.
 - A finished game is copied to both devices.
 
+## Rooms of the other board games
+`packages/board` has the rules of a room for any two-player board game, and `apps/server/src/board-room.ts` its Durable Object. Each game has its own class, address (`/othello/rooms`) and storage; Go keeps its older room unchanged. They differ from Go's rooms:
+- Taking back, pausing and a rematch need the other player's consent. A rematch stays in the room and swaps sides, up to 20 games.
+- The clock is a total for each side and stops during a pause.
+- The host sets how long a disconnected player is waited for. After that the other player may end the game and win, or go on waiting.
+- All of them together may open `ROOM_BUDGET` rooms a day. When it is used up, new rooms wait until 00:00 UTC and Go's rooms still open.
+
 ## Privacy and limits
 - A player is known only by a random secret kept on their device. The server stores its SHA-256, never the secret. No name, email or address is stored. Clearing the browser's data loses access to unfinished rooms.
 - A room has two seats. Others cannot watch, and a room code is one of about 10^15.

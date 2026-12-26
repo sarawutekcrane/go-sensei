@@ -22,3 +22,13 @@ Two passes in a row open scoring. Players mark dead groups and both must accept;
 - Under Japanese rules, points shared by both sides should be filled before accepting. The screen shows how many remain.
 - Japanese rules let the opponent of the player asking to resume move first. This app keeps normal turn order.
 - Rare Japanese rulings (bent four in the corner, moonshine life, "both players lose") are not adjudicated. Players settle the status by marking.
+
+# Othello
+Source: World Othello Federation, [official rules](https://www.worldothello.org/about/about-othello/othello-rules/official-rules/english), read on 26 December 2026.
+
+- 8×8, Black on D5 and E4, White on D4 and E5, Black moves first. A1 is the top left corner.
+- A move must trap at least one opposing disc in a straight line, and turns over all trapped discs in all directions. Discs are never turned over in chains.
+- Without a legal move the turn is skipped automatically. Passing by choice is not possible.
+- The game ends when neither side can move. More discs wins, an equal count is a draw. Empty squares are not added to the winner's count, although tournaments do that.
+- Running out of time, resigning, or staying away longer than the room allows loses the game, whatever the discs show. There is no draw by agreement.
+- Taking back a move returns to the player's own last turn.

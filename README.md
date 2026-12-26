@@ -1,6 +1,6 @@
 # EinsUn Game Center
 
-Board and card games for the browser, Thai first with English, built to keep working offline. It is a prototype for personal use and friends. Go (หมากล้อม) is playable now; Othello, Thai checkers, Makruk, chess, poker and Thai Dummy are planned. Status: [docs/einsun/PROJECT_STATUS.md](docs/einsun/PROJECT_STATUS.md).
+Board and card games for the browser, Thai first with English, built to keep working offline. It is a prototype for personal use and friends. Go (หมากล้อม) and Othello are playable now; Thai checkers, Makruk, chess, poker and Thai Dummy are planned. Status: [docs/einsun/PROJECT_STATUS.md](docs/einsun/PROJECT_STATUS.md).
 
 **Play:** https://sarawutekcrane.github.io/go-sensei/
 

@@ -220,7 +220,6 @@ dialog .row { margin-top: 16px; }
 }
 
 /* Game center */
-.preview-note { padding: 4px 12px; background: var(--accent-strong); color: var(--bg); font-size: 0.8125rem; text-align: center; }
 .loading { padding: 24px; text-align: center; }
 .to-hub { justify-self: start; margin: -12px 0 -8px -8px; }
 .game-icon { flex: none; width: 56px; height: 56px; border-radius: 14px; background: var(--tile); }

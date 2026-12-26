@@ -42,6 +42,7 @@ test('only an opened game is stored for offline play, and it can be removed with
   await expect(page.getByText('พร้อมเล่นออฟไลน์')).toHaveCount(0);
   expect(await packs()).toBe(0);
 
+  await (await context.newCDPSession(page)).send('Network.clearBrowserCache'); // GitHub Pages lets the browser keep files for ten minutes.
   await context.setOffline(true);
   await page.goto('#/');
   await page.reload();
