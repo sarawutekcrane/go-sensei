@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { LESSONS, PUZZLES, type Step, type Text } from '@go-sensei/lessons';
 import { fromDiagram, parsePoint, play, pointLabel, whyIllegal, type GameState, type Point } from '@go-sensei/rules';
-import { go } from '../App.tsx';
+import { go } from '../router.ts';
 import { Board } from '../Board.tsx';
 import type { MessageKey } from '../messages.ts';
 import { loadProgress, markDone } from '../progress.ts';
@@ -21,7 +21,7 @@ function TopicList({ title, intro, prefix, items }: { title: MessageKey; intro: 
   const done = loadProgress();
   const count = items.filter((i) => done.has(`${prefix}/${i.id}`)).length;
   return (
-    <Page title={t(title)}>
+    <Page back="go" title={t(title)}>
       <p className="help">{t(intro)} · {t('progressDone', { n: count, m: items.length })}</p>
       <nav className="menu">
         {items.map((item, n) => (

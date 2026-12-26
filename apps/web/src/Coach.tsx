@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { areaOf, type Advice } from '@go-sensei/coach';
 import type { GameState } from '@go-sensei/rules';
 import { askCoach } from './ai/coach.ts';
-import { go } from './App.tsx';
+import { go } from './router.ts';
 import { leadText, moveName, reasons } from './coach-text.ts';
 import { useSettings } from './settings.tsx';
 

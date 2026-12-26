@@ -41,7 +41,7 @@ async function putKataGoGame(page: Page, actions: object[]) {
 }
 
 async function startAi(page: Page, level: string) {
-  await page.goto('');
+  await page.goto('#/go');
   await page.getByRole('button', { name: 'เล่นกับ AI', exact: true }).click();
   await page.getByText(level, { exact: true }).click();
   await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
@@ -114,7 +114,7 @@ test('KataGo proposes dead stones and the player confirms the result', async ({ 
 });
 
 test('when KataGo cannot run, the same game continues with the light engine', async ({ page }) => {
-  await page.goto('');
+  await page.goto('#/go');
   await putKataGoGame(page, [{ type: 'play', color: 'B', x: 4, y: 4 }]); // KataGo is not installed here.
   await page.goto('#/game/fixture');
   await page.getByRole('button', { name: 'เล่นต่อด้วยเอนจินเบา' }).click();

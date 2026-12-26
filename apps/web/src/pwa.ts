@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import type { GameId } from './games.ts';
 
 let waiting: ServiceWorker | null = null;
-let shellReady = false;
+/** Games whose files are on this device, so they open without a network. */
+let offline: readonly GameId[] = [];
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
@@ -16,14 +18,28 @@ export function registerServiceWorker() {
     check();
     reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', check));
   }).catch(() => undefined); // The game still works online without a service worker.
-  navigator.serviceWorker.ready.then(() => {
-    shellReady = true;
-    notify();
-  });
+  ask({ type: 'packs' });
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController) location.reload();
   });
 }
+
+/** Sends a request about game files to the service worker, which answers with the games it now holds. */
+function ask(message: { type: 'packs' } | { type: 'pack'; game: GameId; on: boolean }) {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.ready.then((reg) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = (e: MessageEvent<GameId[]>) => {
+      offline = e.data;
+      notify();
+      port1.close();
+    };
+    reg.active?.postMessage(message, [port2]);
+  }).catch(() => undefined);
+}
+
+export const keepOffline = (game: GameId) => ask({ type: 'pack', game, on: true });
+export const removeOffline = (game: GameId) => ask({ type: 'pack', game, on: false });
 
 export const applyUpdate = () => waiting?.postMessage('activate-update');
 
@@ -34,7 +50,7 @@ export function usePwa() {
     listeners.add(l);
     return () => void listeners.delete(l);
   }, []);
-  return { updateReady: waiting !== null, shellReady };
+  return { updateReady: waiting !== null, offline };
 }
 
 export function useOnline() {

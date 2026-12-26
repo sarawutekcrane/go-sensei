@@ -4,7 +4,7 @@ import { stone, tap } from './helpers.ts';
 /** One minute each, then three periods of 30 seconds, on a clock the test controls. */
 async function start(page: Page, mode: string) {
   await page.clock.install();
-  await page.goto('');
+  await page.goto('#/go');
   await page.getByRole('button', { name: mode }).click();
   await page.getByText('จับเวลา', { exact: true }).click();
   await page.getByLabel('เวลาหลักของแต่ละฝ่าย').selectOption('1');

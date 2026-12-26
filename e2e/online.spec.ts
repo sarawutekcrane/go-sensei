@@ -8,7 +8,7 @@ const SITE = new URL(process.env.E2E_URL ?? 'http://localhost:4174').origin;
 const player = async (browser: Browser) => (await browser.newContext({ permissions: ['clipboard-write'] })).newPage();
 
 async function createRoom(page: Page, timed = false): Promise<string> {
-  await page.goto('');
+  await page.goto('#/go');
   await page.getByRole('button', { name: 'เล่นกับเพื่อนออนไลน์' }).click();
   await page.getByRole('button', { name: 'สร้างห้อง' }).click();
   if (timed) await page.getByText('จับเวลา', { exact: true }).click();
@@ -141,7 +141,7 @@ test('the server refuses other websites, unknown rooms and invalid settings', as
 
 test('the player is told when the friend leaves and when they return', async ({ browser }) => {
   const { black, white, code } = await startGame(browser);
-  await white.goto('#/');
+  await white.goto('#/go');
   await expect(black.getByText('เพื่อนไม่ได้อยู่ในห้องตอนนี้')).toBeVisible();
   await white.goto('#/online');
   await white.getByRole('button', { name: new RegExp(code) }).click();
@@ -162,7 +162,7 @@ test('the server keeps the time and ends the game while the player to move is aw
   await expect(stone(white, 'B-E5')).toBeVisible();
   await tap(white, 2, 2);
   await expect(stone(black, 'W-C7')).toBeVisible();
-  await black.goto('#/');
+  await black.goto('#/go');
   await expect(white.getByText('นาฬิกายังเดินต่อ')).toBeVisible();
   await expect(white.getByTestId('result')).toHaveText('ขาวชนะ อีกฝ่ายหมดเวลา', { timeout: 15_000 });
 });

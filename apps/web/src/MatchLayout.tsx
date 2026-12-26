@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Color, GameState } from '@go-sensei/rules';
-import { go } from './App.tsx';
+import { go } from './router.ts';
 import { useTimeText } from './Clock.tsx';
 import { useSettings } from './settings.tsx';
 import type { Opponent } from './storage.ts';
-import { BoardOptions, Sheet, StoneIcon, useColorName } from './ui.tsx';
+import { BoardOptions, Sheet, StoneIcon, ThemeChoice, useColorName } from './ui.tsx';
 
 const MAX_ZOOM = 3;
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(1, z));
@@ -79,7 +79,7 @@ export function MatchLayout({ state, ai, names, turn, clocks, board, children, t
   variant?: 'fixed' | 'flow';
   /** Keeps the toolbar next to the board when long content follows. */
   toolsFirst?: boolean;
-  /** Where the arrow leads, when that is not the home screen. */
+  /** Where the arrow leads, when that is not Go's home screen. */
   back?: string;
 }) {
   const { t } = useSettings();
@@ -94,7 +94,7 @@ export function MatchLayout({ state, ai, names, turn, clocks, board, children, t
   return (
     <main className={`match ${variant} ${clocks ? 'timed' : ''}`}>
       <header className="match-bar">
-        <button className="btn quiet icon" aria-label={t(back === undefined ? 'home' : 'back')} onClick={() => go(back ?? '')}>
+        <button className="btn quiet icon" aria-label={t(back === undefined ? 'home' : 'back')} onClick={() => go(back ?? 'go')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
         {title ? <h1>{title}</h1> : (['B', 'W'] as const).map((c) => (
@@ -121,6 +121,7 @@ export function MatchLayout({ state, ai, names, turn, clocks, board, children, t
             {ai && <><br />{t('engine')}: {ai.engine === 'katago' ? 'KataGo' : t('lightName')} · {t('level')} {ai.level}</>}<br />{t('autosaved')}</p>
           {menu?.(close)}
           <BoardOptions />
+          <ThemeChoice />
         </Sheet>
       )}
     </main>

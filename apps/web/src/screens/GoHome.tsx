@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react';
 import { replay, type GameState } from '@go-sensei/rules';
-import { go } from '../App.tsx';
+import { go } from '../router.ts';
 import { Board } from '../Board.tsx';
+import { GameIcon } from '../GameIcon.tsx';
 import type { MessageKey } from '../messages.ts';
-import { ONLINE_URL } from '../online.ts';
+import { ONLINE_URL } from '../env.ts';
 import { useOnline, usePwa } from '../pwa.ts';
 import { useSettings } from '../settings.tsx';
 import { listGames, type GameRecord } from '../storage.ts';
 
-const MENU: { key: MessageKey; to: string }[] = [{ key: 'learn', to: 'learn' }, { key: 'puzzles', to: 'puzzles' }, { key: 'offlineAi', to: 'offline-ai' }, { key: 'history', to: 'history' }, { key: 'settings', to: 'settings' }];
+const MENU: { key: MessageKey; to: string }[] = [{ key: 'learn', to: 'learn' }, { key: 'puzzles', to: 'puzzles' }, { key: 'offlineAi', to: 'offline-ai' }, { key: 'history', to: 'history' }, { key: 'settings', to: 'settings/go' }];
 
-export function Home() {
+export function GoHome() {
   const { t } = useSettings();
   const online = useOnline();
-  const { shellReady } = usePwa();
+  const { offline } = usePwa();
   const [current, setCurrent] = useState<{ record: GameRecord; state: GameState } | null>(null);
   useEffect(() => {
     let live = true;
@@ -26,9 +27,10 @@ export function Home() {
 
   return (
     <main className="home">
+      <button className="btn quiet to-hub" onClick={() => go('')}>‹ {t('allGames')}</button>
       <header>
-        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="56" height="56" />
-        <div><h1>Go Sensei</h1><p>{t('tagline')}</p></div>
+        <GameIcon id="go" />
+        <div><h1>{t('goGame')}</h1><p>{t('tagline')}</p></div>
       </header>
       {current && (
         <button className="continue" onClick={() => go(`game/${current.record.id}`)}>
@@ -44,7 +46,7 @@ export function Home() {
         {MENU.map(({ key, to }) => <button key={key} onClick={() => go(to)}><span>{t(key)}</span><span aria-hidden="true">›</span></button>)}
       </nav>
       {!ONLINE_URL && <p className="note"><strong>{t('soon')}:</strong> {t('playFriend')}</p>}
-      <p className="note">{!online ? t('offlineNow') : shellReady ? t('offlineReady') : t('prototype')}</p>
+      <p className="note">{!online ? t('offlineNow') : offline.includes('go') ? t('offlineReady') : t('prototype')}</p>
     </main>
   );
 }

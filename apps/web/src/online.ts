@@ -4,12 +4,11 @@ import {
 } from '@go-sensei/online';
 import type { Color, GameConfig } from '@go-sensei/rules';
 
-/** Set when the site is built. Empty means online rooms are not available in this build. */
-export const ONLINE_URL: string = import.meta.env.VITE_ONLINE_URL ?? '';
+import { ONLINE_URL, stored } from './env.ts';
 
 /** This device's place in a room. The token is the only proof of who the player is, so it stays on the device. */
 export interface Membership { token: string; joined: boolean; at: number }
-const KEY = 'go-sensei-rooms';
+const KEY = stored('go-sensei-rooms');
 
 export function memberships(): Record<string, Membership> {
   try {

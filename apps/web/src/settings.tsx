@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Profile } from '@go-sensei/ai';
+import { stored } from './env.ts';
 import { MESSAGES, type MessageKey } from './messages.ts';
 
 export interface Settings {
@@ -19,7 +20,7 @@ const memory = (navigator as { deviceMemory?: number }).deviceMemory;
 const lowSpec = memory !== undefined && memory <= 4;
 
 const DEFAULTS: Settings = { lang: 'th', theme: 'classic', confirm: 'auto', coordinates: true, coach: 'hint', profile: lowSpec ? 'lite' : 'balanced' };
-const KEY = 'go-sensei-settings';
+const KEY = stored('go-sensei-settings');
 
 function load(): Settings {
   try {
