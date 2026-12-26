@@ -116,6 +116,14 @@ button:disabled { cursor: default; }
 .status p { line-height: 1.4; }
 .notice { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--accent-strong); border-radius: 10px; }
 
+/* Lessons: the same full-width board with reading text and answers below it. */
+.lesson .controls { gap: 10px; }
+.lesson-text { font-size: 1.0625rem; }
+.lesson-reply { min-height: 3.2em; }
+.good { color: var(--accent); font-weight: 600; }
+.step-count { padding: 0 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.menu .state { color: var(--accent); font-size: 0.875rem; }
+
 /* Scoring needs more text than fits, so the board keeps full width and the rest scrolls below it. */
 .match.flow { height: auto; grid-template-rows: auto auto auto; }
 .match.flow .board-area { height: min(100vw, 66dvh); }

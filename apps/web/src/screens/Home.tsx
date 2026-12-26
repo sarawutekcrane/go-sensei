@@ -7,8 +7,8 @@ import { useOnline, usePwa } from '../pwa.ts';
 import { useSettings } from '../settings.tsx';
 import { listGames, type GameRecord } from '../storage.ts';
 
-const MENU: { key: MessageKey; to: string }[] = [{ key: 'offlineAi', to: 'offline-ai' }, { key: 'history', to: 'history' }, { key: 'settings', to: 'settings' }];
-const PLANNED: MessageKey[] = ['playFriend', 'learn', 'puzzles'];
+const MENU: { key: MessageKey; to: string }[] = [{ key: 'learn', to: 'learn' }, { key: 'puzzles', to: 'puzzles' }, { key: 'offlineAi', to: 'offline-ai' }, { key: 'history', to: 'history' }, { key: 'settings', to: 'settings' }];
+const PLANNED: MessageKey[] = ['playFriend'];
 
 export function Home() {
   const { t } = useSettings();
