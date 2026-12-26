@@ -17,9 +17,11 @@ export interface Opponent {
 export interface GameRecord {
   v: 1;
   id: string;
-  mode: 'local' | 'ai';
+  mode: 'local' | 'ai' | 'online';
   /** Set when mode is 'ai'. */
   ai?: Opponent;
+  /** This player's colour when mode is 'online'. */
+  you?: Color;
   createdAt: number;
   updatedAt: number;
   config: GameConfig;

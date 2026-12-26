@@ -4,11 +4,13 @@ import { HANDICAP_KOMI, RULE_PROFILES, maxHandicap, type BoardSize, type Color, 
 import { installState } from '../ai/engine-store.ts';
 import { go } from '../App.tsx';
 import type { MessageKey } from '../messages.ts';
+import { createRoom } from '../online.ts';
 import { useSettings } from '../settings.tsx';
 import { createGame, saveGame } from '../storage.ts';
+import { problemText } from './Online.tsx';
 import { Choice, Page } from '../ui.tsx';
 
-export function Setup({ mode }: { mode: 'local' | 'ai' }) {
+export function Setup({ mode }: { mode: 'local' | 'ai' | 'online' }) {
   const { t } = useSettings();
   const [size, setSize] = useState<BoardSize>(9);
   const [rules, setRules] = useState<RuleSet>('chinese');
@@ -27,12 +29,26 @@ export function Setup({ mode }: { mode: 'local' | 'ai' }) {
     }, () => undefined);
   }, [mode]);
   const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<MessageKey | null>(null);
+  const [creating, setCreating] = useState(false);
   const komi = customKomi ?? (handicap > 0 ? HANDICAP_KOMI : RULE_PROFILES[rules].defaultKomi);
   const setKomi = (k: number) => setCustomKomi(Math.max(-50, Math.min(50, k)));
 
   const start = async () => {
+    const seat = human === 'random' ? (Math.random() < 0.5 ? 'B' : 'W') : human;
+    if (mode === 'online') {
+      setProblem(null);
+      setCreating(true);
+      try {
+        go(`online/${await createRoom({ size, rules, komi, handicap }, seat)}`);
+      } catch (e) {
+        setProblem(problemText(e));
+        setCreating(false);
+      }
+      return;
+    }
     const game = createGame({ size, rules, komi, handicap }, mode === 'ai'
-      ? { human: human === 'random' ? (Math.random() < 0.5 ? 'B' : 'W') : human, engine, level }
+      ? { human: seat, engine, level }
       : undefined);
     try {
       await saveGame(game);
@@ -43,7 +59,7 @@ export function Setup({ mode }: { mode: 'local' | 'ai' }) {
   };
 
   return (
-    <Page title={t(mode === 'ai' ? 'playAi' : 'localTwo')}>
+    <Page title={t(mode === 'ai' ? 'playAi' : mode === 'online' ? 'createRoom' : 'localTwo')}>
       <div className="form">
         {mode === 'ai' && (
           <>
@@ -55,9 +71,9 @@ export function Setup({ mode }: { mode: 'local' | 'ai' }) {
             {!installed && <button className="btn" onClick={() => go('offline-ai')}>{t('goInstall')}</button>}
             <Choice<Level> label={t('level')} value={level} onChange={setLevel} options={LEVELS.map((l) => ({ value: l, text: String(l), sub: t(`level${l}` as MessageKey) }))} />
             <p className="help">{t('levelHelp')}</p>
-            <Choice<Color | 'random'> label={t('yourColor')} value={human} onChange={setHuman} options={[{ value: 'B', text: t('black') }, { value: 'W', text: t('white') }, { value: 'random', text: t('randomColor') }]} />
           </>
         )}
+        {mode !== 'local' && <Choice<Color | 'random'> label={t('yourColor')} value={human} onChange={setHuman} options={[{ value: 'B', text: t('black') }, { value: 'W', text: t('white') }, { value: 'random', text: t('randomColor') }]} />}
         <Choice label={t('boardSize')} value={size} onChange={(s) => { setSize(s); setHandicap((h) => Math.min(h, maxHandicap(s))); }} options={[
           { value: 9, text: '9×9', sub: t('size9') }, { value: 13, text: '13×13', sub: t('size13') }, { value: 19, text: '19×19', sub: t('size19') },
         ]} />
@@ -81,7 +97,8 @@ export function Setup({ mode }: { mode: 'local' | 'ai' }) {
         </div>
         <p className="help">{t('komiHelp')} {t('lockedRules')}</p>
         {failed && <p className="alert" role="alert">{t('saveFailed')}</p>}
-        <div className="form-action"><button className="btn primary big" onClick={start}>{t('start')}</button></div>
+        {problem && <p className="alert" role="alert">{t(problem)}</p>}
+        <div className="form-action"><button className="btn primary big" disabled={creating} onClick={start}>{t(mode !== 'online' ? 'start' : creating ? 'connecting' : 'createRoom')}</button></div>
       </div>
     </Page>
   );
