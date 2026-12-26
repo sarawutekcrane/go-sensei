@@ -1,0 +1,35 @@
+import { useEffect, useState } from 'react';
+import { applyUpdate, usePwa } from './pwa.ts';
+import { GameLoader } from './screens/Game.tsx';
+import { History } from './screens/History.tsx';
+import { Home } from './screens/Home.tsx';
+import { SettingsScreen } from './screens/SettingsScreen.tsx';
+import { Setup } from './screens/Setup.tsx';
+import { useSettings } from './settings.tsx';
+
+/** Hash routes keep direct links and refresh working on static hosting. */
+const readRoute = () => location.hash.replace(/^#\/?/, '').split('/');
+export const go = (path: string) => { location.hash = `#/${path}`; };
+
+export function App() {
+  const [route, setRoute] = useState(readRoute);
+  const { t } = useSettings();
+  const { updateReady } = usePwa();
+  useEffect(() => {
+    const l = () => {
+      setRoute(readRoute());
+      scrollTo(0, 0);
+    };
+    addEventListener('hashchange', l);
+    return () => removeEventListener('hashchange', l);
+  }, []);
+
+  const [name, arg] = route;
+  return (
+    <>
+      {updateReady && <div className="banner" role="status">{t('updateReady')}<button className="btn small" onClick={applyUpdate}>{t('updateNow')}</button></div>}
+      {name === 'local' ? <Setup /> : name === 'game' && arg ? <GameLoader key={arg} id={arg} /> : name === 'history' ? <History />
+        : name === 'settings' ? <SettingsScreen /> : <Home />}
+    </>
+  );
+}
