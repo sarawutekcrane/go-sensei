@@ -3,12 +3,12 @@ import { replay, type GameState } from '@go-sensei/rules';
 import { go } from '../App.tsx';
 import { Board } from '../Board.tsx';
 import type { MessageKey } from '../messages.ts';
+import { ONLINE_URL } from '../online.ts';
 import { useOnline, usePwa } from '../pwa.ts';
 import { useSettings } from '../settings.tsx';
 import { listGames, type GameRecord } from '../storage.ts';
 
 const MENU: { key: MessageKey; to: string }[] = [{ key: 'learn', to: 'learn' }, { key: 'puzzles', to: 'puzzles' }, { key: 'offlineAi', to: 'offline-ai' }, { key: 'history', to: 'history' }, { key: 'settings', to: 'settings' }];
-const PLANNED: MessageKey[] = ['playFriend'];
 
 export function Home() {
   const { t } = useSettings();
@@ -39,10 +39,11 @@ export function Home() {
       )}
       <button className="btn primary big" onClick={() => go('ai')}>{t('playAi')}</button>
       <button className="btn big" onClick={() => go('local')}>{t('localTwo')}</button>
+      {ONLINE_URL && <button className="btn big" onClick={() => go('online')}>{t('playFriend')}</button>}
       <nav className="menu">
         {MENU.map(({ key, to }) => <button key={key} onClick={() => go(to)}><span>{t(key)}</span><span aria-hidden="true">›</span></button>)}
       </nav>
-      <p className="note"><strong>{t('soon')}:</strong> {PLANNED.map((k) => t(k)).join(' · ')}</p>
+      {!ONLINE_URL && <p className="note"><strong>{t('soon')}:</strong> {t('playFriend')}</p>}
       <p className="note">{!online ? t('offlineNow') : shellReady ? t('offlineReady') : t('prototype')}</p>
     </main>
   );

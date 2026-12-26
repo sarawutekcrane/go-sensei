@@ -7,7 +7,10 @@ import { defineConfig, type Plugin } from 'vite';
 import { KATAGO } from './src/ai/engine-manifest.ts';
 
 const base = '/go-sensei/';
-const outDir = fileURLToPath(new URL('./dist', import.meta.url));
+/** The room server's address. Without it the site is built with online rooms switched off. */
+const onlineUrl = process.env.VITE_ONLINE_URL ?? '';
+if (onlineUrl && new URL(onlineUrl).origin !== onlineUrl) throw new Error('VITE_ONLINE_URL must be an origin such as https://example.com');
+const outDir = fileURLToPath(new URL(process.env.OUT_DIR ?? './dist', import.meta.url));
 
 const enginePackage = createRequire(import.meta.url).resolve('xiaokuihua-engine-go/katago.js').replace(/katago\.js$/, '');
 
@@ -50,10 +53,10 @@ function katagoPack(): Plugin {
   };
 }
 
-/** Only same-origin requests are possible, so the page cannot silently reach a remote service. */
+/** Only same-origin requests and the room server are possible, so the page cannot silently reach a remote service. */
 const CSP = [
   "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:", "connect-src 'self'", "worker-src 'self'", "object-src 'none'", "base-uri 'self'",
+  "img-src 'self' data: blob:", `connect-src 'self' ${onlineUrl} ${onlineUrl.replace(/^http/, 'ws')}`.trim(), "worker-src 'self'", "object-src 'none'", "base-uri 'self'",
 ].join('; ');
 
 /** Writes sw.js with the exact list of built files, so one successful visit makes the whole shell available offline. */

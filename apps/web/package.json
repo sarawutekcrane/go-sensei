@@ -12,6 +12,7 @@
     "@fontsource/ibm-plex-sans-thai": "6.0.0",
     "@go-sensei/ai": "0.1.0",
     "@go-sensei/lessons": "0.1.0",
+    "@go-sensei/online": "0.1.0",
     "@go-sensei/rules": "0.1.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

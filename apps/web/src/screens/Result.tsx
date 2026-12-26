@@ -36,7 +36,7 @@ export function Result({ record, state }: { record: GameRecord; state: GameState
             dead={marks ? new Set(marks.dead) : undefined} seki={marks ? new Set(marks.seki) : undefined} />
         </div>
         {count && <ScoreTable result={count} />}
-        <button className="btn primary" onClick={() => go(record.mode === 'ai' ? 'ai' : 'local')}>{t('newGame')}</button>
+        <button className="btn primary" onClick={() => go(record.mode)}>{t('newGame')}</button>
         <div className="row">
           <button className="btn" onClick={() => go(`game/${record.id}/replay`)}>{t('watchReplay')}</button>
           <button className="btn" onClick={() => downloadSgf(record)}>{t('exportSgf')}</button>

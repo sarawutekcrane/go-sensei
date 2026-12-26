@@ -10,9 +10,15 @@ export default defineConfig({
   use: { baseURL: url, trace: 'off' },
   // WebKit emulation is not a substitute for a real iPhone; see docs/STATUS.md.
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'phone', use: { ...devices['iPhone 14'], defaultBrowserType: 'chromium' } },
+    { name: 'desktop', testIgnore: 'online.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    { name: 'phone', testIgnore: 'online.spec.ts', use: { ...devices['iPhone 14'], defaultBrowserType: 'chromium' } },
+    // A second build that points at a local copy of the room server.
+    ...(process.env.E2E_URL ? [] : [{ name: 'online', testMatch: 'online.spec.ts', use: { ...devices['iPhone 14'], defaultBrowserType: 'chromium' as const, baseURL: 'http://localhost:4174/go-sensei/' } }]),
   ],
   // Set E2E_URL to run the same tests against the deployed site.
-  webServer: process.env.E2E_URL ? undefined : { command: 'npm run preview', url, reuseExistingServer: !process.env.CI },
+  webServer: process.env.E2E_URL ? undefined : [
+    { command: 'npm run preview', url, reuseExistingServer: !process.env.CI },
+    { command: 'npm run build:online-test && npm run preview:online-test', url: 'http://localhost:4174/go-sensei/', reuseExistingServer: !process.env.CI, timeout: 120_000 },
+    { command: 'npm run dev -w @go-sensei/server', port: 8787, reuseExistingServer: !process.env.CI },
+  ],
 });

@@ -157,3 +157,5 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 playwright-report/
 test-results/
+.wrangler/
+dist-online
