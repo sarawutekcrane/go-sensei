@@ -27,7 +27,7 @@ export function Replay({ record }: { record: GameRecord }) {
         <button className="btn" disabled={at === end} onClick={() => setAt(at + 1)}>{t('next')}</button>
         {size > 9 && <ZoomButtons zoom={zoom} />}
       </>
-    )} menu={(close) => <button className="btn" onClick={() => { close(); go(`game/${record.id}`); }}>{t('backToResult')}</button>}>
+    )} menu={(close) => <button className="btn" onClick={() => { close(); go(`game/${record.id}`); }}>{t(record.result ? 'backToResult' : 'continueHere')}</button>}>
       <label className="replay"><span>{t('replayAt', { n: at, m: end })}</span>
         <input type="range" min={0} max={end} value={at} onChange={(e) => setAt(Number(e.target.value))} /></label>
     </MatchLayout>

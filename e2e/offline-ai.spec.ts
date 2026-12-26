@@ -22,6 +22,24 @@ async function installKataGo(page: Page) {
   await expect(status(page)).toHaveText(READY, { timeout: 30_000 });
 }
 
+/** Stores a KataGo game directly, with the player as Black. */
+async function putKataGoGame(page: Page, actions: object[]) {
+  await page.evaluate(async (list) => {
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const r = indexedDB.open('go-sensei', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('games', { keyPath: 'id' });
+      r.onsuccess = () => resolve(r.result);
+    });
+    const tx = db.transaction('games', 'readwrite');
+    tx.objectStore('games').put({
+      v: 1, id: 'fixture', mode: 'ai', ai: { human: 'B', engine: 'katago', level: 1 }, createdAt: 1, updatedAt: 1,
+      config: { size: 9, rules: 'chinese', komi: 7.5, handicap: 0 }, actions: list, result: null,
+    });
+    await new Promise((resolve) => { tx.oncomplete = resolve; });
+    db.close();
+  }, actions);
+}
+
 async function startAi(page: Page, level: string) {
   await page.goto('');
   await page.getByRole('button', { name: 'เล่นกับ AI', exact: true }).click();
@@ -87,23 +105,28 @@ test('KataGo proposes dead stones and the player confirms the result', async ({ 
   // A settled position: Black owns the left, White the right, with one hopeless White stone on the left.
   const wall = Array.from({ length: 9 }, (_, y) => [{ type: 'play', color: 'B', x: 3, y }, { type: 'play', color: 'W', x: 4, y }]).flat();
   const actions = [...wall, { type: 'pass', color: 'B' }, { type: 'play', color: 'W', x: 0, y: 0 }, { type: 'pass', color: 'B' }, { type: 'pass', color: 'W' }];
-  await page.evaluate(async (list) => {
-    const db = await new Promise<IDBDatabase>((resolve) => {
-      const r = indexedDB.open('go-sensei', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('games', { keyPath: 'id' });
-      r.onsuccess = () => resolve(r.result);
-    });
-    const tx = db.transaction('games', 'readwrite');
-    tx.objectStore('games').put({
-      v: 1, id: 'fixture', mode: 'ai', ai: { human: 'B', engine: 'katago', level: 1 }, createdAt: 1, updatedAt: 1,
-      config: { size: 9, rules: 'chinese', komi: 7.5, handicap: 0 }, actions: list, result: null,
-    });
-    await new Promise((resolve) => { tx.oncomplete = resolve; });
-    db.close();
-  }, actions);
+  await putKataGoGame(page, actions);
   await page.goto('#/game/fixture');
   await expect(page.getByText(/เครื่องหมายหมากตายเป็นข้อเสนอจาก AI/)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('score').locator('tfoot td')).toHaveText(['36', '52.5']);
   await page.getByRole('button', { name: 'ยอมรับผล' }).click();
   await expect(page.getByTestId('result')).toHaveText('ขาวชนะ 16.5 แต้ม');
+});
+
+test('when KataGo cannot run, the same game continues with the light engine', async ({ page }) => {
+  await page.goto('');
+  await putKataGoGame(page, [{ type: 'play', color: 'B', x: 4, y: 4 }]); // KataGo is not installed here.
+  await page.goto('#/game/fixture');
+  await page.getByRole('button', { name: 'เล่นต่อด้วยเอนจินเบา' }).click();
+  await expect(page.locator('[data-stone^="W-"]')).toHaveCount(1, { timeout: 15_000 });
+  await page.reload();
+  await expect(page.locator('[data-stone]')).toHaveCount(2);
+  await page.getByRole('button', { name: 'เมนู' }).click();
+  await expect(page.getByText(/เอนจินเบา/)).toBeVisible();
+});
+
+test('a device that reports little memory starts with the light device effort', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'deviceMemory', { get: () => 2 }));
+  await page.goto('#/offline-ai');
+  await expect(page.locator('label.selected')).toContainText('3 วิ');
 });

@@ -12,7 +12,11 @@ export interface Settings {
   profile: Profile;
 }
 
-const DEFAULTS: Settings = { lang: 'th', theme: 'classic', confirm: 'auto', coordinates: true, profile: 'balanced' };
+/** Chrome and Samsung Internet report memory in GB, rounded; Safari does not. */
+const memory = (navigator as { deviceMemory?: number }).deviceMemory;
+const lowSpec = memory !== undefined && memory <= 4;
+
+const DEFAULTS: Settings = { lang: 'th', theme: 'classic', confirm: 'auto', coordinates: true, profile: lowSpec ? 'lite' : 'balanced' };
 const KEY = 'go-sensei-settings';
 
 function load(): Settings {

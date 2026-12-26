@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { SgfError, fromSgf } from '@go-sensei/rules';
 import { go } from '../App.tsx';
+import type { MessageKey } from '../messages.ts';
 import { useSettings } from '../settings.tsx';
-import { deleteGame, listGames, type GameRecord } from '../storage.ts';
+import { createGame, deleteGame, listGames, saveGame, type GameRecord } from '../storage.ts';
 import { Confirm, Page, useResultText } from '../ui.tsx';
 
 export function History() {
@@ -9,12 +11,40 @@ export function History() {
   const resultText = useResultText();
   const [games, setGames] = useState<GameRecord[] | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [imported, setImported] = useState<{ id: string; notes: MessageKey[] } | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+
+  const importSgf = async (file: File) => {
+    setImportError(null);
+    setImported(null);
+    try {
+      const { config, actions, rulesAssumed, variationsSkipped } = fromSgf(await file.text());
+      const game = { ...createGame(config), actions };
+      await saveGame(game);
+      const notes: MessageKey[] = [...(rulesAssumed ? ['sgfRulesAssumed' as const] : []), ...(variationsSkipped ? ['sgfVariations' as const] : [])];
+      if (notes.length === 0) go(`game/${game.id}/replay`);
+      else {
+        setImported({ id: game.id, notes });
+        refresh();
+      }
+    } catch (e) {
+      setImportError(e instanceof SgfError ? t(`sgf-${e.problem}`, { n: e.move ?? '' }) : t('saveFailed'));
+    }
+  };
   const refresh = () => listGames().then(setGames, () => setGames([]));
   useEffect(() => { refresh(); }, []);
   const date = new Intl.DateTimeFormat(settings.lang === 'th' ? 'th-TH' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
     <Page title={t('history')}>
+      <div className="form">
+        <input ref={picker} type="file" accept=".sgf,application/x-go-sgf,text/plain" hidden data-testid="sgf-file"
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importSgf(f); }} />
+        <button className="btn" onClick={() => picker.current?.click()}>{t('importSgf')}</button>
+        {importError && <p className="alert" role="alert">{importError}</p>}
+        {imported && <div className="notice" role="status">{imported.notes.map((n) => <p key={n}>{t(n)}</p>)}<button className="btn primary" onClick={() => go(`game/${imported.id}/replay`)}>{t('openGame')}</button></div>}
+      </div>
       {games?.length === 0 && <p className="help">{t('noGames')}</p>}
       <ul className="games">
         {games?.map((g) => (

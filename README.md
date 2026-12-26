@@ -10,7 +10,7 @@ A Go (Baduk/Weiqi, หมากล้อม) game for the browser, Thai first, b
 - Two players on one device, on 9×9, 13×13 or 19×19
 - Chinese (area) and Japanese (territory) rules, editable komi, handicap stones
 - Captures, ko, superko, suicide checks, dead-stone and seki marking, agreed scoring
-- Games saved on the device, replay, SGF export
+- Games saved on the device, replay, SGF import and export
 - Installable, and opens without a network after the first visit
 
 See [docs/STATUS.md](docs/STATUS.md) for what is in progress, how it was tested and what has not been tested. Rule interpretations are in [docs/RULES.md](docs/RULES.md).

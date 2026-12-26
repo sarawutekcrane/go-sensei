@@ -33,7 +33,7 @@ const RULES = { chinese: 'koPOSITIONALscoreAREAtaxNONEsui0whb0', japanese: 'japa
  */
 export function positionQuery(config: GameConfig, actions: readonly Action[]): Omit<KataGoQuery, 'visits'> {
   const { size, rules } = config;
-  const from = actions.findLastIndex((a) => a.type === 'resume') + 1;
+  const from = actions.reduce((at, a, i) => (a.type === 'resume' ? i + 1 : at), 0);
   const start = replay(config, actions.slice(0, from));
   const komi = config.komi + (rules === 'chinese' ? config.handicap : start.captures.W - start.captures.B);
   const initialStones: KataGoQuery['initialStones'] = [];

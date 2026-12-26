@@ -109,8 +109,8 @@ test('pinching zooms the board and touches still land on the right point', async
   await expect(page.getByRole('button', { name: 'วางที่ L11' })).toBeEnabled();
 });
 
-const PORTRAIT = [[320, 568], [375, 667], [390, 844], [430, 932], [768, 1024]] as const;
-const LANDSCAPE = [[568, 320], [667, 375], [844, 390], [932, 430], [1280, 800]] as const;
+const PORTRAIT = [[320, 568], [360, 640], [375, 667], [390, 844], [412, 915], [430, 932], [768, 1024]] as const;
+const LANDSCAPE = [[568, 320], [667, 375], [844, 390], [915, 412], [932, 430], [1280, 800]] as const;
 for (const [width, height] of [...PORTRAIT, ...LANDSCAPE]) {
   test(`the board fills a ${width}x${height} screen with every control visible`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -135,3 +135,23 @@ for (const [width, height] of [...PORTRAIT, ...LANDSCAPE]) {
     }
   });
 }
+
+const sgf = (name: string, text: string) => ({ name, mimeType: 'application/x-go-sgf', buffer: Buffer.from(text) });
+
+test('imports an SGF for replay, lets play continue, and explains a refused file', async ({ page }) => {
+  await page.goto('#/history');
+  const file = page.getByTestId('sgf-file');
+  await file.setInputFiles(sgf('bad.sgf', '(;GM[1]SZ[9]RU[Chinese]KM[7.5];B[ee];W[ee])'));
+  await expect(page.getByRole('alert')).toContainText('ตาที่ 2');
+  await file.setInputFiles(sgf('good.sgf', '(;GM[1]SZ[9]RU[Chinese]KM[7.5];B[ee];W[cc](;B[gg])(;B[cg]))'));
+  await expect(page.getByText('นำเข้าเฉพาะแนวหลัก')).toBeVisible();
+  await page.getByRole('button', { name: 'เปิดเกม' }).click();
+  await page.getByRole('slider').fill('3');
+  await expect(stone(page, 'B-G3')).toBeVisible();
+  await page.getByRole('button', { name: 'เมนู' }).click();
+  await page.getByRole('button', { name: 'เล่นต่อจากตาสุดท้าย' }).click();
+  await expect(stone(page, 'B-G3')).toBeVisible();
+  await expect(page.getByRole('slider')).toHaveCount(0);
+  await tap(page, 2, 6);
+  await expect(stone(page, 'W-C3')).toBeVisible();
+});
