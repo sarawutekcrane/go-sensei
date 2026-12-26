@@ -88,7 +88,7 @@ describe('board game rooms', () => {
     expect(Object.keys(view).sort()).toEqual(['awayFor', 'clock', 'code', 'duration', 'match', 'moves', 'offer', 'paused', 'present', 'result', 'seated', 'settings', 'version', 'you']);
     const read = (command: unknown) => rules.readMessage(JSON.stringify({ type: 'command', id: 'abcdefgh', version: 0, command }));
     expect(read({ type: 'move', move: 19, extra: 1 })).toEqual({ type: 'command', id: 'abcdefgh', version: 0, command: { type: 'move', move: 19 } });
-    for (const bad of [{ type: 'move', move: 64 }, { type: 'win' }, { type: 'offer', what: 'draw' }, null]) expect(read(bad)).toBeNull();
+    for (const bad of [{ type: 'move', move: 64 }, { type: 'win' }, { type: 'offer', what: 'dance' }, null]) expect(read(bad)).toBeNull();
     expect(rules.readMessage('x'.repeat(2_000))).toBeNull();
     expect([{ time: 0, grace: null }, { time: null }, { time: 1.5, grace: null }, null].map(readSettings)).toEqual([null, null, null, null]);
   });

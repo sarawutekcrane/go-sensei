@@ -14,6 +14,7 @@ type GameScreen = LazyExoticComponent<ComponentType<{ route: string[] }>>;
 /** Loaded when the player opens the game, then kept on the device for offline play. */
 const Go: GameScreen = lazy(() => import('./games/go.tsx'));
 const Othello: GameScreen = lazy(() => import('./games/othello.tsx'));
+const Checkers: GameScreen = lazy(() => import('./games/checkers.tsx'));
 /** Account, friends and rankings. */
 const Members = lazy(() => import('./members/index.tsx'));
 const MEMBER_ROUTES = new Set(['account', 'friends', 'player', 'ranking']);
@@ -23,6 +24,7 @@ const GO_ROUTES = new Set(['go', 'local', 'ai', 'online-new', 'online', 'offline
 function gameFor(name = ''): { id: GameId; Screen: GameScreen } | null {
   if (GO_ROUTES.has(name)) return { id: 'go', Screen: Go };
   if (name === 'othello') return { id: 'othello', Screen: Othello };
+  if (name === 'checkers') return { id: 'checkers', Screen: Checkers };
   return null;
 }
 

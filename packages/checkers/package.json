@@ -1,0 +1,1 @@
+{ "name": "@go-sensei/checkers", "private": true, "version": "0.1.0", "type": "module", "exports": { ".": "./src/index.ts", "./ai": "./src/ai.ts" }, "dependencies": { "@go-sensei/board": "0.1.0" } }

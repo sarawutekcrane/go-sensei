@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MAX_MATCHES, positions, undoLength, type Command, type OfferKind, type RoomView, type Side } from '@go-sensei/board';
+import { MAX_MATCHES, other, positions, undoLength, type Command, type OfferKind, type RoomView, type Side } from '@go-sensei/board';
 import type { MessageKey } from '../messages.ts';
 import { go } from '../router.ts';
 import { RoomGone, RoomScreens, WaitingRoom } from '../screens/Rooms.tsx';
@@ -17,7 +17,7 @@ export function BoardOnline<S, M>({ def, code }: { def: BoardDef<S, M>; code?: s
   return <RoomScreens code={code} place={{ rooms: def.rooms, home: def.id, route: `${def.id}/online`, newRoute: `${def.id}/new-room`, Match, more: <FindGame def={def} /> }} />;
 }
 
-const OFFER: Record<OfferKind, MessageKey> = { undo: 'offerUndo', pause: 'offerPause', rematch: 'offerRematch' };
+const OFFER: Record<OfferKind, MessageKey> = { undo: 'offerUndo', pause: 'offerPause', rematch: 'offerRematch', draw: 'offerDraw' };
 
 function OnlineBoard<S, M>({ def, code, token }: { def: BoardDef<S, M>; code: string; token: string }) {
   const { t } = useSettings();
@@ -53,6 +53,7 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
   const { options, change } = useOptions(def.id);
   const [message, setMessage] = useState<MessageKey | null>(null);
   const [resigning, setResigning] = useState(false);
+  const [turned, setTurned] = useState(false);
   const { you, result, offer, paused, clock, settings, moves: confirmed } = room;
   // A move appears at once and is confirmed by the server later.
   const states = useMemo(() => positions(def.game, confirmed), [room.version]);
@@ -102,11 +103,13 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
     <Frame def={def} state={state} names={names} options={options} change={change} about={about}
       leave={result ? null : clock?.running ? 'leaveOnlineTimed' : 'leaveOnline'}
       clock={clock && { left: clock.left, since: running ? at - clock.spent : null }}
-      board={<def.Board state={state} moves={count} bottom={you} active={ready && !result && !paused && turn === you} legal={options.legal} animate={options.animate && !saving(options)}
+      board={<def.Board state={state} moves={count} bottom={turned ? other(you) : you} active={ready && !result && !paused && turn === you} legal={options.legal} animate={options.animate && !saving(options)}
         onMove={(m) => send({ type: 'move', move: m })} onRefuse={setMessage} />}
+      onTurn={def.turns && (() => setTurned(!turned))}
       menu={(close) => (
         <>{room.rival && <button className="btn quiet" onClick={() => go(`player/${room.rival!.id}`)}>{room.rival.name}</button>}{!result && <>
           {!paused && !settings.ranked && <button className="btn" disabled={!ready || !!offer} onClick={() => { close(); send({ type: 'offer', what: 'pause' }); }}>{t('askPause')}</button>}
+          {def.game.drawOffers && !paused && <button className="btn" disabled={!ready || !!offer || count < 2} onClick={() => { close(); send({ type: 'offer', what: 'draw' }); }}>{t('askDraw')}</button>}
           <button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button></>}
         </>
       )}>

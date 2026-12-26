@@ -7,6 +7,8 @@ export interface Outcome { winner: Side | null; reason: string }
 
 /** The rules of one two-player board game. Everything is pure, so the server and both players always agree. */
 export interface BoardGame<S, M> {
+  /** Whether players may agree to a draw. */
+  drawOffers?: true;
   start(): S;
   turn(state: S): Side;
   /** The next position, or null if the move is not legal. */

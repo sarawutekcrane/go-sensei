@@ -67,7 +67,7 @@ function Clocks({ left, turn, since, names }: { left: readonly [number, number];
 }
 
 /** The screen of a running or finished game: a slim bar, the board as large as possible, and the controls. */
-export function Frame<S, M>({ def, state, names, clock, board, options, change, menu, about, leave, children }: {
+export function Frame<S, M>({ def, state, names, clock, board, options, change, menu, about, onTurn, leave, children }: {
   def: BoardDef<S, M>;
   state: S;
   names: readonly [string, string];
@@ -78,6 +78,8 @@ export function Frame<S, M>({ def, state, names, clock, board, options, change, 
   /** Extra entries at the top of the menu, and a line about this match. */
   menu?: (close: () => void) => ReactNode;
   about: string;
+  /** Turns the board around, for games where that matters. */
+  onTurn?: (() => void) | undefined;
   /** What to ask before leaving, or null when nothing is lost by leaving. */
   leave: MessageKey | null;
   children: ReactNode;
@@ -110,6 +112,7 @@ export function Frame<S, M>({ def, state, names, clock, board, options, change, 
         <Sheet title={t('menu')} onClose={close}>
           <p className="help">{about}</p>
           {menu?.(close)}
+          {onTurn && <button className="btn" onClick={() => { close(); onTurn(); }}>{t('turnBoard')}</button>}
           <DisplayOptions options={options} change={change} />
           <ThemeChoice />
           <Fullscreen />
@@ -139,4 +142,4 @@ export function ResultPanel<S, M>({ def, state, result, you, duration, children 
   );
 }
 /** The same reasons, told to the player who lost. */
-const LOST = { resign: 'lost-resign', time: 'lost-time', left: 'lost-left' } as const satisfies Record<string, MessageKey>;
+const LOST = { resign: 'lost-resign', time: 'lost-time', left: 'lost-left', 'no-pieces': 'lost-no-pieces', 'no-move': 'lost-no-move' } as const satisfies Record<string, MessageKey>;

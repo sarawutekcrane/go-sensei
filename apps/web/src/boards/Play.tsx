@@ -119,6 +119,8 @@ function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecor
   const { record, states, since, failed, commit, current } = useRecord(def, initial);
   const [message, setMessage] = useState<MessageKey | null>(null);
   const [resigning, setResigning] = useState(false);
+  const [agreeing, setAgreeing] = useState(false);
+  const [turned, setTurned] = useState(false);
   const [stuck, setStuck] = useState(0);
   const { think, stop } = useThinker(def, () => setStuck((n) => n || Date.now()));
   const state = states.at(-1)!;
@@ -177,8 +179,9 @@ function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecor
   return (
     <Frame def={def} state={state} names={names} options={options} change={change} about={about} leave={result ? null : 'leaveGame'}
       clock={left && { left, since: running ? since : null }}
-      board={<def.Board state={state} moves={moves.length} bottom={ai?.human ?? 0} active={mine && !result} legal={options.legal} animate={options.animate && !saving(options)} onMove={move} onRefuse={setMessage} />}
-      menu={(close) => !result && <button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button>}>
+      board={<def.Board state={state} moves={moves.length} bottom={turned ? other(ai?.human ?? 0) : ai?.human ?? 0} active={mine && !result} legal={options.legal} animate={options.animate && !saving(options)} onMove={move} onRefuse={setMessage} />}
+      onTurn={def.turns && (() => setTurned(!turned))}
+      menu={(close) => !result && <>{def.game.drawOffers && !ai && <button className="btn" onClick={() => { close(); setAgreeing(true); }}>{t('agreeDraw')}</button>}<button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button></>}>
       {failed && <p className="alert" role="alert">{t('saveFailed')}</p>}
       {result ? (
         <ResultPanel def={def} state={state} result={result} you={ai?.human ?? null} duration={record.played}>
@@ -197,6 +200,7 @@ function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecor
           <div className="tools"><button className="btn" disabled={back === null} onClick={undo}>{t('undo')}</button></div>
         </>
       )}
+      {agreeing && <Confirm text={t('confirmDraw')} action={t('agreeDraw')} onClose={() => setAgreeing(false)} onConfirm={() => { setAgreeing(false); commit(() => finish({ winner: null, reason: 'agreed' })); }} />}
       {resigning && <Confirm text={ai ? t('confirmResignYou') : t('confirmResign', { c: t(def.sides[turn]) })} action={t('resign')} onClose={() => setResigning(false)}
         onConfirm={() => { setResigning(false); stop(); commit(() => finish({ winner: other(ai?.human ?? turn), reason: 'resign' })); }} />}
     </Frame>

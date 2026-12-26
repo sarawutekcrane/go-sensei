@@ -6,7 +6,7 @@ import { START_RATING, monthOf } from './results.ts';
 export interface ApiEnv extends AuthEnv { DB: D1Database }
 
 /** Games that have a rating and a leaderboard. */
-export const RATED = new Set(['othello']);
+export const RATED = new Set(['othello', 'checkers']);
 const PLAYED = new Set(['go', 'othello', 'checkers', 'makruk', 'chess', 'poker', 'dummy']);
 export const AVATARS = new Set(['go', 'othello', 'checkers', 'makruk', 'chess', 'poker', 'dummy', 'red', 'orange', 'green', 'blue', 'purple', 'photo']);
 const REASONS = new Set(['cheating', 'stalling', 'name', 'other']);
