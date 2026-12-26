@@ -48,6 +48,14 @@ The coach uses the installed KataGo on the device, online or offline alike, and 
 - A review searches 16 visits per position (8 on 19×19) and lists up to six moves that lost at least four points. By the iPhone's measured speed, a 200-move 19×19 review should take about 75 seconds; this is a calculation, not a measurement. The result is saved with the game.
 - These short searches can be wrong, and the screen says so.
 
+## Game clocks
+Any game can be timed: main time for each player, then optional byo-yomi periods. It is off unless chosen, and fixed once the game starts.
+
+- Each player's first turn and the counting are free. Running out of time loses the game.
+- On one device the clock stands still while the game is closed or the screen is off. Against AI only the player is timed, because the engine's speed depends on the device.
+- Online the server keeps the time and ends the game even if both players have left. Each turn starts half a second late to allow for the network.
+- Taking back a move does not give time back.
+
 ## Lessons and puzzles
 Text and positions are in `packages/lessons`. Each task states its goal (capture, connect, live, kill and so on), and the unit tests recompute the full set of correct moves with the rules engine and a small capture search. A lesson fails its test if it accepts a wrong move or rejects a right one. Tasks with a "point" goal (centre, cut, empty corner) are plain instructions and are not proved this way. The search looks six moves deep near the group, which is enough for these small closed shapes.
 
@@ -69,4 +77,4 @@ Text and positions are in `packages/lessons`. Each task states its goal (capture
 
 ## Not implemented yet
 - Notification when it is your turn in an online game.
-- Game clocks, seki detection, SGF files with custom starting positions.
+- Seki detection, SGF files with custom starting positions.

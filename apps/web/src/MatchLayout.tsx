@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Color, GameState } from '@go-sensei/rules';
 import { go } from './App.tsx';
+import { useTimeText } from './Clock.tsx';
 import { useSettings } from './settings.tsx';
 import type { Opponent } from './storage.ts';
 import { BoardOptions, Sheet, StoneIcon, useColorName } from './ui.tsx';
@@ -60,13 +61,15 @@ function useBoardZoom() {
  * The board fills the space left by a slim top bar and the controls. "fixed" keeps everything on one screen;
  * "flow" lets longer content, such as the score count, scroll below a full-width board.
  */
-export function MatchLayout({ state, ai, names, turn, board, children, tools, menu, title, variant = 'fixed', toolsFirst = false }: {
+export function MatchLayout({ state, ai, names, turn, clocks, board, children, tools, menu, title, variant = 'fixed', toolsFirst = false }: {
   state: GameState;
   ai?: Opponent;
   /** Player names, when they are not simply the colours. */
   names?: Record<Color, string>;
   turn?: Color;
   title?: string;
+  /** Both players' time in a timed game. */
+  clocks?: ReactNode;
   board: ReactNode;
   children?: ReactNode;
   /** Bottom toolbar; receives the zoom control so it can sit within thumb reach. */
@@ -79,6 +82,7 @@ export function MatchLayout({ state, ai, names, turn, board, children, tools, me
 }) {
   const { t } = useSettings();
   const name = useColorName();
+  const timeText = useTimeText();
   const { scroller, zoom } = useBoardZoom();
   const [open, setOpen] = useState(false);
   const { config, captures } = state;
@@ -86,7 +90,7 @@ export function MatchLayout({ state, ai, names, turn, board, children, tools, me
   const toolbar = tools && <div className="tools">{tools(zoom)}</div>;
 
   return (
-    <main className={`match ${variant}`}>
+    <main className={`match ${variant} ${clocks ? 'timed' : ''}`}>
       <header className="match-bar">
         <button className="btn quiet icon" aria-label={t('home')} onClick={() => go('')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
@@ -104,13 +108,14 @@ export function MatchLayout({ state, ai, names, turn, board, children, tools, me
         <div className="board-scroll" ref={scroller}><div style={{ width: `${zoom.value * 100}%` }}>{board}</div></div>
       </div>
       <section className="controls">
+        {clocks}
         {toolsFirst && toolbar}
         {children}
         {!toolsFirst && toolbar}
       </section>
       {open && (
         <Sheet title={t('menu')} onClose={close}>
-          <p className="help">{config.size}×{config.size} · {t(config.rules)} · {t('rowKomi')} {config.komi}{config.handicap > 0 && ` · ${t('handicap')} ${config.handicap}`}
+          <p className="help">{config.size}×{config.size} · {t(config.rules)} · {t('rowKomi')} {config.komi}{config.handicap > 0 && ` · ${t('handicap')} ${config.handicap}`}{config.time && <><br />{t('timeLimit')}: {timeText(config.time)}</>}
             {ai && <><br />{t('engine')}: {ai.engine === 'katago' ? 'KataGo' : t('lightName')} · {t('level')} {ai.level}</>}<br />{t('autosaved')}</p>
           {menu?.(close)}
           <BoardOptions />

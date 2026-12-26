@@ -1,11 +1,12 @@
 import {
-  IllegalMoveError, NO_MARKS, expandChains, maxHandicap, opponent, pass, play, replay, resume, score, undo,
-  type Action, type Color, type GameConfig, type GameState, type Marks,
+  IllegalMoveError, NO_MARKS, expandChains, isTimed, maxHandicap, newClock, opponent, pass, play, replay, resume, score, spendTime, turnLimit, undo, withTime,
+  type Action, type Clock, type Color, type GameConfig, type GameState, type Marks, type TimeControl,
 } from '@go-sensei/rules';
 
 export type OnlineResult =
   | { kind: 'score'; winner: Color | null; margin: number; marks: Marks }
   | { kind: 'resign'; winner: Color }
+  | { kind: 'time'; winner: Color }
   | { kind: 'no-result'; winner: null };
 
 /** What one player asks for. The server derives the colour from the player's seat, never from the message. */
@@ -34,6 +35,8 @@ export interface Room {
   result: OnlineResult | null;
   /** Ids of recent commands: a repeated command after a reconnect is acknowledged, not played twice. */
   recent: readonly string[];
+  /** Only in timed games. `since` is when the current turn began on the server's clock, null while it is stopped. */
+  clock?: Clock & { since: number | null };
 }
 
 export type Refusal = 'stale' | 'waiting' | 'finished' | 'not-your-turn' | 'illegal' | 'not-now';
@@ -51,6 +54,8 @@ export interface RoomView {
   /** Whether each seat is taken, and whether that player is connected now. */
   seated: { B: boolean; W: boolean };
   present: { B: boolean; W: boolean };
+  /** `spent` is as of sending, so the player's device clock does not have to agree with the server's. */
+  clock?: Clock & { running: boolean };
 }
 
 export type ClientMessage =
@@ -73,6 +78,7 @@ const RECENT = 40;
 
 export const newRoom = (config: GameConfig): Room => ({
   config, actions: [], version: 0, marks: NO_MARKS, accepted: { B: false, W: false }, offer: null, result: null, recent: [],
+  ...(config.time && { clock: { ...newClock(config.time), since: null } }),
 });
 
 /** Replaying a long game for each command is wasted work, so the last position is kept per action list. */
@@ -153,19 +159,68 @@ function run(room: Room, color: Color, command: Command): Outcome {
   }
 }
 
+/** A turn starts this late, because the previous move still has to travel to the player. */
+const TRAVEL = 500;
+
+/** When the player to move loses on time, or null while no clock runs. */
+export function deadline(room: Room): number | null {
+  const { clock, config: { time } } = room;
+  return clock && time && clock.since !== null ? clock.since + turnLimit(time, clock[stateOf(room).toPlay]) : null;
+}
+
+/** Ends the game if the player to move has run out of time; otherwise returns the same room. */
+export function expire(room: Room, now: number): Room {
+  const due = deadline(room);
+  if (due === null || now < due) return room;
+  const loser = stateOf(room).toPlay;
+  const clock = { ...withTime(room.clock!, loser, { main: 0, periods: 0 }), since: null };
+  return { ...room, ...CLEAR, clock, result: { kind: 'time', winner: opponent(loser) }, version: room.version + 1 };
+}
+
+export function clockView(room: Room, now: number): RoomView['clock'] {
+  if (!room.clock) return undefined;
+  const { since, ...clock } = room.clock;
+  return { ...clock, spent: since === null ? 0 : Math.max(0, now - since), running: since !== null };
+}
+
+/** Charges the turn that just ended and starts the next one. */
+function turnClock(before: Room, after: Room, command: Command, now: number): Room {
+  const { clock, config: { time } } = before;
+  if (!clock || !time || (after.actions === before.actions && !after.result)) return after;
+  const { toPlay } = stateOf(before);
+  // Agreeing to the other player's request to take back a move costs the player to move nothing.
+  const free = clock.since === null || (command.type === 'answer' && before.offer?.by !== toPlay);
+  const left = free ? clock[toPlay] : spendTime(time, clock[toPlay], Math.max(0, now - clock.since!)) ?? clock[toPlay];
+  const running = !after.result && isTimed(stateOf(after));
+  return { ...after, clock: { ...withTime(clock, toPlay, left), since: running ? now + TRAVEL : null } };
+}
+
 /** Applies one command from the player in seat `color`. The returned room is unchanged when it is refused. */
-export function handle(room: Room, color: Color, id: string, version: number, command: Command): { room: Room; refused: Refusal | null } {
+export function handle(room: Room, color: Color, id: string, version: number, command: Command, now: number): { room: Room; refused: Refusal | null } {
   if (room.recent.includes(id)) return { room, refused: null };
   if (room.result) return { room, refused: 'finished' };
+  const current = expire(room, now);
+  if (current.result) return { room: current, refused: 'finished' };
   // Resigning never depends on the position, so a late one still counts.
   if (version !== room.version && command.type !== 'resign') return { room, refused: 'stale' };
   const out = run(room, color, command);
   if (typeof out === 'string') return { room, refused: out };
-  return { room: { ...room, ...out, version: room.version + 1, recent: [...room.recent, id].slice(-RECENT) }, refused: null };
+  const next = { ...room, ...out, version: room.version + 1, recent: [...room.recent, id].slice(-RECENT) };
+  return { room: turnClock(room, next, command, now), refused: null };
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isIndex = (v: unknown, end: number): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < end;
+
+/** undefined means the game is not timed, null that the setting is invalid. */
+function parseTime(v: unknown): TimeControl | null | undefined {
+  if (v === undefined) return undefined;
+  if (!isObject(v)) return null;
+  const { main, periods, period } = v;
+  if (!isIndex(main, 86_401) || !isIndex(periods, 31) || !isIndex(period, 3_601)) return null;
+  if ((periods > 0) !== (period > 0) || (main === 0 && periods === 0)) return null;
+  return { main, periods, period };
+}
 
 /** Checks game settings from an untrusted client. */
 export function parseConfig(v: unknown): GameConfig | null {
@@ -175,7 +230,9 @@ export function parseConfig(v: unknown): GameConfig | null {
   if (rules !== 'chinese' && rules !== 'japanese') return null;
   if (typeof komi !== 'number' || !Number.isInteger(komi * 2) || Math.abs(komi) > 100) return null;
   if (handicap !== 0 && !(isIndex(handicap, maxHandicap(size) + 1) && handicap >= 2)) return null;
-  return { size, rules, komi, handicap };
+  const time = parseTime(v.time);
+  if (time === null) return null;
+  return { size, rules, komi, handicap, ...(time && { time }) };
 }
 
 function parseCommand(v: unknown): Command | null {

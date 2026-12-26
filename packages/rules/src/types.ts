@@ -4,12 +4,17 @@ export type RuleSet = 'chinese' | 'japanese';
 
 export interface Point { x: number; y: number }
 
+/** Main time, then byo-yomi: `periods` periods of `period` seconds, each kept if the move comes in time. */
+export interface TimeControl { main: number; periods: number; period: number }
+
 export interface GameConfig {
   size: BoardSize;
   rules: RuleSet;
   komi: number;
   /** 0 = even game; otherwise 2..maxHandicap(size) fixed stones, White moves first. */
   handicap: number;
+  /** Absent when the game is not timed. */
+  time?: TimeControl;
 }
 
 /** A game is fully described by its config plus this ordered list. */

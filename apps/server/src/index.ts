@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
-  CLOSE_DENIED, CLOSE_GONE, CLOSE_TOO_FAST, CODE, TOKEN, handle, newRoom, parseConfig, parseMessage,
+  CLOSE_DENIED, CLOSE_GONE, CLOSE_TOO_FAST, CODE, TOKEN, clockView, deadline, expire, handle, newRoom, parseConfig, parseMessage,
   type Room, type RoomView, type ServerMessage,
 } from '@go-sensei/online';
 import type { Color, GameConfig } from '@go-sensei/rules';
@@ -46,6 +46,12 @@ export class GameRoom extends DurableObject<Env> {
   private save(next: Stored) {
     this.stored = { ...next, updatedAt: Date.now() };
     this.ctx.storage.kv.put('room', this.stored);
+    if (next.room.clock) this.arm(this.stored); // Otherwise the alarm only deletes old rooms, and may fire early.
+  }
+
+  /** Wakes the room when a player runs out of time, even if both are away, or when the room has expired. */
+  private arm(s: Stored) {
+    void this.ctx.storage.setAlarm(Math.min(s.updatedAt + lifetime(s), deadline(s.room) ?? Infinity));
   }
 
   /** Returns false if the code is already in use. */
@@ -110,7 +116,7 @@ export class GameRoom extends DurableObject<Env> {
     const { seats, room } = this.stored;
     const { id, version, command } = message;
     if (!seats.B || !seats.W) return this.send(ws, { type: 'refused', id, reason: 'waiting' });
-    const out = handle(room, color, id, version, command);
+    const out = handle(room, color, id, version, command, Date.now());
     if (out.room !== room) {
       this.save({ ...this.stored, room: out.room });
       this.broadcast();
@@ -129,17 +135,23 @@ export class GameRoom extends DurableObject<Env> {
 
   override async alarm() {
     const s = this.stored;
-    const due = s ? s.updatedAt + lifetime(s) : 0;
-    if (due > Date.now()) return this.ctx.storage.setAlarm(due);
+    if (s) {
+      const room = expire(s.room, Date.now());
+      if (room !== s.room) {
+        this.save({ ...s, room });
+        return this.broadcast();
+      }
+      if (s.updatedAt + lifetime(s) > Date.now()) return this.arm(s);
+    }
     this.stored = undefined;
     for (const ws of this.ctx.getWebSockets()) ws.close(CLOSE_GONE);
     await this.ctx.storage.deleteAll();
   }
 
   private view(you: Color, leaving?: WebSocket): RoomView {
-    const { code, room: { recent: _, ...room }, seats } = this.stored!;
+    const { code, room: { recent: _, clock: __, ...room }, seats } = this.stored!;
     const here = new Set(this.ctx.getWebSockets().filter((w) => w !== leaving && w.readyState === WebSocket.OPEN).map((w) => w.deserializeAttachment()));
-    return { ...room, code, you, seated: { B: !!seats.B, W: !!seats.W }, present: { B: here.has('B'), W: here.has('W') } };
+    return { ...room, clock: clockView(this.stored!.room, Date.now()), code, you, seated: { B: !!seats.B, W: !!seats.W }, present: { B: here.has('B'), W: here.has('W') } };
   }
 
   private broadcast(leaving?: WebSocket) {

@@ -123,6 +123,7 @@ export function useResultText() {
     if (!r) return t('unfinished');
     if (r.kind === 'no-result') return t('endedNoResult');
     if (r.kind === 'resign') return t('wonResign', { c: name(r.winner) });
+    if (r.kind === 'time') return t('wonTime', { c: name(r.winner) });
     return r.winner ? t('wonBy', { c: name(r.winner), n: r.margin }) : t('draw');
   };
 }
