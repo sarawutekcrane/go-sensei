@@ -4,7 +4,8 @@ import { BALLS, CONFIRM, EVERY, FULL, PATTERNS, WAYS, bingo, coveredOf, goal, le
 import type { MessageKey } from '../messages.ts';
 import { roomsOf } from '../rooms.ts';
 import { useSettings } from '../settings.tsx';
-import { canSpeak, hush, readySpeech, sayBall } from '../speech.ts';
+import { useTableOptions } from '../tables/options.ts';
+import { hush, loadVoice, readyVoice, sayBall, wantVoice } from '../speech.ts';
 import type { TableDef, TableProps } from '../tables/def.ts';
 import { TableGameScreens } from '../tables/TableGame.tsx';
 import { Countdown } from '../tables/TableScreen.tsx';
@@ -137,20 +138,19 @@ function Round(props: Props) {
     return () => clearTimeout(timer);
   }, [late, !!act, marks.join()]);
 
+  const speak = options.voice && settings.sound;
   const heard = useRef(drawn.length);
   useEffect(() => {
     const before = heard.current;
     heard.current = drawn.length;
-    if (options.voice && drawn.length > before) sayBall(settings.lang, letterOf(drawn.at(-1)!), drawn.at(-1)!);
+    if (speak && drawn.length > before) void sayBall(settings.lang, drawn.at(-1)!);
   }, [drawn.length]);
-  useEffect(() => { if (!options.voice) hush(); }, [options.voice]);
   useEffect(() => {
-    addEventListener('pointerdown', readySpeech, { once: true });
-    return () => {
-      removeEventListener('pointerdown', readySpeech);
-      hush();
-    };
-  }, []);
+    wantVoice(speak);
+    if (speak) loadVoice(settings.lang).catch(() => undefined);
+    else hush();
+  }, [speak, settings.lang]);
+  useEffect(() => hush, []);
 
   const shown = big === null || big >= cards.length ? cards.map((_, i) => i) : [big];
   const fit = useFit(shown.length);
@@ -216,7 +216,7 @@ function Controls(props: Props) {
           {me && <button className="btn" disabled={!act} onClick={() => act!({ type: 'cards', card: null })}>{t('bgRerollAll')}</button>}
           {you === host && <button className="btn primary" disabled={!act} onClick={() => act!({ type: 'begin' })}>{t('bgBegin')}</button>}
         </div>
-        {options.voice && !canSpeak(settings.lang) && <p className="help">{t('bgNoVoice')}</p>}
+        {options.voice && !settings.sound && <p className="help">{t('bgVoiceMuted')}</p>}
       </>
     );
   }
@@ -332,6 +332,22 @@ function OptionsForm({ value, onChange }: { value: Options; onChange: (o: Option
   );
 }
 
+/** Says one of the numbers, so that people can hear whether announcements work here. */
+function VoiceTest() {
+  const { t, settings: { lang, sound } } = useSettings();
+  const [said, setSaid] = useState<{ ball: number; ok: boolean } | null>(null);
+  const test = async () => {
+    const ball = 1 + Math.floor(Math.random() * BALLS);
+    setSaid({ ball, ok: await sayBall(lang, ball) });
+  };
+  return (
+    <div className="bg-voice">
+      <button type="button" className="btn" disabled={!sound} onClick={test}>{t('bgVoiceTest')}</button>
+      {(said || !sound) && <p className="help" role="status">{!sound ? t('bgVoiceMuted') : said!.ok ? t('bgVoicePlayed', { b: ballText(said!.ball) }) : t('bgVoiceFailed')}</p>}
+    </div>
+  );
+}
+
 const def: TableDef<Hand, Options, Action, View> = {
   id: 'bingo',
   name: 'bingoGame',
@@ -349,6 +365,7 @@ const def: TableDef<Hand, Options, Action, View> = {
   OptionsForm,
   summary: (o, t) => t('bgSummary', { n: o.cards, p: o.random === null ? o.targets.map((p) => t(`bg-${p}`)).join(o.combine === 'all' ? ' + ' : o.combine === 'any' ? ' / ' : ', ') : t('bgLot') }),
   toggles: [{ key: 'count', label: 'bgCount' }, { key: 'voice', label: 'bgVoice' }],
+  AfterToggles: VoiceTest,
   Felt,
   Controls,
   Result,
@@ -358,5 +375,10 @@ const def: TableDef<Hand, Options, Action, View> = {
 };
 
 export default function BingoGame({ route }: { route: string[] }) {
+  const { settings: { sound } } = useSettings();
+  const { options: { voice } } = useTableOptions(def);
+  useEffect(() => wantVoice(voice), []); // A round follows the choice from there on.
+  // On every page of the game, because someone who joins a running round may not tap again before a number comes.
+  useEffect(() => (sound ? readyVoice() : undefined), [sound]);
   return <TableGameScreens def={def} route={route} />;
 }

@@ -1,11 +1,12 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { listen } from './helpers.ts';
 
 /** A player whose browser records what the server tells it. */
 const player = async (browser: Browser) => {
   const page = await (await browser.newContext()).newPage();
   const told: string[] = [];
   page.on('websocket', (ws) => ws.on('framereceived', ({ payload }) => void told.push(String(payload))));
-  return { page, told };
+  return { page, told, voice: await listen(page) };
 };
 const choose = (page: Page, group: string, text: string) => page.getByRole('group', { name: group, exact: true }).getByText(text, { exact: true }).click();
 /** Opens a room and lets the others in. */
@@ -53,6 +54,14 @@ test('two people: the host hands over the drawing, both agree to a pause, marks 
   await expect(drawNext(host.page)).toHaveCount(0);
   await drawNext(guest.page).click();
   for (const page of all) await count(page, 2);
+  // Everyone hears each number once, whoever draws it.
+  const heard = async (page: Page) => {
+    await page.getByRole('button', { name: '2/75' }).click();
+    const balls = (await page.locator('.bg-history b').allTextContents()).map((n) => `th ${n}`);
+    await page.getByRole('button', { name: 'เสร็จ', exact: true }).click();
+    return balls;
+  };
+  for (const { page, voice } of [host, guest]) await expect.poll(voice.said).toEqual(await heard(page));
 
   // A pause needs everyone. Refusing ends the question.
   await host.page.getByRole('button', { name: 'หยุดพัก' }).click();
@@ -72,6 +81,8 @@ test('two people: the host hands over the drawing, both agree to a pause, marks 
   await guest.page.waitForTimeout(1200);
   await guest.page.reload();
   await expect(cell(guest.page)).toHaveAttribute('aria-pressed', 'true');
+  await count(guest.page, 2);
+  expect(await guest.voice.said()).toEqual([]);
   await expect(cell(host.page)).toHaveAttribute('aria-pressed', 'false');
   await cell(guest.page).click();
 

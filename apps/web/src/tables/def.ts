@@ -46,6 +46,8 @@ export interface TableDef<H, O, A, V> {
   Result: ComponentType<TableProps<O, A, V>>;
   /** Display choices that only this game has. */
   toggles?: readonly { key: 'rank' | 'count' | 'voice'; label: MessageKey }[];
+  /** What belongs to the toggles, below them. */
+  AfterToggles?: ComponentType;
   words?: Partial<Record<Word, MessageKey>>;
   /** What a seat's score is called, where it is not chips or points. */
   score?: MessageKey;

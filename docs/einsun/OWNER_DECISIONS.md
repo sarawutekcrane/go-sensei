@@ -551,3 +551,13 @@ House choices (not owner decisions):
 House choices (not owner decisions):
 - Link previews are in Thai, because one address can carry only one; the English text is used in the app and in invitations in English.
 - The preview picture is the same for every room. The part of a link after "#" never reaches the service that makes the preview, so the game is named in the text of the invitation.
+
+## P7 — Bingo's announcements, 28 December 2026
+- **P7.1** BG.20 must work without a voice on the device: recordings of all 75 numbers in Thai and English belong to the site. They follow the language of the app, and work with manual and automatic drawing, alone, online and without internet.
+- **P7.2** No number is left out, doubled, overlapping or late, and none is repeated after turning the device or connecting again.
+- **P7.3** Bingo's sound settings have a button to try an announcement.
+- **P7.4** Only free, suitably licensed recordings; no paid speech service.
+
+House choices (not owner decisions):
+- A number that comes while the one before is still being said replaces it. After a gap in the connection only the newest number is said. One that cannot start within two seconds is left out.
+- While announcements are on, an iPhone is asked to play them although its ringer is off, which stops music of other apps. With announcements off, that music goes on.

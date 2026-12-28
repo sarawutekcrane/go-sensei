@@ -15,7 +15,7 @@ export function playSound(name: Sound) {
     if (!audio) {
       // Mixes with music and calls instead of interrupting them, where the browser lets the page say so.
       const session = (navigator as { audioSession?: { type: string } }).audioSession;
-      if (session) session.type = 'ambient';
+      if (session && session.type !== 'playback') session.type = 'ambient'; // `playback` is a voice that must be heard.
       audio = new AudioContext();
     }
     const ctx = audio;
