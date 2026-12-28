@@ -7,7 +7,7 @@
 **v1.0 | 2026-12-26 | Approved decision baseline; implementation not authorized by this document.**
 
 ## 1 Purpose and scope
-One website, seven games (existing Go + Othello/Reversi, Thai checkers, Makruk, standard chess, No-Limit Texas Hold'em, Thai Dummy). Original interface/graphics, lawful free assets, no replicas of proprietary game UI. Preserve existing Go features, persisted data and access. Ship playable slices, not empty screens. Refer to [OWNER_DECISIONS.md](OWNER_DECISIONS.md) for exact 269 IDs; [GAME_RULES.md](GAME_RULES.md) for game contracts. Every requirement must be traced to an implementation/test or explicitly marked pending; exclusions are intentional.
+One website, eight games (existing Go + Othello/Reversi, Thai checkers, Makruk, standard chess, No-Limit Texas Hold'em, Thai Dummy, Thai Pok Deng). Original interface/graphics, lawful free assets, no replicas of proprietary game UI. Preserve existing Go features, persisted data and access. Ship playable slices, not empty screens. Refer to [OWNER_DECISIONS.md](OWNER_DECISIONS.md) for exact 269 IDs; [GAME_RULES.md](GAME_RULES.md) for game contracts. Every requirement must be traced to an implementation/test or explicitly marked pending; exclusions are intentional.
 
 ### 1.1 Actors and modes
 | Actor | Allowed behavior |
@@ -47,6 +47,7 @@ Guest start without signup. Google and email via reputable no-cost provider afte
 | Chess | Standard 8×8, 2D Staunton, wood/classic/modern, coordinate toggle, check/hilite, promotion choice, draw claims, capture/material difference toggle | Single game, no PGN/FEN UI/history/advanced analysis |
 | Poker | No-Limit Hold'em, 2–6, bot counts/levels, chips/blinds/free refills, continuous hands, phase/action controls, timeout check/fold, hand rank toggle, 2D green/blue/red, results | No blind escalation; no detailed history/hints/tournaments/wallet |
 | Dummy | 2–4, exact approved v1.0 rules, fixed deck/deal, sort/drag hand, discard visibility, legal actions, round/target/continuous, 2D green/blue/red, per-player scoring breakdown | No alternate rule profile, advanced learning, detailed history/real stakes |
+| Pok Deng | 2–8 with one dealer, exact approved v1.1 rules, fixed or changing dealer, either direction, equal or individual amounts covered before dealing, Pok shown at once, dealer may turn up hands before drawing, single/fixed/continuous rounds, net gain, 2D green/blue/red | No history, statistics, ranking, coaching or real stakes |
 
 Use [GAME_RULES.md](GAME_RULES.md) for precise rule gates; no fake or placeholder mechanics.
 

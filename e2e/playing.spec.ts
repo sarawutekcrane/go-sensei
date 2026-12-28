@@ -152,7 +152,7 @@ const swipe = async (page: Page, from: [number, number], to: [number, number]) =
 
 test('a swipe to the right on a game’s first screens returns to all games', async ({ page }) => {
   const home = page.locator('.game-grid');
-  for (const screen of ['go', 'ai', 'othello', 'checkers/ai', 'makruk', 'chess/local', 'poker', 'dummy/ai']) {
+  for (const screen of ['go', 'ai', 'othello', 'checkers/ai', 'makruk', 'chess/local', 'poker', 'dummy/ai', 'pokdeng/ai']) {
     await page.goto(`#/${screen}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await swipe(page, [80, 60], [260, 70]);

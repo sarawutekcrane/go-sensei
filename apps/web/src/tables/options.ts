@@ -16,16 +16,20 @@ export interface TableOptions<O> {
   rules: O;
 }
 
+/** One for each other chair of the largest table. */
+const LOCAL: readonly Level[] = [1, 2, 2, 3, 3, 3, 4];
 const key = (game: GameId) => `einsun-${game}-options`;
 
 export function useTableOptions<O>({ id, first, places }: { id: GameId; first: O; places: number }) {
   const [options, set] = useState<TableOptions<O>>(() => {
     const start: TableOptions<O> = {
       rank: true, places,
-      local: [1, 2, 2, 3, 3], online: [null, null, null, null, null], time: null, grace: 180, speed: 'normal', rules: first,
+      local: LOCAL, online: Array<null>(LOCAL.length).fill(null), time: null, grace: 180, speed: 'normal', rules: first,
     };
     try {
-      return { ...start, ...JSON.parse(localStorage.getItem(key(id)) ?? '{}') };
+      const kept = { ...start, ...JSON.parse(localStorage.getItem(key(id)) ?? '{}') } as TableOptions<O>;
+      // Choices from when no table had more than six seats.
+      return { ...kept, local: LOCAL.map((l, i) => kept.local[i] ?? l), online: LOCAL.map((_, i) => kept.online[i] ?? null) };
     } catch {
       return start;
     }

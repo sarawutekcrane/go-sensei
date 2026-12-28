@@ -98,7 +98,7 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
         {broke && !finished && <p role="status">{t(refill ? 'brokeRefill' : 'broke')}</p>}
         {!hosting && <p role="status">{t(hands === 0 || finished ? 'waitingHost' : 'waitingNext')}</p>}
         {hosting && hands === 0 && code && <p className="help">{t('seatsHelp')}</p>}
-        {hands > 0 && !finished && !view.full && !broke && !ready && <p role="status">{t('needPlayers')}</p>}
+        {hands > 0 && !finished && !view.full && !broke && !ready && <p role="status">{t(def.needs ?? 'needPlayers')}</p>}
         <div className="tools">
           {broke && refill && refillButton}
           {hosting && <button className="btn primary next-hand" disabled={!send || (!ready && !finished)} onClick={() => ask({ type: 'start' })}>{t(finished ? 'newMatch' : hands === 0 ? 'start' : 'dealNext')}</button>}

@@ -65,6 +65,7 @@ export function readPlan<H, O, A, V>(game: CardGame<H, O, A, V>, body: Record<st
   const { others, open } = body;
   if (!settings || !options || !Array.isArray(others) || others.length + 1 < game.minSeats || others.length + 1 > game.maxSeats) return null;
   if (!others.every((x: unknown): x is Level | null => x === null || isLevel(x))) return null;
+  if (game.fits && !game.fits(options, others.length + 1)) return null;
   return { settings, options, others, open: open === true };
 }
 

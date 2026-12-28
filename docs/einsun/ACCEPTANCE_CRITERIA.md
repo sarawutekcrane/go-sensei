@@ -76,3 +76,18 @@ Applicable common groups also required. Verify references/source/edition, engine
 | AC-NK-2 | P3.2 | `nickname.spec.ts`: asked once, kept, changed, asked again when spoilt. `nickname-online.spec.ts`: two people with one name keep their own seats after coming back; an invitation without a name |
 | AC-NK-3 | P3.3 | `nickname.spec.ts` and `nickname-online.spec.ts`: no way into accounts, rankings or statistics in the app, 404 on the server; `E2E_MEMBERS=1`: the kept code still works |
 | AC-NK-4 | P3.6 | `guests-online.spec.ts`: matching with anyone, open rooms, card tables; every game's own tests |
+
+## Thai Pok Deng (PD)
+The fixtures T01 to T28 are in [GAME_RULES.md](GAME_RULES.md), section 8.5.
+
+| Fixtures | Checked by |
+|---|---|
+| T01–T20 | `packages/pokdeng/test/pokdeng.test.ts`: hands, comparisons, order of dealing, amounts and what the dealer has to cover, refills. `pokdeng.spec.ts` and `pokdeng-online.spec.ts`: app and server refuse a table whose dealer could not pay |
+| T21 | The same unit tests; `pokdeng.spec.ts`: the dealer turns up hands before choosing, nothing is settled by it |
+| T22 | Unit tests of what a seat sees; `pokdeng-online.spec.ts` reads every message from the server |
+| T23 | Unit tests of the time rule, the substitute and the next dealer. Leaving and coming back: the shared table tests of poker and Dummy, and a reload in `pokdeng-online.spec.ts` |
+| T24 | `pokdeng.spec.ts`: a match of two rounds, nothing starts by itself |
+| T25 | `pokdeng.spec.ts`: eight seats on eight screen sizes during and after a round, turning the phone |
+| T26 | The game reports nothing to count, and the members' part of the server is off (P3) |
+| T27 | Unit test: a finished round accepts nothing more; reloads in both browser tests |
+| T28 | Unit tests: whole rounds at every level; a computer player is given only its own view. `pokdeng.spec.ts`: rounds on the device |

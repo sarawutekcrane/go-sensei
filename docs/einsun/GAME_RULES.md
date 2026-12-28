@@ -126,3 +126,82 @@ The following are proposed narrow operational interpretations, NOT separately ap
 
 ### Sources and scope
 Public comparative references previously reviewed during elicitation (not copied software/design): https://howto.cards/en/dummy/ ; https://dummy.thaiportalgames.com/manual/how-to-count-dummy-card-scores ; https://dummy.thaiportalgames.com/manual/how-to-knock-out-dummy-cards ; https://www.dummyknock.com/p/rules-of-thai-knock-dummy.html ; https://www.dummytales.com/ (public rules article). Differences between these accounts motivated the project rules; none overrides the 30 Owner confirmations. Full authoritative sources for Thai checkers/Makruk/Chess/Poker must be validated and versioned before implementing those respective engines.
+
+## 8 EinsUn Thai Pok Deng Rules v1.1 — Owner confirmed
+**Play chips only, without any value.** The project's own profile, not a claim of a universal standard. Decisions PD.1–PD.64 are in [OWNER_DECISIONS.md](OWNER_DECISIONS.md), with the house choices.
+
+### 8.1 Round flow
+
+1. Create table; choose modes, seats, dealer, direction, chip settings, timer, refill policy and round limit. Only one dealer. AI or people may occupy that seat.
+2. Between rounds, accept requested seat changes, refill if allowed, choose eligible dealer and validate seating and exposure. Confirm chip amounts and reserve maximum possible losses before revealing any cards.
+3. Shuffle a full 52-card deck independently of other tables. Deal clockwise or counterclockwise as selected, two passes, one card per occupied seat, concluding each pass with dealer.
+4. Immediately detect natural Pok for all initial hands and expose natural-Pok hands under PD.15. If dealer has Pok, expose all hands, settle using the two-card hands and conclude the round without drawing.
+5. Otherwise skip natural-Pok players; process remaining non-dealer players in the selected order. Each may draw one card or stay. No later decisions or more cards.
+6. Dealer acts last, after every non-dealer draw/stay decision. The dealer may reveal selected other hands publicly before choosing to draw or stay; no comparisons or chip transfers are settled at this point.
+7. Once all relevant decisions are complete, expose final hands, compare each player to the dealer according to the hand ranking and settle exactly once. Use the dealer’s single final hand for all comparisons; do not settle against a preliminary dealer hand.
+8. Show full round summary, table session net chip gains and manual next-round button (unless round count reached or table closed). Apply host-selected dealer rotation and between-round changes.
+
+### 8.2 Hand evaluator
+
+Points: A=1, 2–9 face value, 10/J/Q/K=0. Add card values and take remainder modulo 10. Natural Pok is strictly an INITIAL two-card hand totaling 8 or 9 modulo 10; a three-card total of 8/9 is ordinary unless it qualifies for a special category.
+
+| Strength high to low | Conditions | Multiplier |
+|---|---|---|
+| Pok 9 | Initial two-card 9 points | ×2 if pair or same suit; else ×1 |
+| Pok 8 | Initial two-card 8 points | ×2 if pair or same suit; else ×1 |
+| Three of a kind | Three identical ranks | ×5 |
+| Straight flush | Three consecutively ranked cards, same suit | ×5 |
+| Straight | Three consecutively ranked cards, mixed suits | ×3 |
+| Sian | All three are J/Q/K, not in a higher category | ×3 |
+| Ordinary | All other hands; compare modulo-10 points | ×2 if two-card pair/same suit; ×3 if three same suit; otherwise ×1 |
+
+Straight: A-2-3 and Q-K-A are valid; K-A-2 is invalid. Same-category straight tie-break uses the highest rank in that sequence (3 for A-2-3, A for Q-K-A). Trips use A high. Natural Pok ties by exact category; Sian ties; ordinary ties by points. No comparison based on suit, multiplier or card count in tied ordinary hands. One multiplier only.
+
+### 8.3 Simulated chip accounting
+
+For player i whose locked simulated amount is B_i:
+- player wins: player delta = +B_i * player's final applicable multiplier;
+- dealer wins: player delta = -B_i * dealer's applicable multiplier;
+- tie: 0;
+- dealer delta = negative sum of every player's deltas.
+Integer chips only; never negative balances. Maximum multiplier is 5. Require each player to cover 5 * B_i and the dealer to cover 5 * sum(B_i) before dealing. This is a conservative implementation of PD.45, not a change to the scoring rule. Reject or reduce proposed amounts BEFORE confirmation, never silently modify confirmed amounts. Capacity checks for individual amounts must prevent concurrent confirmations oversubscribing dealer resources. With eight seats there are seven non-dealers; at 10 chips each the dealer must cover 350 chips. No actual currency, deposits, purchases, cash-out, prizes or transferable value. No charges or paid features.
+
+Refills never count as net gain. Keep only transient game/table state needed to play, reconnect and display the current settlement. Do not add Pok Deng to persistent member statistics, game history, ranked matchmaking, ratings, or leaderboards. A table's current net gain is necessary for PD.48 and is not player history; discard once no longer needed for authorized table operation. Technical operational logs must not become a personal game-history feature. Other games' stats remain unchanged.
+
+### 8.4 Exceptions and interpretation questions
+
+PD.15 (immediate natural Pok disclosure) and PD.19 (dealer selective reveal) are specific exceptions to PD.55's general privacy rule. Dealer natural Pok ends the round immediately. Server must reveal only authorized cards and never send hidden deck contents or other private hands to clients or bots.
+
+**I1 — CONFIRMED: Option A, selective reveal only.** After all non-dealer decisions have completed, the dealer may request public disclosure of selected other hands before deciding whether to draw. Already revealed natural Pok hands remain public. The dealer does not settle, compare for payment, lock a result, or transfer chips at this stage. After the dealer makes its final decision, compare every opponent to the same final dealer hand, then settle exactly once. No early settlement against the dealer’s original two cards.
+
+### 8.5 Test fixtures
+| ID | Test | Expected |
+|---|---|---|
+| T01 | 2–8 seats inclusive, 1/9 seats attempted | Valid 2–8; reject out-of-range; exactly one dealer. |
+| T02 | 8 seats all draw if allowed | At most 24 unique cards, no duplicates, correct chosen order. |
+| T03 | 7+8, 10+J, A+7 | 5, 0, 8 points; A+7 initial hand is Pok 8. |
+| T04 | Dealer initial 4+5; others have two-card hands | Dealer Pok 9; no drawing; reveal and settle. |
+| T05 | Player initial 3 hearts + 6 hearts | Pok 9 ×2, immediately revealed, cannot draw. |
+| T06 | Three mixed-suit cards 2,3,4 | Straight ×3 (not Pok). |
+| T07 | Initial 4+4 vs any three-card trips | Natural Pok 8 wins; ×2. |
+| T08 | 5,6,7 all hearts | Straight flush ×5, no stacked multiplier. |
+| T09 | J,Q,K all mixed suits vs J,Q,Q mixed suits | Straight ×3 beats Sian ×3. |
+| T10 | J,J,J vs J,Q,Q | Trips ×5 beats Sian. |
+| T11 | A-2-3; Q-K-A; K-A-2 | First two valid straight; last not straight. |
+| T12 | Q-K-A vs J-Q-K same category | Q-K-A wins. |
+| T13 | A,A,A vs K,K,K | A trips wins. |
+| T14 | Natural Pok same points, one single and one double | Tie; no transfers. |
+| T15 | Ordinary equal points, different cards or multipliers | Tie; no transfers. |
+| T16 | Two Sian hands | Tie. |
+| T17 | Winner ×5 and confirmed amount 10 | 50-chip transfer, dealer/player opposite signs. |
+| T18 | 7 opponents each amount 10; dealer has 349 | Reject/prevent start; 350 covers worst-case. |
+| T19 | Multiple concurrent chip confirmations | Aggregate dealer reservation never exceeded. |
+| T20 | Refills and departure/rejoin | No negative chips or refill inflation; no old stack carried to new table. |
+| T21 | Dealer selects another hand before draw | Reveal only selected hands before dealer decision; no interim payment; compare all opponents against one final dealer hand and settle exactly once. |
+| T22 | Natural Pok vs hidden non-Pok, client/bot payloads | Pok visible immediately; unauthorized cards absent. |
+| T23 | Timeout / disconnect / dealer leaves | Legal stay when applicable; AI replacement until round end; correct subsequent dealer. |
+| T24 | Finite rounds and continuous mode; round result | Manual start; no automatic dealing. |
+| T25 | 8 seats at typical portrait/landscape sizes | Readable cards, fixed essential controls; rotation stable; no hidden action. |
+| T26 | Member/guest finishes table | No Pok Deng history, stats, ranking or Elo records. |
+| T27 | Repeated settlement request / reconnect | Exactly-once settlement and state preservation. |
+| T28 | Each AI difficulty | Legal decisions only, no hidden-card access; mixed tables and offline local AI work. |

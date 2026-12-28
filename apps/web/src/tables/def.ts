@@ -32,7 +32,9 @@ export interface TableDef<H, O, A, V> {
   places: number;
   rooms: Rooms<TableView<V, O>, TableCommand<A>, TableRefusal>;
   /** Chooses the options of a new table. */
-  OptionsForm: ComponentType<{ value: O; onChange: (o: O) => void }>;
+  OptionsForm: ComponentType<{ value: O; onChange: (o: O) => void; places: number }>;
+  /** What a next hand needs, if that is more than two players. */
+  needs?: MessageKey;
   /** The options in one line. */
   summary: (o: O, t: (key: MessageKey, vars?: Record<string, string | number>) => string) => string;
   /** The table itself, and what the player can do below it during a hand. */

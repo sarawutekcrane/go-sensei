@@ -1,6 +1,6 @@
 # EinsUn Game Center: permanent project instructions
 
-The project began as Go Sensei and is now a center for seven games. `docs/einsun/PROJECT_HOME.md` leads to the approved requirements, `docs/einsun/OWNER_DECISIONS.md` is the authority (its last section is the newest), and `docs/einsun/PROJECT_STATUS.md` says what is done and what comes next. Update the status with every feature.
+The project began as Go Sensei and is now a center for eight games. `docs/einsun/PROJECT_HOME.md` leads to the approved requirements, `docs/einsun/OWNER_DECISIONS.md` is the authority (its last section is the newest), and `docs/einsun/PROJECT_STATUS.md` says what is done and what comes next. Update the status with every feature.
 
 For Go, `Go-Sensei-Claude-Code-GitHub-Master-Prompt-EN.md` is the first specification; where it asks for teaching, coaching or offline Go, owner decision P2 replaces it. This file holds the rules that apply to every change.
 
@@ -16,7 +16,7 @@ For Go, `Go-Sensei-Claude-Code-GitHub-Master-Prompt-EN.md` is the first specific
 - People play with a nickname of 1 to 8 Thai or English letters and digits (P3). It is only shown and never decides who someone is.
 - Accounts, sign-in, friends, statistics, ratings, leaderboards, Ranked and matching by skill are on hold. Keep their code and tables, keep them switched off (`VITE_MEMBERS`, `MEMBERS`), record nothing about players, and do not ask for Firebase values. Only the owner's explicit approval brings them back.
 - There is no coaching, hint, lesson, puzzle or move review in any game (owner decision, 28 December 2026). Legal-move marks, compulsory captures and check notices stay.
-- KataGo runs only in the browser, loads by itself when the player chooses AI, and shows its progress. Go has no offline mode; the other six games keep theirs.
+- KataGo runs only in the browser, loads by itself when the player chooses AI, and shows its progress. Go has no offline mode; the other seven games keep theirs.
 - App-wide settings are only on the settings page (`settings.tsx`). A game's setup and menu have only choices about how it is played, from `play-options.tsx` where games share them.
 - Boards have no coordinates. Showing legal moves can be switched off in every game that has them.
 - At card tables no hand starts by itself; the host starts it.
@@ -35,7 +35,7 @@ For Go, `Go-Sensei-Claude-Code-GitHub-Master-Prompt-EN.md` is the first specific
 - `apps/web/src/boards`: screens shared by the two-player board games other than Go.
 - `packages/board`: what those games' rules look like, and their online rooms. `packages/othello`, `packages/checkers`, `packages/makruk`: rules and AI. `packages/chess`: rules; the opponent is Stockfish in `apps/web/public/stockfish`, spoken to by `boards/stockfish.ts`. `boards/MoveBoard.tsx` moves pieces by tap or drag.
 - `apps/web/src/tables`: screens shared by the card games; `Card.tsx` draws the cards.
-- `packages/cards`: cards and the table for several people and computer players. `packages/poker`, `packages/dummy`: rules and AI. Closed cards never leave the server except to their owner.
+- `packages/cards`: cards and the table for several people and computer players. `packages/poker`, `packages/dummy`, `packages/pokdeng`: rules and AI. Closed cards never leave the server except to their owner.
 - `packages/rules`: pure deterministic rules, scoring and SGF. No DOM, no network. Interpretations are in `docs/RULES.md`.
 - `packages/ai`: engine-independent opponent code: levels, KataGo queries and move selection, the light fallback engine. No DOM.
 - `packages/online`: room logic and messages shared by server and client. No Cloudflare code, no DOM.

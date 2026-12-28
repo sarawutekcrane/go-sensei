@@ -88,3 +88,6 @@ The rules are the owner's: EinsUn Thai Dummy Rules 1.0, decisions 4.6 and D.1 to
 - Points belong to the person in the chair. Someone who sits down later starts from 0 (DR-I6).
 - Out of time, or away too long: draw, then discard the dearest card without a public penalty and never a speto if there is another. The last chance is let go. With a single card left, the knock is the only allowed move and is made (DR-I7).
 - When the stock is empty and the next player has no way to knock, the round ends at once.
+
+# Thai Pok Deng
+The rules are the owner's: EinsUn Thai Pok Deng Rules 1.1, decisions PD.1 to PD.64, written out in [einsun/GAME_RULES.md](einsun/GAME_RULES.md), section 8. What the project chose where they leave room is listed under PD in [einsun/OWNER_DECISIONS.md](einsun/OWNER_DECISIONS.md).

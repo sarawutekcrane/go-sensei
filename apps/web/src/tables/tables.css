@@ -101,6 +101,68 @@
   .poker-felt .poker-seat:not(.own) .hole { min-height: calc(var(--hole) * 1.4); }
 }
 
+/* Pok Deng: up to seven others around the table, and the own cards large below. */
+.table-game.pokdeng .controls { min-height: 132px; }
+.table-game.pokdeng.between .controls { max-height: 36vh; }
+.table-game.pokdeng .board-area { container-type: size; }
+.pokdeng-felt {
+  --hole: clamp(24px, min(var(--aw) * 0.085, var(--ah) * 0.085), 46px);
+  --card: clamp(48px, min(var(--aw) * 0.2, var(--ah) * 0.2), 116px);
+  display: grid; gap: 10px 5px; align-content: space-evenly;
+  grid-template: 'tl t tr' auto 'l mid r' auto 'll mid rr' auto 'own own own' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+.pokdeng-felt .poker-seat:not(.own) { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; padding: 4px 5px 6px; }
+.pokdeng-felt .poker-seat:not(.own) .seat-text { grid-template-columns: minmax(0, 1fr) auto; column-gap: 4px; font-size: 0.75rem; }
+/* What a player did, or what the round brought them, hangs on the edge like the chips. */
+.pokdeng-felt .poker-seat:not(.own) .seat-text small { position: absolute; left: -2px; bottom: -9px; z-index: 1; min-height: 0; padding: 0 7px; border-radius: 10px; background: #f2f7f3; color: #16211f; font: 600 0.75rem/18px inherit; font-variant-numeric: tabular-nums; }
+.pokdeng-felt .poker-seat:not(.own) .seat-text small:empty { display: none; }
+.pokdeng-felt .urgent { color: #b3261e; }
+.pd-hand { display: grid; justify-items: center; gap: 1px; min-width: 0; }
+.pd-hand .hole { justify-content: center; min-height: calc(var(--hole) * 1.4); }
+.pokdeng-felt .hole .back + .back { margin-left: calc(var(--hole) * -0.18); }
+.pokdeng-felt .hole .card + .card { margin-left: calc(var(--hole) * -0.12); }
+.pd-value { min-height: 1.3em; font-size: 0.75rem; line-height: 1.3; color: var(--gold); text-align: center; white-space: nowrap; }
+.pokdeng-felt .own .pd-value { font-size: 1.0625rem; }
+.pokdeng-felt .poker-seat.own { min-height: calc(var(--card) * 1.4 + 38px); }
+.pokdeng-felt .own .hole { min-height: calc(var(--card) * 1.4); }
+.pokdeng-felt .own .hole .card, .pokdeng-felt .own .hole .card + .card { width: var(--card); margin: 0; }
+.pd-middle { grid-area: mid; align-self: center; min-width: 0; text-align: center; font-size: 0.8125rem; font-weight: 600; }
+.pd-tools .btn { min-height: 52px; padding-inline: 4px; white-space: nowrap; font-size: min(1rem, 4vw); }
+.pokdeng .accounts small { white-space: normal; }
+.pokdeng .raise-row { min-height: 48px; }
+/* Little height: four in a row, and the own points beside the cards. */
+@container (max-aspect-ratio: 11/10) and (max-height: 430px) {
+  .pokdeng-felt { --card: 44px; --hole: clamp(19px, (var(--aw) / 4 - 18px) / 2.76, 34px); gap: 11px 3px; grid-template: 'l tl tr r' auto 'll mid mid rr' auto 'own own own own' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .pokdeng-felt.odd { grid-template: 'l tl t tr' auto 'll mid rr r' auto 'own own own own' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .pokdeng-felt.few { --hole: 28px; grid-template: 'tl t tr' auto 'l mid r' auto 'own own own' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .pokdeng-felt .poker-seat:not(.own) .seat-text { grid-template-columns: minmax(0, 1fr); }
+  .pokdeng-felt .poker-seat.own { min-height: calc(var(--card) * 1.4 + 14px); }
+  .pokdeng-felt .poker-seat.own { max-width: 100%; gap: 10px; padding-inline: 10px; }
+  .pokdeng-felt .own .seat-text { flex: none; }
+  .pokdeng-felt .own .hole { gap: 3px; }
+  .own .pd-hand { min-width: 0; grid-template-columns: auto minmax(0, 5.5em); align-items: center; gap: 8px; }
+  .own .pd-value { white-space: normal; }
+}
+@media (min-aspect-ratio: 11/10) {
+  .table-game.pokdeng .controls { min-height: 0; }
+  .pokdeng-felt {
+    --hole: clamp(19px, min((var(--aw) / 5 - 18px) / 2.76, var(--ah) * 0.1), 48px); --card: clamp(44px, min(var(--aw) * 0.12, var(--ah) * 0.225), 120px);
+    grid-template: 'l tl t tr r' auto 'll own own own rr' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .table-game.pokdeng.between .controls { max-height: none; }
+  .pokdeng-felt .poker-seat:not(.own) .seat-text { grid-template-columns: minmax(0, 1fr); }
+  .pd-middle { display: none; }
+  .pd-tools { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .pd-tools .btn { font-size: 1rem; }
+  .pokdeng .accounts li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .pokdeng .accounts small:nth-of-type(n) { grid-column: 1 / 4; text-align: left; }
+}
+@media (min-aspect-ratio: 11/10) and (max-width: 760px) {
+  .pokdeng-felt .poker-seat.own { max-width: 100%; gap: 6px; padding-inline: 8px; }
+  .pokdeng-felt .own .seat-text { flex: none; font-size: 0.8125rem; }
+  .pokdeng-felt .own .hole { gap: 3px; }
+}
+
 /* Thai Dummy */
 .table-game.dummy .controls { min-height: 124px; }
 .dummy-felt {

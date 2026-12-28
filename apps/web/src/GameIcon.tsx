@@ -10,6 +10,7 @@ const ART: Record<GameId, ReactNode> = {
   chess: <><path d="M12 40h24v-5H12zM16 33h16l-2-13h-12zM13 9v9h22V9h-5v4h-3V9h-6v4h-3V9z" className="light" /></>,
   poker: <><rect x="9" y="9" width="19" height="28" rx="3" className="light" transform="rotate(-10 18 23)" /><rect x="20" y="11" width="19" height="28" rx="3" className="light" transform="rotate(8 29 25)" /><path d="M30 18c5 6 8 8 5 12-2 2-4 1-5-1-1 2-3 3-5 1-3-4 0-6 5-12zM30 28l3 6h-6z" className="dark" /></>,
   dummy: <><rect x="5" y="13" width="16" height="24" rx="3" className="light" transform="rotate(-14 13 25)" /><rect x="16" y="10" width="16" height="24" rx="3" className="light" /><rect x="27" y="13" width="16" height="24" rx="3" className="light" transform="rotate(14 35 25)" /><path d="M24 16l5 6-5 6-5-6z" className="dark" /></>,
+  pokdeng: <><rect x="8" y="8" width="20" height="30" rx="3" className="light" transform="rotate(-12 18 23)" /><rect x="20" y="9" width="20" height="30" rx="3" className="light" transform="rotate(12 30 24)" /><circle cx="18" cy="18" r="2.6" className="dark" /><circle cx="17" cy="28" r="2.6" className="dark" /><path d="M31 17c2-4 7-2 6 2-1 3-4 5-7 8-1-4-4-6-4-9 0-4 4-5 5-1z" className="red" /></>,
 };
 
 export const GameIcon = ({ id }: { id: GameId }) => <svg className={`game-icon ${id}`} viewBox="0 0 48 48" aria-hidden="true">{ART[id]}</svg>;
