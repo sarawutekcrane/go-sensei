@@ -121,7 +121,8 @@
 .card-group i { width: calc(var(--g) * 0.62); }
 .card-group .card { width: var(--g); }
 .card-group small { font-size: 0.6875rem; line-height: 1.2; }
-.head { position: relative; }
+/* All cards of a row, not only the head, so that each one lies on the one before it and the head hides no neighbour. */
+.pile button, .card-group i { position: relative; }
 .head::after { content: '★'; position: absolute; left: 1px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%; background: #2b3a37; color: var(--gold); font: 11px/14px system-ui, sans-serif; text-align: center; }
 .felt-line { min-height: 1.4em; font-size: 0.8125rem; line-height: 1.4; color: var(--gold); font-weight: 600; }
 .discard-row { display: flex; gap: 10px; }
