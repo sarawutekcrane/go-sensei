@@ -25,7 +25,10 @@ export function TableSetup<H, O, A, V>({ def, online }: { def: TableDef<H, O, A,
   const others = levels.slice(0, places - 1);
   const [mixing, setMixing] = useState(() => new Set(options.local.slice(0, places - 1)).size > 1);
   const mixed = mixing || new Set(others).size > 1;
-  const rules = game.readOptions(options.rules);
+  const read = game.readOptions(options.rules);
+  const rules = read && (game.fits?.(read, places) ?? true) ? read : null;
+  const TIMES = [0, 15, 30, 60];
+  const [ownTime, setOwnTime] = useState(!TIMES.includes(time ?? 0));
 
   const setLevel = (i: number, level: Level | null) => {
     const next = levels.map((l, j) => (j === i ? level : l));
@@ -74,8 +77,9 @@ export function TableSetup<H, O, A, V>({ def, online }: { def: TableDef<H, O, A,
           </div>
         )}
         <SpeedChoice value={speed} onChange={(v) => change({ speed: v })} />
-        <Choice<number> label={t('actionTime')} value={time ?? 0} onChange={(v) => change({ time: v || null })}
-          options={[{ value: 0, text: t('noTimeLimit') }, ...[15, 30, 60].map((n) => ({ value: n, text: t('seconds', { n }) }))]} />
+        <Choice<number> label={t('actionTime')} value={ownTime ? -1 : time ?? 0} onChange={(v) => { setOwnTime(v < 0); change({ time: v < 0 ? time ?? 45 : v || null }); }}
+          options={[...TIMES.map((n) => ({ value: n, text: n === 0 ? t('noTimeLimit') : t('seconds', { n }) })), { value: -1, text: t('customTime') }]} />
+        {ownTime && <label className="field"><span>{t('ownSeconds')}</span><input className="number" type="number" inputMode="numeric" min={5} max={600} value={time || ''} onChange={(e) => change({ time: Math.min(600, Math.floor(Number(e.target.value))) })} /></label>}
         {time !== null && <p className="help">{t('actionTimeHelp')}</p>}
         {online && (
           <>
@@ -87,10 +91,10 @@ export function TableSetup<H, O, A, V>({ def, online }: { def: TableDef<H, O, A,
           </>
         )}
         <PlayToggles def={def} options={options} change={change} />
-        <GameRules><def.OptionsForm value={options.rules} onChange={(v) => change({ rules: v })} /></GameRules>
+        <GameRules><def.OptionsForm value={options.rules} onChange={(v) => change({ rules: v })} places={places} /></GameRules>
         {!rules && <p className="alert" role="alert">{t('badOptions')}</p>}
         {problem && <p className="alert" role="alert">{t(problem)}</p>}
-        <div className="form-action"><button className="btn primary big" disabled={busy || !rules} onClick={start}>{t(!online ? 'start' : busy ? 'connecting' : 'createTable')}</button></div>
+        <div className="form-action"><button className="btn primary big" disabled={busy || !rules || (time !== null && time < 5)} onClick={start}>{t(!online ? 'start' : busy ? 'connecting' : 'createTable')}</button></div>
       </div>
     </Page>
   );

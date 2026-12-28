@@ -193,7 +193,7 @@ describe('knocking', () => {
 
 describe('matches and players', () => {
   it('end after one round, at the target with a single leader, or never', () => {
-    const done = (mode: 'single' | 'target' | 'open', scores: number[]) => dummy.finished!(scores, { mode, target: 500 });
+    const done = (mode: 'single' | 'target' | 'open', scores: number[]) => dummy.finished!(scores, { mode, target: 500 }, null as never);
     expect([done('single', [0, 0]), done('open', [900, 0]), done('target', [499, 0]), done('target', [500, 500]), done('target', [520, 500])]).toEqual([true, false, false, false, true]);
   });
 

@@ -19,7 +19,7 @@ export interface AdminEnv extends ApiEnv { ROOM_BUDGET: number; STEP_BUDGET: num
 /** Share of a daily budget from which the owner is warned and what is not essential stops. */
 export const NEARLY = 0.8;
 
-const GAMES = ['go', 'othello', 'checkers', 'makruk', 'chess', 'poker', 'dummy'];
+const GAMES = ['go', 'othello', 'checkers', 'makruk', 'chess', 'poker', 'dummy', 'pokdeng'];
 
 export async function isOwner(token: string, env: ApiEnv): Promise<boolean> {
   return env.OWNER !== '' && (await identify(token, env))?.sub === env.OWNER;

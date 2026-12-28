@@ -12,19 +12,25 @@ export interface CardGame<H, O, A, V> {
   /** Reads options from an untrusted source; anything unexpected gives null. */
   readOptions(value: unknown): O | null;
   readAction(value: unknown): A | null;
+  /** Whether a new table of this many seats can work with these options. Without this it always can. */
+  fits?(options: O, places: number): boolean;
   /** Points or chips of someone who sits down. */
   start(options: O): number;
   canPlay(score: number, options: O): boolean;
+  /** Whether these players can start a hand, if having enough of them is not all it takes. */
+  canStart?(players: readonly { seat: number; score: number }[], options: O, last: H | null): boolean;
   /** The score after a free refill, or null if none is due. */
   refill?(score: number, options: O): number | null;
-  /** Whether the match is over after a hand, by the scores of those who played it. Without this the table goes on until it is closed. */
-  finished?(scores: readonly number[], options: O): boolean;
+  /** Whether the match is over after this hand, by the scores of those who played it. Without this the table goes on until it is closed. */
+  finished?(scores: readonly number[], options: O, hand: H): boolean;
   /** Deals to these seats, given clockwise. `last` is the hand before, if there was one. */
   deal(options: O, players: readonly { seat: number; score: number }[], last: H | null, random: Random): H;
   /** The seat to act, or null when the hand is over. */
   turn(hand: H): number | null;
   /** The next state, or null if the action is not allowed. */
   act(hand: H, seat: number, action: A): H | null;
+  /** The level of the computer player that takes over for someone who left or stayed away. Without this the plain action is played. */
+  substitute?: Level;
   /** The plain action for a player who is away or out of time. It must always be allowed. */
   basic(hand: H, seat: number): A;
   view(hand: H, seat: number | null): V;
@@ -48,6 +54,8 @@ export interface Seat {
   /** The computer player's level, or null for a person. */
   bot: Level | null;
   score: number;
+  /** What the hands of this match have brought them, without refills. Older tables do not have it. */
+  net?: number;
   /** Gives up the chair when the hand is over. */
   leaving: boolean;
   /** Plays plain actions until the hand is over, because the person did not come back in time. */
@@ -102,7 +110,7 @@ export type TableCommand<A> =
 
 export type TableRefusal = 'stale' | 'not-your-turn' | 'illegal' | 'not-host' | 'not-now' | 'closed';
 
-export interface SeatView { name: string | null; bot: Level | null; score: number; leaving: boolean; auto: boolean; present: boolean }
+export interface SeatView { name: string | null; bot: Level | null; score: number; net: number; leaving: boolean; auto: boolean; present: boolean }
 
 export interface TableView<V, O> {
   code: string;
@@ -148,7 +156,7 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
 
   const full = (t: T) => t.limit !== null && t.step >= t.limit;
   /** Whether a hand can be dealt. Computer players do not go on among themselves. */
-  const playable = (t: T) => !full(t) && ready(t).length >= game.minSeats && ready(t).some(({ seat }) => t.seats[seat]!.bot === null);
+  const playable = (t: T) => !full(t) && ready(t).length >= game.minSeats && (game.canStart?.(ready(t), t.options, t.hand) ?? true) && ready(t).some(({ seat }) => t.seats[seat]!.bot === null);
 
   /** Empties chairs, passes the host on and closes a table without people. Only between hands. */
   function tidy(t: T): T {
@@ -174,8 +182,8 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
   function settle(t: T): T {
     if (!t.playing || game.turn(t.hand!) !== null) return t;
     const scores = new Map(game.scores(t.hand!).map((s) => [s.seat, s.score]));
-    const seats = t.seats.map((s, i) => (s && scores.has(i) ? { ...s, score: scores.get(i)!, auto: false } : s));
-    const finished = !!game.finished?.([...scores.values()], t.options);
+    const seats = t.seats.map((s, i) => (s && scores.has(i) ? { ...s, score: scores.get(i)!, net: (s.net ?? 0) + scores.get(i)! - s.score, auto: false } : s));
+    const finished = !!game.finished?.([...scores.values()], t.options, t.hand!);
     return supply(tidy({ ...t, seats, playing: false, finished }));
   }
 
@@ -210,7 +218,8 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
     if ((turnDue(t) ?? Infinity) > now) return t;
     const seat = game.turn(t.hand!)!;
     const { bot, auto, leaving, missed } = t.seats[seat]!;
-    const chosen = bot === null ? null : game.think(game.view(t.hand!, seat), bot, random);
+    const level = bot ?? (auto || leaving ? game.substitute : null) ?? null;
+    const chosen = level === null ? null : game.think(game.view(t.hand!, seat), level, random);
     const next = (chosen && act(t, seat, chosen, now)) ?? act(t, seat, game.basic(t.hand!, seat), now)!;
     if (bot !== null || auto || leaving) return next;
     const late = withSeat(next, seat, { missed: missed + 1 });
@@ -260,7 +269,7 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
     if (seat !== t.host) return 'not-host';
     switch (command.type) {
       case 'start': {
-        const fresh: T = t.finished ? { ...t, seats: t.seats.map((s) => s && { ...s, score: game.start(t.options) }), hand: null, finished: false } : t;
+        const fresh: T = t.finished ? { ...t, seats: t.seats.map((s) => s && { ...s, score: game.start(t.options), net: 0 }), hand: null, finished: false } : t;
         if (t.playing || !playable(fresh)) return 'not-now';
         return deal(fresh, now, random);
       }
@@ -291,7 +300,7 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
     const { options, settings, host, hand, playing, hands, step, since, finished, closed } = t;
     return {
       code, options, settings, host, playing, hands, version: step, finished, closed, full: !playing && full(t), you: seat,
-      seats: t.seats.map((s, i) => s && { name: s.name, bot: s.bot, score: s.score, leaving: s.leaving, auto: s.auto, present: s.bot !== null || here(i) }),
+      seats: t.seats.map((s, i) => s && { name: s.name, bot: s.bot, score: s.score, net: s.net ?? 0, leaving: s.leaving, auto: s.auto, present: s.bot !== null || here(i) }),
       hand: hand && game.view(hand, seat),
       spent: playing ? Math.max(0, now - since) : 0,
       ready: !playing && !closed && playable(t),
