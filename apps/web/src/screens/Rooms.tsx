@@ -2,7 +2,7 @@ import { useState, type ComponentType, type FormEvent, type ReactNode } from 're
 import type { OpenRoom } from '@go-sensei/board';
 import { useApi } from '../account/api.ts';
 import { invite } from '../account/lounge.ts';
-import { ONLINE_URL } from '../env.ts';
+import { MEMBERS, ONLINE_URL } from '../env.ts';
 import type { GameId } from '../games.ts';
 import { InviteFriends } from '../members/Friends.tsx';
 import type { MessageKey } from '../messages.ts';
@@ -137,7 +137,7 @@ export function WaitingRoom({ game, code, online, link, route, details }: { game
         <p role="status">{t(online ? 'waitingFriend' : 'reconnecting')}</p>
         <InviteLink code={code} link={link} />
         <p className="help">{details}</p>
-        <InviteFriends onInvite={(friend) => invite(friend, game, code)} />
+        {MEMBERS && <InviteFriends onInvite={(friend) => invite(friend, game, code)} />}
         <p className="help">{t('inviteHelp')}</p>
       </div>
     </Page>

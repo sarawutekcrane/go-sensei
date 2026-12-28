@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { GameIcon } from '../GameIcon.tsx';
 import type { MessageKey } from '../messages.ts';
+import { NicknameButton } from '../nickname.tsx';
 import { useOnline } from '../pwa.ts';
 import { go } from '../router.ts';
 import { useSettings } from '../settings.tsx';
@@ -21,7 +22,7 @@ export function BoardHome<S, M>({ def }: { def: BoardDef<S, M> }) {
   return (
     <main className="home">
       <button className="btn quiet to-hub" onClick={() => go('')}>‹ {t('allGames')}</button>
-      <header><GameIcon id={def.id} /><div><h1>{t(def.name)}</h1></div></header>
+      <header><GameIcon id={def.id} /><div><h1>{t(def.name)}</h1></div><NicknameButton /></header>
       <nav className="menu">
         {item(`${def.id}/ai`, 'playAi')}
         {item(`${def.id}/local`, 'localTwo')}

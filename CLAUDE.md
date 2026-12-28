@@ -1,18 +1,20 @@
 # EinsUn Game Center: permanent project instructions
 
-The project began as Go Sensei and is now a center for seven games. `docs/einsun/PROJECT_HOME.md` leads to the approved requirements, `docs/einsun/OWNER_DECISIONS.md` is the authority (its P2 section is the newest), and `docs/einsun/PROJECT_STATUS.md` says what is done and what comes next. Update the status with every feature.
+The project began as Go Sensei and is now a center for seven games. `docs/einsun/PROJECT_HOME.md` leads to the approved requirements, `docs/einsun/OWNER_DECISIONS.md` is the authority (its last section is the newest), and `docs/einsun/PROJECT_STATUS.md` says what is done and what comes next. Update the status with every feature.
 
 For Go, `Go-Sensei-Claude-Code-GitHub-Master-Prompt-EN.md` is the first specification; where it asks for teaching, coaching or offline Go, owner decision P2 replaces it. This file holds the rules that apply to every change.
 
 ## Scope and safety
 - Work only in `sarawutekcrane/go-sensei`. Never read or change the owner's other repositories.
 - The repository and site are public: no credentials, personal data, device logs or private notes.
-- Ask the owner first for paid services, hosting providers, destructive operations, a licence for the owner's code, native/App Store work and material rule or scope changes. Each new game is released once it is finished and tested, without asking (P1.2). Accounts, matchmaking and Ranked are approved (P0.4); payments are not.
+- Ask the owner first for paid services, hosting providers, destructive operations, a licence for the owner's code, native/App Store work and material rule or scope changes. Each new game is released once it is finished and tested, without asking (P1.2). Payments are not approved.
 - Never force-push. Roll back with `git revert` or by re-running a known-good deployment.
 - Before adding a third-party engine, model or asset, record its source, licence, version and SHA-256 in `THIRD_PARTY_NOTICES.md`.
 - Report to the owner in Thai. UI is Thai first with an English option: every string goes in `apps/web/src/messages.ts` with both.
 
 ## Product rules
+- People play with a nickname of 1 to 8 Thai or English letters and digits (P3). It is only shown and never decides who someone is.
+- Accounts, sign-in, friends, statistics, ratings, leaderboards, Ranked and matching by skill are on hold. Keep their code and tables, keep them switched off (`VITE_MEMBERS`, `MEMBERS`), record nothing about players, and do not ask for Firebase values. Only the owner's explicit approval brings them back.
 - There is no coaching, hint, lesson, puzzle or move review in any game (owner decision, 28 December 2026). Legal-move marks, compulsory captures and check notices stay.
 - KataGo runs only in the browser, loads by itself when the player chooses AI, and shows its progress. Go has no offline mode; the other six games keep theirs.
 - App-wide settings are only on the settings page (`settings.tsx`). A game's setup and menu have only choices about how it is played, from `play-options.tsx` where games share them.
@@ -38,7 +40,8 @@ For Go, `Go-Sensei-Claude-Code-GitHub-Master-Prompt-EN.md` is the first specific
 - `packages/ai`: engine-independent opponent code: levels, KataGo queries and move selection, the light fallback engine. No DOM.
 - `packages/online`: room logic and messages shared by server and client. No Cloudflare code, no DOM.
 - `apps/server`: the Cloudflare Worker for online rooms and members. See `docs/ONLINE.md` and `docs/ACCOUNTS.md`.
-- `apps/web/src/account` and `members`: sign-in, member data and their screens.
+- `apps/web/src/nickname.tsx` and `packages/board/src/nickname.ts`: the nickname and its rule.
+- `apps/web/src/account` and `members`, `apps/server/src/accounts`: sign-in, member data and their screens, on hold. `account/lounge.ts` also finds games for everyone.
 - `apps/web/src/ai`: engine loading and storage, workers, providers. The KataGo pack is defined in `engine-manifest.ts`.
 - `apps/web`: React + Vite PWA, served from `/go-sensei/`, hash routing. `src/sw.template.js` is the service worker.
 - `e2e`: Playwright tests against the production build.
@@ -54,6 +57,7 @@ npm run typecheck
 npm test             # unit tests
 npm run build
 node scripts/calibrate.ts k2 k1 4   # play levels against each other with real KataGo
+E2E_MEMBERS=1 npx playwright test --project online   # the code on hold, switched on locally
 npm run test:e2e     # needs a build first; E2E_URL=<site> tests a deployed site
 ```
 

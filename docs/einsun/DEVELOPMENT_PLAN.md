@@ -2,6 +2,8 @@
 > **Updated 26 December 2026 (P1 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** games are released to the one production website as soon as they are finished and tested. Approval per game, separate preview sites and waiting for acceptance, wherever this file mentions them, no longer apply.
 >
 > **Updated 28 December 2026 (P2 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** coaching, lessons, puzzles, Go's offline mode and board coordinates are removed; app-wide settings are only on the settings page; the next hand at a card table is started by hand. P2 wins wherever this file says otherwise.
+>
+> **Updated 28 December 2026 (P3 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** people play with a nickname of 1 to 8 characters. Accounts, friends, statistics, ratings, leaderboards, Ranked and matching by skill are on hold, with their code kept, until the owner approves their return. Requirements and tests about them do not apply meanwhile.
 **v1.0, 26 Dec 2026; planning only.** Read PROJECT_HOME before using. Owner must explicitly authorize work; no GitHub change or Production release from this document alone. Claude primary developer, ChatGPT advisor/reviewer.
 
 ## Work order and gates

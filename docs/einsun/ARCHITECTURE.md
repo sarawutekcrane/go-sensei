@@ -1,4 +1,6 @@
 # Architecture and Security — proposed implementation baseline
+> **Updated 28 December 2026 (P3 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** people play with a nickname of 1 to 8 characters. Accounts, friends, statistics, ratings, leaderboards, Ranked and matching by skill are on hold, with their code kept, until the owner approves their return. Requirements and tests about them do not apply meanwhile.
+
 **v1.0 | 2026-12-26** | Nonbinding technical design within Owner decisions. Verify actual repo and service configuration before applying. No code or deployment is authorized by this document.
 
 ## A. System layout

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { MEMBERS } from '../env.ts';
 
 /**
  * Sign-in through Firebase Authentication's web address, without its library. Passwords go only to Google.
@@ -12,7 +13,7 @@ const ACCOUNTS = `${TEST || 'https://identitytoolkit.googleapis.com'}/v1/account
 const TOKENS = `${TEST || 'https://securetoken.googleapis.com'}/v1/token`;
 const GOOGLE = TEST ? `${TEST}/google` : 'https://accounts.google.com/o/oauth2/v2/auth';
 
-export const CAN_SIGN_IN = KEY !== '';
+export const CAN_SIGN_IN = MEMBERS && KEY !== '';
 export const CAN_USE_GOOGLE = CAN_SIGN_IN && GOOGLE_CLIENT !== '';
 
 const STORE = 'einsun-account';
@@ -56,7 +57,7 @@ function keep(next: Session | null) {
   listeners.forEach((l) => l());
 }
 // Signing in or out in another tab counts here too.
-window.addEventListener('storage', (e) => {
+if (CAN_SIGN_IN) window.addEventListener('storage', (e) => {
   if (e.key !== STORE) return;
   session = load();
   current = null;
@@ -162,6 +163,7 @@ export const takeGoogleFailure = () => {
 
 /** Runs before the app starts, because Google's answer arrives in the part of the address that the app uses for its screens. */
 export async function finishGoogle(): Promise<void> {
+  if (!CAN_SIGN_IN) return;
   const q = new URLSearchParams(location.hash.slice(1));
   if (!q.has('state') || !(q.has('id_token') || q.has('error'))) return;
   const trip = JSON.parse(localStorage.getItem(TRIP) ?? 'null') as { state: string; nonce: string; back: string } | null;

@@ -5,7 +5,7 @@ This file is about Go. The owner removed lessons, puzzles, the coach, the offlin
 ## Checklist
 - [x] Local two-player play, both rule profiles, scoring, clocks
 - [x] AI opponent with KataGo in the browser, five levels, light engine as a substitute
-- [x] Guest rooms with reconnection, matchmaking, open rooms; ranked play waits for the real sign-in
+- [x] Guest rooms with reconnection, matchmaking, open rooms; accounts and ranked play are on hold (P3)
 - [x] Saved games, replay, SGF import and export
 - [ ] Tests on a real iPad and Android phone
 

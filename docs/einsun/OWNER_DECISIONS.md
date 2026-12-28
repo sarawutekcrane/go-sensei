@@ -347,3 +347,15 @@ The owner tested the released games and sent eleven improvements. They win over 
 - **P2.10** A match fits the visible screen in both directions and the page does not scroll. Menus may scroll.
 - **P2.11** The home page is a grid of seven icons with names, in the order Go, Othello, Thai checkers, Makruk, chess, poker, Thai Dummy, and a button for the settings. No descriptions.
 - **P2.12** These are released without approval one by one. The real sign-in with Firebase starts only after they are live.
+
+## P3 — Nickname only, membership on hold, 28 December 2026
+Two instructions of the same day: the master prompt "Nickname Only 1.1", and the update after it that makes the change temporary. They win over 2.1 to 2.3, 2.6, 2.11, 6.1 to 6.21, F.2, F.3, F.8 where it speaks of members, P0.4 and P2.12.
+
+- **P3.1** Everyone plays with a nickname of 1 to 8 visible characters: Thai or English letters and digits. Thai marks belong to the letter that carries them. Empty names, spaces, punctuation, symbols and emoji are refused, and a name is never cut. The app and the server check the same rule.
+- **P3.2** The nickname stays on the device, is asked for once and can be changed before a new game. It is only shown: two people may have the same one, and a seat belongs to a secret that the device keeps.
+- **P3.3** Accounts, sign-in, friends, profiles, player statistics, ratings, leaderboards, Ranked and matching by skill are **on hold, not removed**. Working code and database tables are kept for a possible return. While on hold they use no resources that matter and offer no way in.
+- **P3.4** They come back only with the owner's explicit approval, which the owner will consider once all eight games work satisfactorily.
+- **P3.5** No Firebase set-up, and no request for its values or for any credentials.
+- **P3.6** Results, scores, chips on the table, saved games, Go's history and SGF files stay. Matching with anyone, open and private rooms, codes and links stay.
+- **P3.7** Quality, stability and ease of use of the eight games come first. The eighth is Thai Pok Deng, by the owner's rules 1.1.
+- **P3.8** Released without approval one by one, as in P1.2.

@@ -108,7 +108,7 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
         onMove={(m) => send({ type: 'move', move: m })} onRefuse={setMessage} />}
       onTurn={def.turns && (() => setTurned(!turned))}
       menu={(close) => (
-        <>{room.rival && <button className="btn quiet" onClick={() => go(`player/${room.rival!.id}`)}>{room.rival.name}</button>}{!result && <>
+        <>{room.rival?.id && <button className="btn quiet" onClick={() => go(`player/${room.rival!.id}`)}>{room.rival.name}</button>}{!result && <>
           {!paused && !settings.ranked && <button className="btn" disabled={!ready || !!offer} onClick={() => { close(); send({ type: 'offer', what: 'pause' }); }}>{t('askPause')}</button>}
           {def.game.drawOffers && !paused && <button className="btn" disabled={!ready || !!offer || count < 2} onClick={() => { close(); send({ type: 'offer', what: 'draw' }); }}>{t('askDraw')}</button>}
           <button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button></>}

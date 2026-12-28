@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Card, Level, TableCommand, TableView } from '@go-sensei/cards';
+import { MEMBERS } from '../env.ts';
 import { playSound, vibrate } from '../effects.ts';
 import { Fullscreen } from '../Fullscreen.tsx';
 import { invite } from '../account/lounge.ts';
@@ -66,7 +67,10 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
   const turn = playing && hand ? def.turnOf(hand) : null;
   const name = (seat: number) => {
     const s = seats[seat];
-    return seat === you ? t('you') : s?.bot ? `AI ${seat + 1}` : s?.name ?? t('playerNo', { n: seat + 1 });
+    if (seat === you) return t('you');
+    if (s?.bot) return `AI ${seat + 1}`;
+    // People may choose the same nickname; the chair's number then tells them apart.
+    return s?.name ? (seats.some((o, i) => i !== seat && o?.name === s.name) ? `${s.name} ${seat + 1}` : s.name) : t('playerNo', { n: seat + 1 });
   };
   const close = () => setSheet(null);
   const [picked, pick] = useState<readonly Card[]>([]);
@@ -153,7 +157,7 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
       {sheet === 'invite' && code && (
         <Sheet title={t('inviteFriends')} onClose={close}>
           <InviteLink code={code} link={def.rooms.link(code)} />
-          <InviteFriends onInvite={(friend) => invite(friend, def.id, code)} />
+          {MEMBERS && <InviteFriends onInvite={(friend) => invite(friend, def.id, code)} />}
           <p className="help">{t('inviteTableHelp')}</p>
         </Sheet>
       )}

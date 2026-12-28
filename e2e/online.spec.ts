@@ -26,7 +26,7 @@ async function startGame(browser: Browser, timed = false) {
   const code = await createRoom(black, timed);
   await join(white, code);
   await expect(black.getByText('ตาของคุณ')).toBeVisible();
-  await expect(white.getByText('ตาของเพื่อน')).toBeVisible();
+  await expect(white.getByText('ตาของอีกฝ่าย')).toBeVisible();
   return { black, white, code };
 }
 
@@ -97,7 +97,7 @@ test('a move whose reply is lost is confirmed after reconnecting and played once
   await join(white, await createRoom(black));
   await expect(black.getByText('ตาของคุณ')).toBeVisible();
   await tap(black, 4, 4);
-  await expect(black.getByText('ตาของเพื่อน')).toBeVisible();
+  await expect(black.getByText('ตาของอีกฝ่าย')).toBeVisible();
   await expect(black.locator('[data-stone]')).toHaveCount(1);
   expect(commands).toBe(2); // Sent again with the same id.
   await tap(white, 2, 2);

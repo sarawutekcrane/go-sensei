@@ -3,7 +3,7 @@ import {
   CLOSE_DENIED, CLOSE_GONE, CLOSE_TOO_FAST, CODE, TOKEN, clockView, deadline, expire, handle, matchedRoom, newRoom, parseConfig, parseMessage,
   type Room, type RoomView, type ServerMessage,
 } from '@go-sensei/online';
-import { readSettings, type Person, type Player, type RoomSettings } from '@go-sensei/board';
+import { readNickname, readSettings, type Person, type Player, type RoomSettings } from '@go-sensei/board';
 import type { CardGame } from '@go-sensei/cards';
 import { checkers } from '@go-sensei/checkers';
 import { chess } from '@go-sensei/chess';
@@ -15,7 +15,7 @@ import type { Color, GameConfig } from '@go-sensei/rules';
 import { accountRoute, memberOf, type ApiEnv } from './accounts/api.ts';
 import { NEARLY, adminRoute, pausedGames } from './accounts/admin.ts';
 import { cleanUp, recordMatch, type FinishedMatch } from './accounts/results.ts';
-import { Budget, REFUSED, boardRoom, roomRoute, type Refused, type RoomRoute, type RoomStub } from './board-room.ts';
+import { Budget, REFUSED, badName, boardRoom, roomRoute, type Refused, type RoomRoute, type RoomStub } from './board-room.ts';
 import { cardRoom, readPlan, usualPlan, type CardStub, type TablePlan } from './card-room.ts';
 import { lounge } from './lounge.ts';
 import { DAY, MAX_MESSAGES, MAX_SOCKETS, WINDOW, newCode, readBody, sha256 } from './shared.ts';
@@ -32,6 +32,11 @@ export class PokerRoom extends cardRoom('poker', poker) {}
 const roomsOf = (env: Env, game: string) => (game === 'othello' ? env.OTHELLO_ROOMS : game === 'checkers' ? env.CHECKERS_ROOMS : game === 'makruk' ? env.MAKRUK_ROOMS : game === 'chess' ? env.CHESS_ROOMS : null);
 const tablesOf = (env: Env, name: string): CardTables | null => (name === 'poker' ? cardTables(poker, env.POKER_ROOMS) : name === 'dummy' ? cardTables(dummy, env.DUMMY_ROOMS) : null);
 const budget = (env: Env) => env.BUDGET.getByName('rooms');
+/** Someone with only a nickname. Without one, as in a page from before nicknames, the others see a general word. */
+const guest = (name: unknown): Person | null => {
+  const nickname = readNickname(name);
+  return nickname === null ? null : { id: null, name: nickname, rating: null };
+};
 async function takeRoom(env: Env): Promise<boolean> {
   if (await budget(env).take(env.ROOM_BUDGET)) return true;
   await budget(env).note('rooms-full');
@@ -74,7 +79,7 @@ interface Stored {
   room: Room;
   /** SHA-256 of each player's secret. The secret itself is never stored or logged. */
   seats: { B: string | null; W: string | null };
-  /** Who sits there, if they are signed in. Older rooms have nobody. */
+  /** Who sits there, if they gave a name. Older rooms have nobody. */
   people?: { B: Person | null; W: Person | null };
   /** Listed for anyone to join until the second seat is taken. */
   open?: boolean;
@@ -144,7 +149,7 @@ export class GameRoom extends DurableObject<Env> {
     if (!color) return 'full';
     const host = s.people?.B ?? s.people?.W ?? null;
     // Two devices of one member play a friendly game that counts for nobody.
-    const guest = person && person.id === host?.id ? null : person;
+    const guest = person?.id && person.id === host?.id ? { ...person, id: null } : person;
     this.save({ ...s, seats: { ...s.seats, [color]: seat }, ...((host || guest) && { people: { ...(s.people ?? { B: null, W: null }), [color]: guest } }), open: false, startedAt: Date.now() });
     if (s.open) await this.env.LOUNGE.getByName('main').unlist(s.code);
     this.broadcast();
@@ -226,7 +231,7 @@ export class GameRoom extends DurableObject<Env> {
     const s = this.stored!;
     const { result } = room;
     // A game without a result counts for nobody.
-    if (!result || s.room.result || result.kind === 'no-result' || !(s.people?.B || s.people?.W)) return this.save({ ...s, room });
+    if (!result || s.room.result || result.kind === 'no-result' || !(s.people?.B?.id || s.people?.W?.id)) return this.save({ ...s, room });
     const now = Date.now();
     this.save({
       ...s, room,
@@ -337,11 +342,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   const [, rooms, code, action, extra, ...more] = new URL(request.url).pathname.split('/');
   const address = request.headers.get('CF-Connecting-IP') ?? 'unknown';
   const path = [rooms, code, action, extra, ...more].filter((x) => x !== undefined);
-  const person = async (): Promise<Person | null> => {
+  const members = env.MEMBERS === 'on';
+  const person = async (name: unknown): Promise<Person | null> => {
     const token = /^Bearer (.+)$/.exec(request.headers.get('Authorization') ?? '')?.[1];
     // A room must open even when the members' database does not answer; the game then counts for nobody.
-    const member = token ? await memberOf(token, env).catch(() => null) : null;
-    return member && { id: member.id, name: member.name, rating: null };
+    const member = members && token ? await memberOf(token, env).catch(() => null) : null;
+    return member ? { id: member.id, name: member.name, rating: null } : guest(name);
   };
   const kind = roomKind(env, rooms ?? '');
   if (kind) {
@@ -357,6 +363,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (request.headers.get('Upgrade') === 'websocket' && code === undefined) return lobby.fetch(request);
       return request.method === 'GET' && code ? Response.json({ rooms: await lobby.rooms(code), low: code !== 'go' && (await budget(env).usage()).rooms >= env.ROOM_BUDGET * NEARLY }) : new Response(null, { status: 404 });
     }
+    if (!members) return new Response(null, { status: 404 });
     if (rooms === 'admin') {
       return adminRoute(request, path.slice(1), env, {
         usage: async () => budget(env).usage(), problems: async () => budget(env).problems(), lounge: async () => lobby.counts(),
@@ -373,10 +380,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const body = await readBody(request);
     const config = parseConfig(body?.config);
     const { token, color } = body ?? {};
-    if (!config || typeof token !== 'string' || !TOKEN.test(token) || (color !== 'B' && color !== 'W')) return Response.json({ error: 'invalid' }, { status: 400 });
+    if (!config || typeof token !== 'string' || !TOKEN.test(token) || (color !== 'B' && color !== 'W') || badName(body?.name)) return Response.json({ error: 'invalid' }, { status: 400 });
     // Go's rooms have no daily limit of their own; the other games' limits keep room for them.
     if ((await pausedGames(env)).has('go')) return Response.json({ error: 'paused' }, { status: REFUSED.paused });
-    const host = await person();
+    const host = await person(body?.name);
     for (;;) {
       const fresh = newCode();
       if (await env.ROOMS.getByName(fresh).create(fresh, config, color, token, host, body?.open === true)) return Response.json({ code: fresh, color }, { status: 201 });
@@ -385,9 +392,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (!CODE.test(code)) return Response.json({ error: 'missing' }, { status: 404 });
   const room = env.ROOMS.getByName(code);
   if (action === 'join' && request.method === 'POST') {
-    const token = (await readBody(request))?.token;
-    if (typeof token !== 'string' || !TOKEN.test(token)) return Response.json({ error: 'invalid' }, { status: 400 });
-    const joined = await room.join(token, await person());
+    const { token, name } = (await readBody(request)) ?? {};
+    if (typeof token !== 'string' || !TOKEN.test(token) || badName(name)) return Response.json({ error: 'invalid' }, { status: 400 });
+    const joined = await room.join(token, await person(name));
     return typeof joined === 'string' ? Response.json({ error: joined }, { status: joined === 'full' ? 409 : 404 }) : Response.json({ code, color: joined.color });
   }
   if (action === 'ws' && request.headers.get('Upgrade') === 'websocket') return room.fetch(request);

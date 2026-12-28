@@ -1,5 +1,5 @@
 import type { GameId } from '../games.ts';
-import { ONLINE_URL } from '../env.ts';
+import { MEMBERS, ONLINE_URL } from '../env.ts';
 import { api } from './api.ts';
 import { memberToken } from './auth.ts';
 
@@ -24,6 +24,7 @@ export const aiTotals = () => load().games;
 
 /** Counts a finished game against the AI on this device. */
 export function countAiGame(game: GameId, won: boolean | null) {
+  if (!MEMBERS) return;
   const k = load();
   const t = k.games[game] ?? { wins: 0, losses: 0, draws: 0 };
   const key = won === null ? 'draws' : won ? 'wins' : 'losses';

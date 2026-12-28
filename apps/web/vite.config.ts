@@ -137,6 +137,6 @@ export default defineConfig({
   base,
   plugins: [react(), katagoPack(), offlineShell()],
   worker: { format: 'es', plugins: () => [katagoPack()] },
-  define: { __COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? 'dev').slice(0, 7)) },
+  define: { __MEMBERS__: JSON.stringify(process.env.VITE_MEMBERS === 'on'), __COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? 'dev').slice(0, 7)) },
   build: { outDir, emptyOutDir: true, target: ['chrome91', 'safari16.4'] },
 });

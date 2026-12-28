@@ -22,7 +22,7 @@ test('two people and a computer player finish a round online, and closed cards s
   await host.getByRole('button', { name: 'เสร็จ', exact: true }).click();
   await two.goto(`#/dummy/online/${code}`);
   await two.getByRole('button', { name: 'เข้าร่วมเกม' }).click();
-  await expect(host.getByTestId('seat-2')).toContainText('ผู้เล่น 3');
+  await expect(host.getByTestId('seat-2')).toContainText('ผู้ทดสอบ 3');
   await host.getByRole('button', { name: 'เริ่มเล่น' }).click();
   await expect(two.locator('[data-hand]')).toHaveCount(9);
 

@@ -1,5 +1,7 @@
 # Game Rules Specification
 > **Updated 28 December 2026 (P2 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** coaching, lessons, puzzles, Go's offline mode and board coordinates are removed; app-wide settings are only on the settings page; the next hand at a card table is started by hand. P2 wins wherever this file says otherwise.
+>
+> **Updated 28 December 2026 (P3 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** people play with a nickname of 1 to 8 characters. Accounts, friends, statistics, ratings, leaderboards, Ranked and matching by skill are on hold, with their code kept, until the owner approves their return. Requirements and tests about them do not apply meanwhile.
 
 **v1.0 | 26 December 2026 | Companion to REQUIREMENTS and OWNER_DECISIONS.**
 Engine contracts are not substitutes for a verified rule source. Use rule-version identifiers; no selectable house variants except approved room settings. Online server and clients must share deterministic legal-action semantics. Test fixtures must certify the chosen engines match the chosen rules; no reconstruction of proprietary assets or exact UI.

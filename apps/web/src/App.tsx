@@ -1,5 +1,7 @@
 import { setMember, useLounge, dismissInvite } from './account/lounge.ts';
 import { useMember } from './account/auth.ts';
+import { MEMBERS } from './env.ts';
+import { NicknameGate } from './nickname.tsx';
 import { Component, Suspense, lazy, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 import { GAMES, type GameId } from './games.ts';
 import { applyUpdate, keepOffline, usePwa } from './pwa.ts';
@@ -20,8 +22,8 @@ const Makruk: GameScreen = lazy(() => import('./games/makruk.tsx'));
 const Chess: GameScreen = lazy(() => import('./games/chess.tsx'));
 const Poker: GameScreen = lazy(() => import('./games/poker.tsx'));
 const Dummy: GameScreen = lazy(() => import('./games/dummy.tsx'));
-/** Account, friends and rankings. */
-const Members = lazy(() => import('./members/index.tsx'));
+/** Account, friends and rankings, while they are not on hold. */
+const Members = __MEMBERS__ ? lazy(() => import('./members/index.tsx')) : null;
 const MEMBER_ROUTES = new Set(['account', 'friends', 'player', 'ranking', 'admin']);
 
 /** Lessons, puzzles and the AI setup are gone; old links to them open Go's first screen. */
@@ -93,12 +95,12 @@ export function App() {
   return (
     <>
       {updateReady && <div className="banner" role="status">{t('updateReady')}<button className="btn small" onClick={applyUpdate}>{t('updateNow')}</button></div>}
-      <Invites />
+      {MEMBERS && <Invites />}
       {game ? (
         <LoadGuard key={game.id} fallback={<LoadFailed />}>
-          <Suspense fallback={<p className="loading help" role="status">{t('loadingGame')}</p>}><OpenGame {...game} route={route} /></Suspense>
+          <Suspense fallback={<p className="loading help" role="status">{t('loadingGame')}</p>}><NicknameGate><OpenGame {...game} route={route} /></NicknameGate></Suspense>
         </LoadGuard>
-      ) : route[0] === 'settings' ? <SettingsScreen /> : MEMBER_ROUTES.has(route[0] ?? '') ? (
+      ) : route[0] === 'settings' ? <SettingsScreen /> : Members && MEMBER_ROUTES.has(route[0] ?? '') ? (
         <LoadGuard fallback={<LoadFailed />}><Suspense fallback={null}><Members route={route} /></Suspense></LoadGuard>
       ) : <Hub />}
     </>
