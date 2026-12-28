@@ -137,8 +137,11 @@
   .pokdeng-felt.few { --hole: 28px; grid-template: 'tl t tr' auto 'l mid r' auto 'own own own' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
   .pokdeng-felt .poker-seat:not(.own) .seat-text { grid-template-columns: minmax(0, 1fr); }
   .pokdeng-felt .poker-seat.own { min-height: calc(var(--card) * 1.4 + 14px); }
-  .own .pd-hand { grid-auto-flow: column; align-items: center; gap: 12px; }
-  .own .pd-value { min-width: 5.5em; white-space: normal; }
+  .pokdeng-felt .poker-seat.own { max-width: 100%; gap: 10px; padding-inline: 10px; }
+  .pokdeng-felt .own .seat-text { flex: none; }
+  .pokdeng-felt .own .hole { gap: 3px; }
+  .own .pd-hand { min-width: 0; grid-template-columns: auto minmax(0, 5.5em); align-items: center; gap: 8px; }
+  .own .pd-value { white-space: normal; }
 }
 @media (min-aspect-ratio: 11/10) {
   .table-game.pokdeng .controls { min-height: 0; }

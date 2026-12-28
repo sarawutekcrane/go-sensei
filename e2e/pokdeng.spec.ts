@@ -95,7 +95,7 @@ test('a table whose dealer could not pay everyone is refused, and a time of oneâ
 });
 
 test('eight at the table fit every phone, during a round and after it', async ({ page }) => {
-  await start(page, { places: 8 });
+  await start(page, { places: 8 }, { stack: 100_000 }); // Long numbers need the most room.
   const fits = async (when: string) => {
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height });

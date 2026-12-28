@@ -49,7 +49,12 @@ test('two people and two computer players share a table, and closed cards stay s
       expect(text).not.toContain('deck');
       const { room } = JSON.parse(text);
       if (!room?.playing) continue;
-      for (const p of room.hand.players) if (p.seat !== room.you && p.did !== 'pok' && !room.hand.result) expect(p.cards).toBeNull();
+      const { players, dealer, turn, result } = room.hand;
+      if (result) continue;
+      for (const p of players) {
+        // Before the end only a Pok is open, and what the dealer turns up in their own turn; never the dealer's cards.
+        if (p.seat !== room.you && p.did !== 'pok' && (p.seat === dealer || turn !== dealer)) expect(p.cards).toBeNull();
+      }
       checked++;
     }
   }
