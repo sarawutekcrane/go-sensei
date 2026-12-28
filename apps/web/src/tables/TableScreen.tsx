@@ -216,7 +216,7 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
       )}
       {sheet === 'invite' && code && (
         <Sheet title={t('inviteFriends')} onClose={close}>
-          <InviteLink code={code} link={def.rooms.link(code)} />
+          <InviteLink game={def.id} code={code} link={def.rooms.link(code)} />
           {MEMBERS && <InviteFriends onInvite={(friend) => invite(friend, def.id, code)} />}
           <p className="help">{w('inviteTableHelp')}</p>
         </Sheet>

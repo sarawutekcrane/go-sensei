@@ -2,7 +2,7 @@
   "id": "/go-sensei/",
   "name": "EinsUn Game Center",
   "short_name": "EinsUn",
-  "description": "ศูนย์รวมเกมกระดานและเกมไพ่ เล่นได้แม้ไม่มีอินเทอร์เน็ต",
+  "description": "รวมเกมกระดาน เกมไพ่ และบิงโก เล่นฟรีกับ AI หรือเพื่อนออนไลน์ รองรับมือถือและคอมพิวเตอร์",
   "lang": "th",
   "start_url": "/go-sensei/",
   "scope": "/go-sensei/",

@@ -74,3 +74,23 @@ test('old links to removed screens open Go', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'เล่นกับ AI' })).toBeVisible();
   }
 });
+
+test('link previews describe the game center, without scripts and with a picture that is there', async ({ page, request }) => {
+  const html = await (await request.get('')).text();
+  const about = 'รวมเกมกระดาน เกมไพ่ และบิงโก เล่นฟรีกับ AI หรือเพื่อนออนไลน์ รองรับมือถือและคอมพิวเตอร์';
+  const meta = (name: string) => new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`).exec(html)?.[1];
+  expect(html).toContain('<title>EinsUn Game Center</title>');
+  expect(html).not.toMatch(/Go Sensei/i);
+  for (const name of ['og:title', 'og:site_name', 'twitter:title']) expect(meta(name)).toBe('EinsUn Game Center');
+  for (const name of ['description', 'og:description', 'twitter:description']) expect(meta(name)).toBe(about);
+  expect(meta('og:url')).toBe('https://sarawutekcrane.github.io/go-sensei/');
+  expect(meta('twitter:image')).toBe(meta('og:image'));
+  const picture = await (await request.get(meta('og:image')!.split('/go-sensei/')[1]!)).body();
+  expect([picture.toString('latin1', 1, 4), picture.readUInt32BE(16), picture.readUInt32BE(20)]).toEqual(['PNG', 1200, 630]);
+  // The installed app stays the same one.
+  expect(await (await request.get('manifest.webmanifest')).json()).toMatchObject({ id: '/go-sensei/', start_url: '/go-sensei/', scope: '/go-sensei/', name: 'EinsUn Game Center', description: about });
+
+  await page.goto('#/settings');
+  await page.getByText('English', { exact: true }).click();
+  await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /^Play board games, card games, and Bingo for free/);
+});

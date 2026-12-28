@@ -3,7 +3,7 @@ import type { OpenRoom } from '@go-sensei/board';
 import { useApi } from '../account/api.ts';
 import { invite } from '../account/lounge.ts';
 import { MEMBERS, ONLINE_URL } from '../env.ts';
-import type { GameId } from '../games.ts';
+import { GAMES, type GameId } from '../games.ts';
 import { InviteFriends } from '../members/Friends.tsx';
 import type { MessageKey } from '../messages.ts';
 import { useOnline } from '../pwa.ts';
@@ -114,15 +114,20 @@ function RoomDoor({ code, place: { rooms: { memberships, join: joinRoom }, route
 }
 
 /** The code and link of a room, to send to other people. */
-export function InviteLink({ code, link }: { code: string; link: string }) {
+export function InviteLink({ game, code, link }: { game: GameId; code: string; link: string }) {
   const { t } = useSettings();
-  const [copied, setCopied] = useState(false);
-  const copy = () => navigator.clipboard.writeText(link).then(() => setCopied(true), () => undefined);
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = (what: string) => navigator.clipboard.writeText(what).then(() => setCopied(what), () => undefined);
+  // The link looks the same for every game, so the words beside it say which one it is.
+  const text = t('inviteText', { g: t(GAMES.find((g) => g.id === game)!.name) });
+  const whole = `${text}\n${link}`;
   return (
     <>
       <p className="code big-code" data-testid="room-code">{code}</p>
-      {'share' in navigator && <button className="btn primary big" onClick={() => navigator.share({ title: 'EinsUn Game Center', url: link }).catch(() => undefined)}>{t('shareLink')}</button>}
-      <button className={`btn ${'share' in navigator ? '' : 'primary big'}`} onClick={copy}>{t(copied ? 'copied' : 'copyLink')}</button>
+      {'share' in navigator
+        ? <button className="btn primary big" onClick={() => navigator.share({ title: 'EinsUn Game Center', text, url: link }).catch(() => undefined)}>{t('shareLink')}</button>
+        : <button className="btn primary big" onClick={() => copy(whole)}>{t(copied === whole ? 'copied' : 'copyInvite')}</button>}
+      <button className="btn" onClick={() => copy(link)}>{t(copied === link ? 'copied' : 'copyLink')}</button>
       <p className="link">{link}</p>
     </>
   );
@@ -135,7 +140,7 @@ export function WaitingRoom({ game, code, online, link, route, details }: { game
     <Page back={route} title={t('waitingTitle')}>
       <div className="form">
         <p role="status">{t(online ? 'waitingFriend' : 'reconnecting')}</p>
-        <InviteLink code={code} link={link} />
+        <InviteLink game={game} code={code} link={link} />
         <p className="help">{details}</p>
         {MEMBERS && <InviteFriends onInvite={(friend) => invite(friend, game, code)} />}
         <p className="help">{t('inviteHelp')}</p>

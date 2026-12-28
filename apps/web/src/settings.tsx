@@ -72,6 +72,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const { dataset } = document.documentElement;
     document.documentElement.lang = settings.lang;
+    document.querySelector('meta[name=description]')?.setAttribute('content', MESSAGES.siteAbout[settings.lang === 'th' ? 0 : 1]);
     dataset.theme = settings.theme;
     dataset.look = settings.look;
     dataset.table = settings.table;

@@ -542,3 +542,12 @@ House choices (not owner decisions):
 - After a pause any player may go on. Only the draw phase can be paused, so a pause never lengthens the time to confirm.
 - Winning several stages of a round counts as one round won. The count belongs to the table and ends with it.
 - When someone calls bingo in the last chance after ball 75, the others get the full time to confirm again.
+
+## P6 — Name and link previews, 28 December 2026
+- **P6.1** The whole website is called EinsUn Game Center. In Thai it is described as "รวมเกมกระดาน เกมไพ่ และบิงโก เล่นฟรีกับ AI หรือเพื่อนออนไลน์ รองรับมือถือและคอมพิวเตอร์", in English as "Play board games, card games, and Bingo for free against AI or friends online, on mobile and desktop."
+- **P6.2** Page, Open Graph, Twitter/X and app descriptions say so, with an original picture of the games. An invitation to a room names its game and has the room's link.
+- **P6.3** The address, invitation links, the installed app's identity and saved data stay. The game of Go keeps its own identity.
+
+House choices (not owner decisions):
+- Link previews are in Thai, because one address can carry only one; the English text is used in the app and in invitations in English.
+- The preview picture is the same for every room. The part of a link after "#" never reaches the service that makes the preview, so the game is named in the text of the invitation.

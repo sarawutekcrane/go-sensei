@@ -20,6 +20,7 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | 14 Pok Deng: cards turned up by hand | Completed and live | Ready for owner testing |
 | 15 Naming the dealer, nicknames in every game (PRE-BG) | Completed and live | Ready for owner testing |
 | 16 Bingo, the ninth game (BG) | Completed and live | Ready for owner testing |
+| 17 Name and link previews (P6) | Completed | Ready for owner testing |
 
 The owner's first list of eleven improvements (28 December 2026, P2) is built; see [FEEDBACK.md](FEEDBACK.md). Owner acceptance is completed for no new game yet. All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
 
@@ -134,6 +135,7 @@ Known limits: the member parts were only tested with a stand-in on a local serve
 | 28 Dec 2026 | PRE-BG on the live site, version `f409bd2`: Pok Deng, nicknames and Othello online | 22 passed |
 | 28 Dec 2026 | Bingo, before the release: unit tests of all games; all browser tests at phone and desktop size and online on a local server | 299 and 240 passed |
 | 28 Dec 2026 | Bingo on the live site, version `12c355b`, with the home page, Pok Deng, poker and Othello online | 18 passed; one of them after a correction to the test, which had looked for the open table before the server had listed it |
+| 28 Dec 2026 | Name and link previews (P6), before the release: unit tests, and all browser tests | 299 and 244 passed |
 
 ## Rollback
 Revert the merge commit. Before the release of 28 December (P2) this holds for the board games and settings, but a poker or Dummy table left open by the newer version may not open in the older one; a new table does. Tables of the older version open in the newer one (tried in both directions). The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms. For Pok Deng these are the binding `POKDENG_ROOMS`, the class `PokDengRoom` and migration `v9`. A Pok Deng round that is waiting for cards to be turned up cannot go on in a version from before P5; close such a table and open a new one.

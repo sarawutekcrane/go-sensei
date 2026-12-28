@@ -97,6 +97,7 @@ function offlineShell(): Plugin {
       const files = readdirSync(outDir, { recursive: true, withFileTypes: true })
         .filter((f) => f.isFile() && f.name !== 'sw.js' && !f.name.endsWith('.map'))
         .map((f) => `${f.parentPath}/${f.name}`.slice(outDir.length + 1))
+        .filter((f) => !f.startsWith('share-')) // Only for link previews, never shown in the app.
         .filter((f) => !f.startsWith('engine/')) // Loaded by engine-store.ts when KataGo is needed, not with the shell.
         .sort();
       const hash = createHash('sha256');
