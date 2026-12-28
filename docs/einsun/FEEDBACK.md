@@ -20,3 +20,4 @@ The decisions are P2.1 to P2.11 and P4 in [OWNER_DECISIONS.md](OWNER_DECISIONS.m
 | 10 | All | A match must fit the screen without scrolling | bug | fixed |
 | 11 | Home page | Icons in a set order, without descriptions | new wish | fixed |
 | 12 | Board games | In landscape the board is at the left with too little space above it and unused space beside it | usability | fixed |
+| 13 | Thai Pok Deng | Cards are turned up by hand, and the round waits for everyone | rule change | fixed |

@@ -16,8 +16,15 @@ const value = (names: string) => evaluate(cards(names));
 const options = (more: Partial<Options> = {}): Options => ({ ...pokdeng.usual, dealer: 0, rotate: false, ...more });
 const seats = (n: number, score = 1000) => Array.from({ length: n }, (_, seat) => ({ seat, score }));
 
-/** A round with chosen cards, in the order in which they are dealt. */
-function dealt(names: string, players: number, more: Partial<Options> = {}, scores = seats(players)): Hand {
+/** Everyone turns up their cards, the last seat first. */
+function opened(h: Hand): Hand {
+  let now = h;
+  for (let at = pokdeng.together!(now); at; at = pokdeng.together!(now)) now = pokdeng.act(now, at.at(-1)!.seat, pokdeng.basic(now, at.at(-1)!.seat))!;
+  return now;
+}
+/** A round with chosen cards, in the order in which they are dealt, once everyone has turned up their own. */
+const dealt = (...args: Parameters<typeof closed>) => opened(closed(...args));
+function closed(names: string, players: number, more: Partial<Options> = {}, scores = seats(players)): Hand {
   const first = cards(names.replace(/ +/g, ' '));
   const deck = [...Array.from({ length: 52 }, (_, i) => i).filter((c) => !first.includes(c)), ...first.reverse()];
   // The shuffle swaps from the top down, so choosing where each card comes from gives any order.
@@ -34,7 +41,7 @@ function dealt(names: string, players: number, more: Partial<Options> = {}, scor
 const play = (h: Hand, ...actions: [number, Action][]) => actions.reduce((now, [seat, a]) => {
   const next = pokdeng.act(now, seat, a);
   expect(next, `${seat} ${JSON.stringify(a)}`).not.toBeNull();
-  return next!;
+  return a.type === 'draw' ? pokdeng.act(next!, seat, { type: 'open', cards: [2] })! : opened(next!); // A drawn card is turned up too.
 }, h);
 const draw = { type: 'draw' } as const;
 const stay = { type: 'stay' } as const;
@@ -113,7 +120,54 @@ describe('a round', () => {
       expect(new Set(h.players.flatMap((p) => p.cards)).size).toBe(24);
     }
   });
-  test('T04 a dealer with a Pok ends the round at once', () => {
+  test('T29 all cards start face down, and nothing goes on before everyone has turned up both', () => {
+    let h = closed('3h 2c Kc  6h 3d 5d', 3); // Seat 1 has a Pok.
+    const act = (seat: number, ...cards: number[]) => {
+      const next = pokdeng.act(h, seat, { type: 'open', cards });
+      expect(next).not.toBeNull();
+      h = next!;
+    };
+    for (const seat of [0, 1, 2]) {
+      const view = pokdeng.view(h, seat);
+      expect(view.players.flatMap((p) => p.cards ?? [])).toEqual([null, null]); // Not even its owner is told a card.
+      expect(view.players.every((p) => p.down === 2 && p.value === null && p.did === null)).toBe(true);
+      expect(view).toMatchObject({ phase: 'open', turn: null, legal: { open: [0, 1], draw: false, reveal: [] } });
+      for (const a of [draw, stay, reveal(2)]) expect(pokdeng.act(h, seat, a)).toBeNull();
+    }
+    act(1, 1); // The second card first, and out of turn.
+    expect(pokdeng.act(h, 1, { type: 'open', cards: [1] })).toBeNull();
+    expect(pokdeng.view(h, 1).players[0]).toMatchObject({ cards: [null, card('6h')], value: null, down: 1 });
+    expect(pokdeng.view(h, 2).players[0]).toMatchObject({ cards: null, down: 1 });
+    act(1, 0);
+    expect(pokdeng.view(h, 1).players[0]).toMatchObject({ value: { kind: 'pok9' }, did: null });
+    expect(pokdeng.view(h, 2).players[0]).toMatchObject({ cards: null, value: null, did: null }); // The Pok is no news for others yet.
+    act(0, 0, 1);
+    act(2, 0);
+    expect(h.phase).toBe('open');
+    act(2, 1);
+    expect(h).toMatchObject({ phase: 'play', turn: 2 });
+    expect(pokdeng.view(h, 2).players[0]).toMatchObject({ cards: cards('3h 6h'), did: 'pok' });
+  });
+  test('T30 a dealer with a Pok waits for everyone too, and then the round ends without draws', () => {
+    let h = closed('2c Kc 4h  3d 4s 5d', 3);
+    for (const seat of [0, 2]) h = pokdeng.act(h, seat, { type: 'open', cards: [0, 1] })!;
+    expect(h.result).toBeNull();
+    expect(pokdeng.view(h, 1).players[2]).toMatchObject({ seat: 0, cards: null, value: null, did: null });
+    h = pokdeng.act(h, 1, { type: 'open', cards: [0, 1] })!;
+    expect(change(h)).toEqual({ 1: -10, 2: -10, 0: 20 });
+  });
+  test('T31 a drawn card lies face down until its owner turns it up, and only then the next one plays', () => {
+    let h = pokdeng.act(dealt('2c 3c Kc  2d Kd 4h  9h', 3), 1, draw)!;
+    expect(h.turn).toBe(1);
+    expect(pokdeng.view(h, 1).players[0]).toMatchObject({ cards: [card('2c'), card('2d'), null], value: null });
+    expect(pokdeng.view(h, 1).legal).toMatchObject({ open: [2], draw: false });
+    expect(pokdeng.view(h, 2).players[0]).toMatchObject({ cards: null, count: 3, down: 1 });
+    expect(pokdeng.act(h, 1, stay)).toBeNull();
+    expect(pokdeng.act(h, 2, stay)).toBeNull();
+    h = pokdeng.act(h, 1, { type: 'open', cards: [2] })!;
+    expect(h.turn).toBe(2);
+  });
+  test('T04 a dealer with a Pok ends the round once all cards are turned up', () => {
     const h = dealt('2c Kc 4h  3d 4s 5d', 3); // Seat 1: 5 points; seat 2: 4; the dealer: 4 and 5.
     expect(h.turn).toBeNull();
     expect(h.players.every((p) => p.open && p.cards.length === 2)).toBe(true);
@@ -189,6 +243,7 @@ describe('chips', () => {
         h = play(h, [h.turn!, { type: 'amount', amount: random(3) ? max : min }]);
         expect(5 * h.players.reduce((sum, p) => sum + (p.amount ?? 0), 0)).toBeLessThanOrEqual(limit);
       }
+      h = opened(h);
       while (h.turn !== null) h = play(h, [h.turn, random(2) ? draw : stay]);
       expect(pokdeng.scores(h).every((s) => s.score >= 0)).toBe(true);
       expect(pokdeng.scores(h).reduce((sum, s) => sum + s.score, 0)).toBe(scores.reduce((sum, s) => sum + s.score, 0));
@@ -197,8 +252,8 @@ describe('chips', () => {
   test('amounts cannot change once cards are dealt', () => {
     const h = dealt('2c 3c  2d Kc', 2, { min: 10, max: 50 });
     expect(h.phase).toBe('amounts');
-    const after = play(h, [1, { type: 'amount', amount: 30 }]);
-    expect(after.phase).toBe('play');
+    const after = pokdeng.act(h, 1, { type: 'amount', amount: 30 })!;
+    expect(after.phase).toBe('open');
     expect(pokdeng.act(after, 1, { type: 'amount', amount: 40 })).toBeNull();
   });
 });
@@ -221,7 +276,7 @@ test('options from outside are checked', () => {
   const good = options();
   expect(pokdeng.readOptions(good)).toEqual(good);
   for (const bad of [{ stack: 49 }, { min: 0 }, { min: 20 }, { max: 1.5 }, { rounds: 0 }, { rounds: 101 }, { dealer: 8 }, { rotate: 'yes' }, { clockwise: undefined }, { min: 1e9, max: 1e9 }]) expect(pokdeng.readOptions({ ...good, ...bad }), JSON.stringify(bad)).toBeNull();
-  for (const bad of [null, 5, { type: 'x' }, { type: 'amount', amount: -5 }, { type: 'amount', amount: 1.5 }, { type: 'reveal', seats: [] }, { type: 'reveal', seats: [1, 1] }, { type: 'reveal', seats: [9] }]) expect(pokdeng.readAction(bad)).toBeNull();
+  for (const bad of [null, 5, { type: 'x' }, { type: 'amount', amount: -5 }, { type: 'amount', amount: 1.5 }, { type: 'open' }, { type: 'open', cards: [] }, { type: 'open', cards: [3] }, { type: 'open', cards: [0, 0] }, { type: 'reveal', seats: [] }, { type: 'reveal', seats: [1, 1] }, { type: 'reveal', seats: [9] }]) expect(pokdeng.readAction(bad)).toBeNull();
 });
 
 describe('at the table', () => {
@@ -253,6 +308,7 @@ describe('at the table', () => {
 
   test('T23 out of time means staying, and someone who left is played for until the round ends', () => {
     let t = ok(table(3, []), 0, { type: 'start' }, 0, seeded(3));
+    for (const seat of [0, 1, 2]) t = ok(t, seat, { type: 'act', action: { type: 'open', cards: [0, 1] } });
     const first = t.hand!.turn!;
     t = rules.tick(t, rules.due(t)!, seeded(1));
     expect(handOf(t.hand!, first).did).toBe('stay');
@@ -298,12 +354,66 @@ describe('at the table', () => {
       let h = pokdeng.deal(options({ min: 10, max: i % 2 ? 10 : 40, dealer: null }), seats(2 + (i % 7)), null, random);
       while (h.turn !== null) {
         const view: View = pokdeng.view(h, h.turn);
+        for (const p of view.players) if (p.seat === h.turn) p.cards?.forEach((c, n) => expect(c === null).toBe(handOf(h, h.turn!).down!.includes(n)));
         for (const p of view.players) if (p.seat !== h.turn && !handOf(h, p.seat).open) expect(p.cards).toBeNull();
         const next = pokdeng.act(h, h.turn, pokdeng.think(view, (1 + (h.turn % 5)) as Level, random));
         expect(next).not.toBeNull();
         h = next!;
       }
     }
+  });
+  const flip = (...cards: number[]) => ({ type: 'act', action: { type: 'open', cards } }) as const;
+  test('T32 people turn up cards at the same time, also with an older state; a reload keeps what is open', () => {
+    let t = ok(table(3, []), 0, { type: 'start' }, 0, seeded(3));
+    const { step } = t;
+    for (const [n, seat] of [2, 0, 2].entries()) {
+      const { table: next, refused } = rules.handle(t, seat, `flip-${id++}`, step, flip(n === 2 ? 1 : 0), 5_000 + n, seeded(1));
+      expect(refused).toBeNull();
+      t = next;
+    }
+    t = JSON.parse(JSON.stringify(t)) as T;
+    expect(rules.view(t, 0, 'X', () => true, 0).hand!.players.map((p) => [p.seat, p.down])).toEqual([[1, 2], [2, 0], [0, 1]]);
+    expect(rules.handle(t, 1, 'late-stay', step, { type: 'act', action: stay }, 6_000, seeded(1)).refused).toBe('stale');
+    expect(send(t, 2, flip(0)).refused).toBe('not-your-turn');
+    expect(t.since).toBe(0); // Nobody gets more time because others were quick.
+  });
+  test('T33 out of time or gone, cards are turned up for a person, and the table goes on', () => {
+    let t = ok(table(3, []), 0, { type: 'start' }, 0, seeded(3));
+    t = ok(t, 1, flip(0, 1), 1_000);
+    expect(rules.due(t)).toBe(30_700);
+    t = rules.tick(rules.tick(t, 30_700, seeded(1)), 30_700, seeded(1));
+    expect(t.hand!.phase).toBe('play');
+    expect(t.seats.map((s) => s!.missed)).toEqual([0, 0, 0]); // It is not one of their turns.
+
+    let u = ok({ ...table(2, []), settings: { ...settings, time: null } }, 0, { type: 'start' }, 0, seeded(3));
+    u = ok(u, 0, flip(0, 1), 1_000);
+    expect(rules.due(u)).toBeNull();
+    u = rules.setAway(u, 1, 2_000);
+    u = rules.tick(u, 62_000, seeded(1));
+    expect(u.seats[1]!.auto).toBe(true);
+    for (let i = 0; i < 2; i++) u = rules.tick(u, 62_000, seeded(1));
+    expect(u.hand!.phase).toBe('play');
+  });
+  test('T34 computer players turn up one card after another at their speed, all of them in one step', () => {
+    let t = ok(table(1, [1, 3, 5, 2, 2, 2, 2]), 0, { type: 'start' }, 0, seeded(3));
+    const { step } = t;
+    expect(rules.due(t)).toBe(500);
+    t = rules.tick(t, 500, seeded(1));
+    expect(t.step).toBe(step + 1);
+    expect(t.hand!.players.filter((p) => p.seat !== 0).every((p) => p.down!.length === 1)).toBe(true);
+    expect(rules.due(t)).toBe(1_000);
+    t = rules.tick(t, 1_000, seeded(1));
+    expect(t.hand!.phase).toBe('open');
+    expect(rules.due(t)).toBe(30_700);
+    t = ok(t, 0, flip(1, 0), 2_000);
+    expect(t.hand!.phase).toBe('play');
+  });
+  test('a round that was running when this rule came goes on', () => {
+    const t = ok(table(2, []), 0, { type: 'start' }, 0, seeded(4));
+    const hand = opened(t.hand!);
+    const old: Hand = { ...hand, players: hand.players.map(({ down: _, ...p }) => p) };
+    expect(pokdeng.act(old, old.turn!, stay)).not.toBeNull();
+    expect(pokdeng.view(old, 0).players.map((p) => p.down)).toEqual([0, 0]);
   });
   test('T26 nothing is reported for statistics', () => {
     const t = pass(ok(table(1, [1]), 0, { type: 'start' }));

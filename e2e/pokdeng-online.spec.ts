@@ -27,9 +27,24 @@ test('two people and two computer players share a table, and closed cards stay s
   await expect(guest.page.getByRole('button', { name: 'เริ่มเล่น' })).toHaveCount(0);
   await host.page.getByRole('button', { name: 'เริ่มเล่น' }).click();
 
+  const flips = (page: typeof host.page) => page.getByRole('button', { name: /^เปิดไพ่ใบที่/ });
   for (let round = 1; round <= 3; round++) {
+    if (round === 1) {
+      // One person turns up both cards with two quick taps; the other's screen shows whom the table waits for.
+      await expect(flips(guest.page)).toHaveCount(2);
+      await host.page.getByRole('button', { name: 'เปิดไพ่ใบที่ 2' }).click();
+      await host.page.getByRole('button', { name: 'เปิดไพ่ใบที่ 1' }).click();
+      await expect(host.page.getByText('รอ ผู้ทดสอบ 4 เปิดไพ่')).toBeVisible({ timeout: 10_000 });
+      await flips(guest.page).first().click();
+      await expect(flips(guest.page)).toHaveCount(1);
+      await guest.page.reload(); // Coming back keeps what is open.
+      await expect(flips(guest.page)).toHaveCount(1);
+      await expect(host.page.getByTestId('hand-result')).toHaveCount(0);
+      await flips(guest.page).click();
+    }
     await expect(async () => {
       for (const { page } of [guest, host]) {
+        while (await flips(page).count() > 0) await flips(page).first().click({ timeout: 1000 }).catch(() => undefined);
         const stay = page.getByRole('button', { name: 'อยู่', exact: true });
         if (await stay.isEnabled({ timeout: 100 }).catch(() => false)) await stay.click({ timeout: 1000 });
       }
@@ -49,9 +64,15 @@ test('two people and two computer players share a table, and closed cards stay s
       expect(text).not.toContain('deck');
       const { room } = JSON.parse(text);
       if (!room?.playing) continue;
-      const { players, dealer, turn, result } = room.hand;
+      const { players, dealer, turn, result, phase } = room.hand;
       if (result) continue;
       for (const p of players) {
+        if (phase === 'open') {
+          // Nobody sees another's card or Pok, and nobody is sent an own card before it is turned up.
+          if (p.seat !== room.you) expect([p.cards, p.value, p.did]).toEqual([null, null, null]);
+          else expect(p.cards.filter((c: number | null) => c === null)).toHaveLength(p.down);
+          continue;
+        }
         // Before the end only a Pok is open, and what the dealer turns up in their own turn; never the dealer's cards.
         if (p.seat !== room.you && p.did !== 'pok' && (p.seat === dealer || turn !== dealer)) expect(p.cards).toBeNull();
       }

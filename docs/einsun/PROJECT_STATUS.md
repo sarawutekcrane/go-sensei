@@ -17,6 +17,7 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | 11 Nickname only | Completed and live | Ready for owner testing |
 | 12 Thai Pok Deng | Completed and live | Ready for owner testing |
 | 13 Board games in landscape | Completed and live | Ready for owner testing |
+| 14 Pok Deng: cards turned up by hand | Completed | Ready for owner testing |
 
 The owner's first list of eleven improvements (28 December 2026, P2) is built; see [FEEDBACK.md](FEEDBACK.md). Owner acceptance is completed for no new game yet. All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
 
@@ -69,7 +70,7 @@ The owner's rules 1.0; 2 to 4 seats with people and computer players of five lev
 Known limits: as for poker. Level 5 looks ahead by playing out possible deals, which can take up to about a quarter of a second on a fast computer and longer on an old phone.
 
 ## Thai Pok Deng: what is included
-The owner's rules 1.1; 2 to 8 seats, one of them the dealer, with people and computer players of five levels in any mix; first dealer chosen or random, fixed or changing each round, either direction; one round, a number of rounds or until the host closes the table; equal or individual amounts, always within what a player and the dealer can pay; free refills if the host allows them; no clock, usual times or 5 to 600 seconds; Pok shown at once; the dealer may turn up other hands before choosing; everyone's hand, points, deng and chips after each round, with the net gain at this table; offline play against computer players.
+The owner's rules 1.2; 2 to 8 seats, one of them the dealer, with people and computer players of five levels in any mix; first dealer chosen or random, fixed or changing each round, either direction; one round, a number of rounds or until the host closes the table; equal or individual amounts, always within what a player and the dealer can pay; free refills if the host allows them; no clock, usual times or 5 to 600 seconds; own cards turned up by tapping, and nothing goes on before everyone has done so (P5); the dealer may turn up other hands before choosing; everyone's hand, points, deng and chips after each round, with the net gain at this table; offline play against computer players.
 
 Known limits: levels have no rating, and since there is little to decide in this game they are close together: level 5 is hardly stronger than level 4. The AI was written for this project. Not tried on a real iPhone or iPad.
 
@@ -121,9 +122,10 @@ Known limits: the member parts were only tested with a stand-in on a local serve
 | 28 Dec 2026 | All games before the release of the landscape layout: unit tests; browser tests at phone and desktop size and online on a local server | 263 and 217 passed |
 | 28 Dec 2026 | Thai Pok Deng on the live site, version `76a74aa`: rounds against the AI, eight seats on eight screen sizes, a table with two people and two computer players, the home page, poker online | 13 passed |
 | 28 Dec 2026 | Landscape layout on the live site, version `def72e7`: five games on phone, tablet and desktop sizes, turning, Go and Othello online | 38 passed |
+| 28 Dec 2026 | Pok Deng cards turned up by hand, before the release: unit tests; all browser tests at phone and desktop size and online on a local server | 270 and 221 passed |
 
 ## Rollback
-Revert the merge commit. Before the release of 28 December (P2) this holds for the board games and settings, but a poker or Dummy table left open by the newer version may not open in the older one; a new table does. Tables of the older version open in the newer one (tried in both directions). The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms. For Pok Deng these are the binding `POKDENG_ROOMS`, the class `PokDengRoom` and migration `v9`.
+Revert the merge commit. Before the release of 28 December (P2) this holds for the board games and settings, but a poker or Dummy table left open by the newer version may not open in the older one; a new table does. Tables of the older version open in the newer one (tried in both directions). The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms. For Pok Deng these are the binding `POKDENG_ROOMS`, the class `PokDengRoom` and migration `v9`. A Pok Deng round that is waiting for cards to be turned up cannot go on in a version from before P5; close such a table and open a new one.
 
 ## Open owner decisions
 - Whether and when membership returns, after the eight games work satisfactorily (P3.4). Nothing is needed from the owner for it now.

@@ -12,10 +12,19 @@ const start = async (page: Page, options: object = {}, rules: object = {}) => {
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const over = (page: Page) => page.getByTestId('hand-result');
 const next = (page: Page) => page.getByRole('button', { name: /^(เริ่มมือต่อไป|เริ่มเกมใหม่)$/ });
-/** Waits for this player's turn, dealing again after rounds that a Pok ended. */
+const closed = (page: Page) => page.getByRole('button', { name: /^เปิดไพ่ใบที่/ });
+/** Turns up the own cards that lie face down, if any do. */
+async function flip(page: Page) {
+  while (await closed(page).count() > 0) await closed(page).first().click({ timeout: 1000 }).catch(() => undefined);
+}
+const draw = async (page: Page) => {
+  await button(page, 'จั่วไพ่').click();
+  await closed(page).click();
+};
+/** Turns up the own cards and waits for this player's turn, dealing again after rounds that a Pok ended. */
 async function turn(page: Page) {
   for (let i = 0; i < 20; i++) {
-    await expect(async () => expect((await over(page).isVisible()) || (await button(page, 'จั่วไพ่').isEnabled({ timeout: 100 }))).toBe(true)).toPass({ timeout: 30_000 });
+    await expect(async () => { await flip(page); expect((await over(page).isVisible()) || (await button(page, 'จั่วไพ่').isEnabled({ timeout: 100 }))).toBe(true); }).toPass({ timeout: 30_000 });
     if (!(await over(page).isVisible())) return;
     await next(page).click();
   }
@@ -32,7 +41,7 @@ test('rounds against computer players: the dealer looks, draws, and every chip i
   for (const i of [1, 2, 3]) await expect(page.getByTestId(`value-${i}`)).not.toBeEmpty();
   await expect(over(page)).toHaveCount(0); // Nothing is settled yet.
   await expect(button(page, 'เปิดไพ่คนอื่น')).toBeDisabled();
-  await button(page, 'จั่วไพ่').click();
+  await draw(page);
   await expect(over(page).getByRole('listitem')).toHaveCount(4);
   await expect(page.locator('.own .card')).toHaveCount(3);
   expect((await gains(page)).reduce((a, b) => a + b, 0)).toBe(0);
@@ -41,6 +50,48 @@ test('rounds against computer players: the dealer looks, draws, and every chip i
   await expect(over(page)).toBeVisible();
   await page.waitForTimeout(1500); // No round starts by itself.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+});
+
+test('cards are dealt face down, turned up one by one in any order, and everyone waits for the last', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await start(page, { places: 5 });
+  await expect(closed(page)).toHaveCount(2);
+  await expect(page.locator('.felt .card')).toHaveCount(10);
+  await expect(page.locator('.felt .back')).toHaveCount(10);
+  await expect(page.getByText('แตะไพ่ของคุณเพื่อเปิด')).toBeVisible();
+  // The computer players finish, and then the table stands still.
+  await expect(page.getByText('ครบแล้ว 4/5 คน')).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.felt .back')).toHaveCount(10);
+  await expect(button(page, 'จั่วไพ่')).toBeDisabled();
+  await button(page, 'เปิดไพ่ใบที่ 2').click();
+  await expect(page.locator('.own .card').nth(1)).toHaveAttribute('data-card', /\d/);
+  await expect(page.locator('.own .card').nth(0)).toHaveClass(/back/);
+  await expect(page.getByTestId('value-0')).toBeEmpty();
+  // Neither turning the phone nor starting the app again changes what is open.
+  const second = await page.locator('.own .card').nth(1).getAttribute('data-card');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await drawn(page);
+  await expect(closed(page)).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('.own .card').nth(1)).toHaveAttribute('data-card', second!);
+  await expect(closed(page)).toHaveCount(1);
+  await expect(over(page)).toHaveCount(0);
+  await button(page, 'เปิดไพ่ใบที่ 1').click();
+  await expect(page.getByTestId('value-0')).not.toBeEmpty();
+  await expect(closed(page)).toHaveCount(0);
+});
+
+test('a drawn card is turned up by hand too', async ({ page }) => {
+  await start(page, {}, { dealer: 1 });
+  await turn(page);
+  await button(page, 'จั่วไพ่').click();
+  await expect(button(page, 'เปิดไพ่ใบที่ 3')).toBeVisible();
+  await expect(page.getByTestId('value-0')).toBeEmpty();
+  await page.waitForTimeout(1500);
+  await expect(over(page)).toHaveCount(0); // The dealer waits.
+  await button(page, 'เปิดไพ่ใบที่ 3').click();
+  await expect(over(page)).toBeVisible({ timeout: 10_000 });
 });
 
 test('a player who is not the dealer has two buttons that stay in place, and the round goes on after staying', async ({ page }) => {
@@ -69,6 +120,7 @@ test('a match of two rounds ends with the result of the table and starts anew by
   await start(page, {}, { rounds: 2, rotate: true });
   for (let round = 1; round <= 2; round++) {
     await expect(async () => {
+      await flip(page);
       if (await button(page, 'อยู่').isEnabled({ timeout: 100 }).catch(() => false)) await button(page, 'อยู่').click();
       await expect(over(page)).toBeVisible({ timeout: 300 });
     }).toPass({ timeout: 20_000 });
@@ -113,9 +165,13 @@ test('eight at the table fit every phone, during a round and after it', async ({
       expect(wrong, `${when} at ${width}x${height}`).toEqual({ out: 0, overlap: false, scroll: 0 });
     }
   };
+  await expect(closed(page)).toHaveCount(2);
+  await fits('turning up cards');
   await turn(page);
   await fits('playing');
   await button(page, 'จั่วไพ่').click();
+  await fits('a closed third card');
+  await closed(page).click();
   await expect(over(page)).toBeVisible();
   await fits('result');
 });

@@ -27,6 +27,10 @@ export interface CardGame<H, O, A, V> {
   deal(options: O, players: readonly { seat: number; score: number }[], last: H | null, random: Random): H;
   /** The seat to act, or null when the hand is over. */
   turn(hand: H): number | null;
+  /** While several seats act at the same time: those still to act, and how much each has done already. Otherwise null. `turn` is then one of them. */
+  together?(hand: H): readonly { seat: number; done: number }[] | null;
+  /** Whether an action holds even if others have acted since it was sent. */
+  anytime?(action: A): boolean;
   /** The next state, or null if the action is not allowed. */
   act(hand: H, seat: number, action: A): H | null;
   /** The level of the computer player that takes over for someone who left or stayed away. Without this the plain action is played. */
@@ -189,16 +193,24 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
 
   function act(t: T, seat: number, action: A, now: number): T | null {
     const hand = game.act(t.hand!, seat, action);
-    return hand && settle({ ...t, hand, step: t.step + 1, since: now });
+    if (!hand) return null;
+    // Where all act at the same time, nobody's time starts again because someone else was quick.
+    const same = !!game.together?.(t.hand!) && !!game.together(hand);
+    return settle({ ...t, hand, step: t.step + 1, since: same ? t.since : now });
   }
 
-  /** When the seat to act is played for: bots after a pause, others when their time is up. */
-  function turnDue(t: T): number | null {
-    if (!t.playing) return null;
-    const s = t.seats[game.turn(t.hand!)!]!;
-    if (s.bot !== null) return t.since + BOT_PAUSE[t.settings.speed];
-    if (s.auto || s.leaving) return t.since + AUTO_PAUSE;
-    return t.settings.time === null ? null : t.since + t.settings.time * 1000 + TRAVEL;
+  /** The seats that may act now. */
+  const acting = (t: T) => game.together?.(t.hand!) ?? [{ seat: game.turn(t.hand!)!, done: 0 }];
+
+  /** When each seat to act is played for: bots after a pause, others when their time is up. */
+  function turnsDue(t: T): { seat: number; at: number }[] {
+    if (!t.playing) return [];
+    return acting(t).flatMap(({ seat, done }) => {
+      const s = t.seats[seat]!;
+      if (s.bot !== null) return [{ seat, at: t.since + BOT_PAUSE[t.settings.speed] * (done + 1) }];
+      if (s.auto || s.leaving) return [{ seat, at: t.since + AUTO_PAUSE }];
+      return t.settings.time === null ? [] : [{ seat, at: t.since + t.settings.time * 1000 + TRAVEL }];
+    });
   }
   /** Before the first hand people may close the app, for example to send the invitation. */
   const graceDue = (t: T, s: Seat | null) => (t.hands > 0 && s && s.away !== null && !s.leaving && s.bot === null ? s.away + t.settings.grace * 1000 : null);
@@ -206,7 +218,7 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
   /** When the table next changes by itself, or null. */
   function due(t: T): number | null {
     if (t.closed) return null;
-    const times = [turnDue(t), ...t.seats.map((s) => graceDue(t, s))].filter((x): x is number => x !== null);
+    const times = [...turnsDue(t).map((d) => d.at), ...t.seats.map((s) => graceDue(t, s))].filter((x): x is number => x !== null);
     return times.length > 0 ? Math.min(...times) : null;
   }
 
@@ -215,13 +227,25 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
     if (t.closed) return t;
     const gone = t.seats.findIndex((s) => (graceDue(t, s) ?? Infinity) <= now);
     if (gone >= 0) return depart(t, gone);
-    if ((turnDue(t) ?? Infinity) > now) return t;
-    const seat = game.turn(t.hand!)!;
+    const [first, ...rest] = turnsDue(t).filter((d) => d.at <= now);
+    if (!first) return t;
+    let next = playFor(t, first.seat, now, random);
+    // Computer players who act at the same moment take one step together, which keeps the server's work small.
+    for (const { seat } of rest) {
+      if (!next.playing || t.seats[seat]!.bot === null || !game.together?.(next.hand!)) break;
+      next = { ...playFor(next, seat, now, random), step: next.step };
+    }
+    return next;
+  }
+
+  /** Plays for a computer player, or for someone who is away or out of time. */
+  function playFor(t: T, seat: number, now: number, random: Random): T {
     const { bot, auto, leaving, missed } = t.seats[seat]!;
     const level = bot ?? (auto || leaving ? game.substitute : null) ?? null;
     const chosen = level === null ? null : game.think(game.view(t.hand!, seat), level, random);
     const next = (chosen && act(t, seat, chosen, now)) ?? act(t, seat, game.basic(t.hand!, seat), now)!;
-    if (bot !== null || auto || leaving) return next;
+    // What all do at the same time comes on top of a player's own turns, so it is not counted as a missed one.
+    if (bot !== null || auto || leaving || game.together?.(t.hand!)) return next;
     const late = withSeat(next, seat, { missed: missed + 1 });
     return missed + 1 >= MISSES ? depart(late, seat) : late;
   }
@@ -254,7 +278,7 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
     switch (command.type) {
       case 'act': {
         if (!t.playing) return 'not-now';
-        if (game.turn(t.hand!) !== seat || t.seats[seat]!.auto) return 'not-your-turn';
+        if (!acting(t).some((a) => a.seat === seat) || t.seats[seat]!.auto) return 'not-your-turn';
         return act(withSeat(t, seat, { missed: 0 }), seat, command.action, now) ?? 'illegal';
       }
       case 'leave': return depart(t, seat);
@@ -290,7 +314,7 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
   /** Applies one command. The table comes back unchanged when it is refused. */
   function handle(t: T, seat: number, id: string, version: number, command: TableCommand<A>, now: number, random: Random): { table: T; refused: TableRefusal | null } {
     if (t.recent.includes(id)) return { table: t, refused: null };
-    if (command.type === 'act' && version !== t.step) return { table: t, refused: 'stale' };
+    if (command.type === 'act' && version !== t.step && !game.anytime?.(command.action)) return { table: t, refused: 'stale' };
     const next = run(t, seat, command, now, random);
     if (typeof next === 'string') return { table: t, refused: next };
     return { table: { ...next, recent: [...t.recent, id].slice(-RECENT) }, refused: null };

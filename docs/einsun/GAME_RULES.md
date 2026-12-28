@@ -127,7 +127,7 @@ The following are proposed narrow operational interpretations, NOT separately ap
 ### Sources and scope
 Public comparative references previously reviewed during elicitation (not copied software/design): https://howto.cards/en/dummy/ ; https://dummy.thaiportalgames.com/manual/how-to-count-dummy-card-scores ; https://dummy.thaiportalgames.com/manual/how-to-knock-out-dummy-cards ; https://www.dummyknock.com/p/rules-of-thai-knock-dummy.html ; https://www.dummytales.com/ (public rules article). Differences between these accounts motivated the project rules; none overrides the 30 Owner confirmations. Full authoritative sources for Thai checkers/Makruk/Chess/Poker must be validated and versioned before implementing those respective engines.
 
-## 8 EinsUn Thai Pok Deng Rules v1.1 — Owner confirmed
+## 8 EinsUn Thai Pok Deng Rules v1.2 — Owner confirmed
 **Play chips only, without any value.** The project's own profile, not a claim of a universal standard. Decisions PD.1–PD.64 are in [OWNER_DECISIONS.md](OWNER_DECISIONS.md), with the house choices.
 
 ### 8.1 Round flow
@@ -135,8 +135,8 @@ Public comparative references previously reviewed during elicitation (not copied
 1. Create table; choose modes, seats, dealer, direction, chip settings, timer, refill policy and round limit. Only one dealer. AI or people may occupy that seat.
 2. Between rounds, accept requested seat changes, refill if allowed, choose eligible dealer and validate seating and exposure. Confirm chip amounts and reserve maximum possible losses before revealing any cards.
 3. Shuffle a full 52-card deck independently of other tables. Deal clockwise or counterclockwise as selected, two passes, one card per occupied seat, concluding each pass with dealer.
-4. Immediately detect natural Pok for all initial hands and expose natural-Pok hands under PD.15. If dealer has Pok, expose all hands, settle using the two-card hands and conclude the round without drawing.
-5. Otherwise skip natural-Pok players; process remaining non-dealer players in the selected order. Each may draw one card or stay. No later decisions or more cards.
+4. All cards lie face down. Everyone, dealer included, turns up their own two cards at the same time and in any order; only the owner sees them (P5). Nothing else happens until the last one is turned up. Then expose natural-Pok hands under PD.15. If dealer has Pok, expose all hands, settle using the two-card hands and conclude the round without drawing.
+5. Otherwise skip natural-Pok players; process remaining non-dealer players in the selected order. Each may draw one card or stay. A drawn card lies face down until its owner turns it up; then the next player decides. No later decisions or more cards.
 6. Dealer acts last, after every non-dealer draw/stay decision. The dealer may reveal selected other hands publicly before choosing to draw or stay; no comparisons or chip transfers are settled at this point.
 7. Once all relevant decisions are complete, expose final hands, compare each player to the dealer according to the hand ranking and settle exactly once. Use the dealer’s single final hand for all comparisons; do not settle against a preliminary dealer hand.
 8. Show full round summary, table session net chip gains and manual next-round button (unless round count reached or table closed). Apply host-selected dealer rotation and between-round changes.
@@ -180,8 +180,8 @@ PD.15 (immediate natural Pok disclosure) and PD.19 (dealer selective reveal) are
 | T01 | 2–8 seats inclusive, 1/9 seats attempted | Valid 2–8; reject out-of-range; exactly one dealer. |
 | T02 | 8 seats all draw if allowed | At most 24 unique cards, no duplicates, correct chosen order. |
 | T03 | 7+8, 10+J, A+7 | 5, 0, 8 points; A+7 initial hand is Pok 8. |
-| T04 | Dealer initial 4+5; others have two-card hands | Dealer Pok 9; no drawing; reveal and settle. |
-| T05 | Player initial 3 hearts + 6 hearts | Pok 9 ×2, immediately revealed, cannot draw. |
+| T04 | Dealer initial 4+5; others have two-card hands | Dealer Pok 9; once everyone has turned up both cards: no drawing; reveal and settle. |
+| T05 | Player initial 3 hearts + 6 hearts | Pok 9 ×2, revealed when all have turned up their cards, cannot draw. |
 | T06 | Three mixed-suit cards 2,3,4 | Straight ×3 (not Pok). |
 | T07 | Initial 4+4 vs any three-card trips | Natural Pok 8 wins; ×2. |
 | T08 | 5,6,7 all hearts | Straight flush ×5, no stacked multiplier. |
@@ -198,10 +198,16 @@ PD.15 (immediate natural Pok disclosure) and PD.19 (dealer selective reveal) are
 | T19 | Multiple concurrent chip confirmations | Aggregate dealer reservation never exceeded. |
 | T20 | Refills and departure/rejoin | No negative chips or refill inflation; no old stack carried to new table. |
 | T21 | Dealer selects another hand before draw | Reveal only selected hands before dealer decision; no interim payment; compare all opponents against one final dealer hand and settle exactly once. |
-| T22 | Natural Pok vs hidden non-Pok, client/bot payloads | Pok visible immediately; unauthorized cards absent. |
+| T22 | Natural Pok vs hidden non-Pok, client/bot payloads | Pok visible once all have turned up their cards; unauthorized cards absent. |
 | T23 | Timeout / disconnect / dealer leaves | Legal stay when applicable; AI replacement until round end; correct subsequent dealer. |
 | T24 | Finite rounds and continuous mode; round result | Manual start; no automatic dealing. |
 | T25 | 8 seats at typical portrait/landscape sizes | Readable cards, fixed essential controls; rotation stable; no hidden action. |
 | T26 | Member/guest finishes table | No Pok Deng history, stats, ranking or Elo records. |
 | T27 | Repeated settlement request / reconnect | Exactly-once settlement and state preservation. |
 | T28 | Each AI difficulty | Legal decisions only, no hidden-card access; mixed tables and offline local AI work. |
+| T29 | Cards after the deal; a tap on one card | All face down for everyone; own cards open one by one in any order; no draw, Pok or result before all are open; others see only who is done. |
+| T30 | Dealer has a Pok, one player has not turned up both cards | The table waits; after the last card showdown without draws. |
+| T31 | A third card is drawn | Face down until its owner turns it up; then the next player decides. |
+| T32 | Two people turn up cards at the same moment; reconnect or reload | Both count; what is open stays open. |
+| T33 | Time runs out, or someone is gone, while cards are turned up | Cards are turned up for them and the round goes on. |
+| T34 | Computer players while cards are turned up | One card after another at the AI speed. |
