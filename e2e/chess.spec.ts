@@ -74,6 +74,6 @@ test('the board fills the screen without scrolling on every phone size', async (
       return { board: b.width, tall: d.scrollHeight - innerHeight, wide: d.scrollWidth - innerWidth, inside: b.left >= 0 && b.right <= innerWidth + 0.5 && end.bottom <= innerHeight + 0.5 };
     });
     expect(size, `${width}×${height}`).toMatchObject({ tall: 0, wide: 0, inside: true });
-    expect(size.board, `${width}×${height}`).toBeGreaterThanOrEqual(Math.min(width, height) - 4);
+    expect(size.board, `${width}×${height}`).toBeGreaterThanOrEqual(width < height ? width - 4 : height - 21);
   }
 });

@@ -4,7 +4,7 @@ import { go } from '../router.ts';
 import { useSettings } from '../settings.tsx';
 import { clockText } from '../time-text.ts';
 import { Fullscreen } from '../Fullscreen.tsx';
-import { MatchScreen } from '../MatchScreen.tsx';
+import { BoardScreen } from '../BoardScreen.tsx';
 import { Confirm, Sheet } from '../ui.tsx';
 import type { MessageKey } from '../messages.ts';
 import type { BoardDef } from './def.ts';
@@ -24,8 +24,8 @@ export function PlayToggles({ options, change, toggles = [] }: { options: Option
   );
 }
 
-/** Time left for each side. `since` is when the running turn began by this device's clock, or null while no clock runs. */
-function Clocks({ left, turn, since, names }: { left: readonly [number, number]; turn: Side; since: number | null; names: readonly [string, string] }) {
+/** Time left for one side. `since` is when its running turn began by this device's clock, or null while its clock stands. */
+function Clock({ left, since, name }: { left: number; since: number | null; name: string }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (since === null) return;
@@ -33,22 +33,18 @@ function Clocks({ left, turn, since, names }: { left: readonly [number, number];
     const timer = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(timer);
   }, [since]);
-  return (
-    <div className="clocks">
-      {([0, 1] as const).map((s) => {
-        const running = since !== null && turn === s;
-        const ms = Math.max(0, left[s] - (running ? Math.max(0, now - since) : 0));
-        return <div key={s} className={`clock ${running ? 'running' : ''} ${ms < 30_000 ? 'urgent' : ''}`} role="timer" aria-label={names[s]}><strong>{clockText(ms)}</strong></div>;
-      })}
-    </div>
-  );
+  const ms = Math.max(0, left - (since === null ? 0 : Math.max(0, now - since)));
+  return <div className={`clock ${since === null ? '' : 'running'} ${ms < 30_000 ? 'urgent' : ''}`} role="timer" aria-label={name}><strong>{clockText(ms)}</strong></div>;
 }
 
-/** The screen of a running or finished game: a slim bar, the board as large as possible, and the controls. */
-export function Frame<S, M>({ def, state, names, clock, board, options, change, menu, about, onTurn, leave, children }: {
+/** A running or finished game on the screen that all board games share. */
+export function Frame<S, M>({ def, state, names, me, clock, board, options, change, menu, about, onTurn, leave, actions, children }: {
   def: BoardDef<S, M>;
   state: S;
   names: readonly [string, string];
+  /** The side of the person at this device, or null when both share it. */
+  me: Side | null;
+  /** `since` is when the running turn began, or null while no clock runs. */
   clock: { left: readonly [number, number]; since: number | null } | null;
   board: ReactNode;
   options: Options;
@@ -60,6 +56,9 @@ export function Frame<S, M>({ def, state, names, clock, board, options, change, 
   onTurn?: (() => void) | undefined;
   /** What to ask before leaving, or null when nothing is lost by leaving. */
   leave: MessageKey | null;
+  /** What the player can do now. */
+  actions: ReactNode;
+  /** What is happening. */
   children: ReactNode;
 }) {
   const { t, plain } = useSettings();
@@ -69,19 +68,15 @@ export function Frame<S, M>({ def, state, names, clock, board, options, change, 
   const over = leave === null;
   const tally = def.tally?.(state);
   const close = () => setOpen(false);
+  const player = (s: Side) => ({
+    active: turn === s && !over,
+    content: <><def.Piece side={s} /><strong>{names[s]}</strong>{tally && <span className="tally" aria-label={`${t(def.sides[s])} ${tally[s]}`}>{tally[s]}</span>}</>,
+  });
+  const time = (s: Side) => <Clock left={clock!.left[s]} since={turn === s ? clock!.since : null} name={names[s]} />;
   return (
-    <MatchScreen className={`fixed board-game ${plain ? 'plain' : ''}`} stage={<div className="board-scroll">{board}</div>}
-      bar={(
-        <>
-          <button className="btn quiet icon" aria-label={t('back')} onClick={() => (leave ? setLeaving(true) : go(def.id))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-          {([0, 1] as const).map((s) => (
-            <div key={s} className={`player ${turn === s && !over ? 'active' : ''}`} data-testid={`side-${s}`}>
-              <def.Piece side={s} /><strong>{names[s]}</strong>{tally && <span className="tally" aria-label={`${t(def.sides[s])} ${tally[s]}`}>{tally[s]}</span>}
-            </div>
-          ))}
-          <button className="btn quiet icon" aria-label={t('menu')} aria-haspopup="dialog" onClick={() => setOpen(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="4" /></svg></button>
-        </>
-      )}
+    <BoardScreen className={`board-game ${plain ? 'plain' : ''}`} me={me ?? 0} stage={<div className="board-scroll">{board}</div>}
+      onBack={() => (leave ? setLeaving(true) : go(def.id))} backLabel={t('back')} onMenu={() => setOpen(true)}
+      players={[player(0), player(1)]} clocks={clock && [time(0), time(1)]} info={children} actions={actions} extra={def.Extra && <def.Extra state={state} options={options} />}
       dialogs={(
         <>
           {leaving && <Confirm text={t(leave ?? 'leaveGame')} action={t('leave')} onClose={() => setLeaving(false)} onConfirm={() => go(def.id)} />}
@@ -96,17 +91,13 @@ export function Frame<S, M>({ def, state, names, clock, board, options, change, 
             </Sheet>
           )}
         </>
-      )}>
-      {clock && <Clocks left={clock.left} since={clock.since} turn={turn} names={names} />}
-      {children}
-      {def.Extra && <def.Extra state={state} options={options} />}
-    </MatchScreen>
+      )} />
   );
 }
 
-/** The outcome, shown under the final board. `you` is null when both players share the device. */
-export function ResultPanel<S, M>({ def, state, result, you, duration, children }: {
-  def: BoardDef<S, M>; state: S; result: Result; you: Side | null; duration: number | null; children: ReactNode;
+/** The outcome, shown beside or under the final board. `you` is null when both players share the device. */
+export function ResultPanel<S, M>({ def, state, result, you, duration }: {
+  def: BoardDef<S, M>; state: S; result: Result; you: Side | null; duration: number | null;
 }) {
   const { t } = useSettings();
   const { winner, reason } = result;
@@ -117,8 +108,6 @@ export function ResultPanel<S, M>({ def, state, result, you, duration, children 
     <div className="board-result" role="status">
       <h2 data-testid="result">{winner !== null && <def.Piece side={winner} />}{title}{tally && <span className="final-score">{tally[winner ?? 0]}–{tally[other(winner ?? 0)]}</span>}</h2>
       <p className="help">{why}{duration !== null && ` · ${t('duration', { t: clockText(duration) })}`}</p>
-      {children}
-      <button className="btn" onClick={() => go('')}>{t('allGames')}</button>
     </div>
   );
 }

@@ -101,7 +101,7 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
   ));
 
   return (
-    <Frame def={def} state={state} names={names} options={options} change={change} about={about}
+    <Frame def={def} state={state} names={names} options={options} change={change} me={you} about={about}
       leave={result ? null : clock?.running ? 'leaveOnlineTimed' : 'leaveOnline'}
       clock={clock && { left: clock.left, since: running ? at - clock.spent : null }}
       board={<def.Board state={state} moves={count} bottom={turned ? other(you) : you} active={ready && !result && !paused && turn === you} legal={options.legal} animate={!still} options={options}
@@ -113,14 +113,21 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
           {def.game.drawOffers && !paused && <button className="btn" disabled={!ready || !!offer || count < 2} onClick={() => { close(); send({ type: 'offer', what: 'draw' }); }}>{t('askDraw')}</button>}
           <button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button></>}
         </>
-      )}>
+      )}
+      actions={result ? (
+        <>
+          {!offer && !settings.ranked && room.match < MAX_MATCHES && <button className="btn primary" disabled={!ready} onClick={() => send({ type: 'offer', what: 'rematch' })}>{t('askRematch')}</button>}
+          <button className="btn" onClick={() => go('')}>{t('allGames')}</button>
+        </>
+      ) : (!settings.ranked || calls.length > 0) && <div className="tools">
+          {calls.map((c) => <button key={c.label} className="btn" disabled={!ready} onClick={() => send({ type: 'move', move: c.move })}>{t(c.label)}</button>)}
+          {!settings.ranked && <button className="btn" disabled={!ready || !!offer || paused || undoLength(def.game, states, you as Side) === null} onClick={() => send({ type: 'offer', what: 'undo' })}>{t('askUndo')}</button>}
+        </div>}>
       {result ? (
         <>
           {request}
-          <ResultPanel def={def} state={state} result={result} you={you} duration={room.duration}>
-            {typeof room.change === 'number' && <p className="good">{t('rating')} {room.change > 0 ? '+' : ''}{room.change}</p>}
-            {!offer && !settings.ranked && room.match < MAX_MATCHES && <button className="btn primary" disabled={!ready} onClick={() => send({ type: 'offer', what: 'rematch' })}>{t('askRematch')}</button>}
-          </ResultPanel>
+          <ResultPanel def={def} state={state} result={result} you={you} duration={room.duration} />
+          {typeof room.change === 'number' && <p className="good">{t('rating')} {room.change > 0 ? '+' : ''}{room.change}</p>}
           {trouble}
         </>
       ) : (
@@ -132,10 +139,6 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
           {trouble}
           {request}
           {paused && <div className="notice" role="status"><p>{t('gamePaused')}</p><button className="btn primary" disabled={!ready} onClick={() => send({ type: 'resume' })}>{t('resume')}</button></div>}
-          {(!settings.ranked || calls.length > 0) && <div className="tools">
-            {calls.map((c) => <button key={c.label} className="btn" disabled={!ready} onClick={() => send({ type: 'move', move: c.move })}>{t(c.label)}</button>)}
-            {!settings.ranked && <button className="btn" disabled={!ready || !!offer || paused || undoLength(def.game, states, you as Side) === null} onClick={() => send({ type: 'offer', what: 'undo' })}>{t('askUndo')}</button>}
-          </div>}
         </>
       )}
       {resigning && <Confirm text={t('confirmResignYou')} action={t('resign')} onClose={() => setResigning(false)} onConfirm={() => { setResigning(false); send({ type: 'resign' }); }} />}

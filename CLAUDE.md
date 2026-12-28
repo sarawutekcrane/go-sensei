@@ -30,7 +30,7 @@ For Go, `Go-Sensei-Claude-Code-GitHub-Master-Prompt-EN.md` is the first specific
 - Card games use play chips and points only.
 
 ## Layout
-- `apps/web/src/MatchScreen.tsx`: the screen of every running match. Size boards and cards from its `--aw` and `--ah`, not from `dvh`.
+- `apps/web/src/BoardScreen.tsx`: the screen of every running board game, also of Go. On its side the board is centred between two equal panels (P4). `MatchScreen.tsx`: the screen of card tables. Size boards and cards from their `--aw` and `--ah`, not from `dvh`.
 - `apps/web/src/games/<game>.tsx`: the entry of each game, loaded on demand and stored offline as one pack.
 - `apps/web/src/boards`: screens shared by the two-player board games other than Go.
 - `packages/board`: what those games' rules look like, and their online rooms. `packages/othello`, `packages/checkers`, `packages/makruk`: rules and AI. `packages/chess`: rules; the opponent is Stockfish in `apps/web/public/stockfish`, spoken to by `boards/stockfish.ts`. `boards/MoveBoard.tsx` moves pieces by tap or drag.
@@ -76,6 +76,6 @@ If a deployment fails, investigate and fix it within the approved scope. Never f
 
 ## Mobile-first layout
 - Phones come first: check 320, 375, 390 and 430 px wide, portrait and landscape, with safe areas.
-- During play the board fills the screen width (height in landscape) and the page does not scroll. Only essential information and frequent controls stay visible; everything else goes in the menu sheet.
+- During play the board fills the screen width (in landscape the height, centred between a panel on each side) and the page does not scroll. Only essential information and frequent controls stay visible; everything else goes in the menu sheet.
 - Home, setup, game, scoring, result, replay and settings are separate screens. Match settings are chosen before play and stay locked.
 - Opening a menu never resets or permanently covers the match.
