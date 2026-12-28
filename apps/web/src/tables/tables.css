@@ -157,6 +157,11 @@
   .pokdeng .accounts li { grid-template-columns: auto minmax(0, 1fr) auto; }
   .pokdeng .accounts small:nth-of-type(n) { grid-column: 1 / 4; text-align: left; }
 }
+@media (min-aspect-ratio: 11/10) and (max-width: 760px) {
+  .pokdeng-felt .poker-seat.own { max-width: 100%; gap: 6px; padding-inline: 8px; }
+  .pokdeng-felt .own .seat-text { flex: none; font-size: 0.8125rem; }
+  .pokdeng-felt .own .hole { gap: 3px; }
+}
 
 /* Thai Dummy */
 .table-game.dummy .controls { min-height: 124px; }
