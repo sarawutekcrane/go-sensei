@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { MATCHED, pairUp, tableFor, type LoungeIn, type LoungeOut, type OpenRoom, type Person, type Player, type SeekMode, type Seeker } from '@go-sensei/board';
+import { MATCHED, pairUp, readNickname, tableFor, type LoungeIn, type LoungeOut, type OpenRoom, type Person, type Player, type SeekMode, type Seeker } from '@go-sensei/board';
 import { CLOSE_DENIED, CLOSE_TOO_FAST } from '@go-sensei/online';
 import { RATED, friendsOf, memberOf, ratingOf, type ApiEnv } from './accounts/api.ts';
 import { skillOf } from './accounts/sittings.ts';
@@ -38,8 +38,11 @@ function read(data: unknown): LoungeIn | null {
     return null;
   }
   if (!isObject(v)) return null;
-  const { type, member, game, mode, friend, code } = v;
-  if (type === 'hello') return member === undefined || typeof member === 'string' ? { type, ...(member !== undefined && { member }) } : null;
+  const { type, name, member, game, mode, friend, code } = v;
+  if (type === 'hello') {
+    if ((member !== undefined && typeof member !== 'string') || (name !== undefined && readNickname(name) === null)) return null;
+    return { type, ...(name !== undefined && { name: name as string }), ...(member !== undefined && { member }) };
+  }
   if (type === 'cancel') return { type };
   if (typeof game !== 'string') return null;
   if (type === 'seek') return mode === 'random' || mode === 'skill' || mode === 'ranked' ? { type, game, mode } : null;
@@ -84,8 +87,8 @@ export function lounge<E extends ApiEnv>(links: (env: E) => Pick<LoungeEnv, 'roo
     /** Tells these members which of their friends are online. */
     showOnline(users: ReadonlySet<string>, leaving?: WebSocket) {
       const all = this.guests().filter(([ws]) => ws !== leaving);
-      const online = new Set(all.flatMap(([, g]) => (g.user ? [g.user.id] : [])));
-      for (const [ws, g] of all) if (g.user && users.has(g.user.id)) this.say(ws, { type: 'online', friends: g.friends.filter((f) => online.has(f)) });
+      const online = new Set(all.flatMap(([, g]) => (g.user?.id ? [g.user.id] : [])));
+      for (const [ws, g] of all) if (g.user?.id && users.has(g.user.id)) this.say(ws, { type: 'online', friends: g.friends.filter((f) => online.has(f)) });
     }
 
     override async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer) {
@@ -105,17 +108,18 @@ export function lounge<E extends ApiEnv>(links: (env: E) => Pick<LoungeEnv, 'roo
     async handle(ws: WebSocket, m: LoungeIn) {
       const guest = ws.deserializeAttachment() as Guest | null;
       if (m.type === 'hello') {
-        const member = m.member ? await memberOf(m.member, this.env) : null;
-        if (m.member && !member) return this.say(ws, { type: 'refused', reason: 'sign-in' });
+        const token = this.env.MEMBERS === 'on' ? m.member : undefined;
+        const member = token ? await memberOf(token, this.env) : null;
+        if (token && !member) return this.say(ws, { type: 'refused', reason: 'sign-in' });
         const friends = member ? await friendsOf(this.env, member.id) : [];
-        ws.serializeAttachment({ id: guest?.id ?? newCode(), user: member && { id: member.id, name: member.name, rating: null }, friends, seek: null } satisfies Guest);
+        ws.serializeAttachment({ id: guest?.id ?? newCode(), user: member ? { id: member.id, name: member.name, rating: null } : m.name ? { id: null, name: m.name, rating: null } : null, friends, seek: null } satisfies Guest);
         if (member) this.showOnline(new Set([member.id, ...friends]));
         return;
       }
       if (!guest) return ws.close(CLOSE_DENIED);
       if (m.type === 'cancel') return ws.serializeAttachment({ ...guest, seek: null } satisfies Guest);
       if (m.type === 'invite') {
-        if (!guest.user || !guest.friends.includes(m.friend)) return this.say(ws, { type: 'refused', reason: 'sign-in' });
+        if (!guest.user?.id || !guest.friends.includes(m.friend)) return this.say(ws, { type: 'refused', reason: 'sign-in' });
         const there = this.guests().filter(([, g]) => g.user?.id === m.friend);
         if (there.length === 0) return this.say(ws, { type: 'refused', reason: 'offline' });
         for (const [other] of there) this.say(other, { type: 'invited', from: guest.user, game: m.game, code: m.code });
@@ -124,12 +128,12 @@ export function lounge<E extends ApiEnv>(links: (env: E) => Pick<LoungeEnv, 'roo
       const { roomOf, tablesOf } = links(this.env);
       const cards = tablesOf(m.game) !== null;
       if (!cards && !roomOf(m.game, 'A'.repeat(10))) return ws.close(CLOSE_DENIED);
-      if (m.mode === 'ranked' && (!guest.user || !RATED.has(m.game))) return this.say(ws, { type: 'refused', reason: 'sign-in' });
-      const skill = !guest.user ? null : cards ? await skillOf(this.env.DB, guest.user.id, m.game) : await ratingOf(this.env, guest.user.id, m.game);
-      const mode = cards && skill === null ? 'random' : m.mode;
+      if (m.mode === 'ranked' && (!guest.user?.id || !RATED.has(m.game))) return this.say(ws, { type: 'refused', reason: 'sign-in' });
+      const skill = !guest.user?.id ? null : cards ? await skillOf(this.env.DB, guest.user.id, m.game) : await ratingOf(this.env, guest.user.id, m.game);
+      const mode = (cards || !guest.user?.id) && skill === null ? 'random' : m.mode;
       const rating = skill ?? 1200;
       // A member waits on one device at a time.
-      if (guest.user) for (const [other, g] of this.guests()) if (other !== ws && g.user?.id === guest.user.id && g.seek) other.serializeAttachment({ ...g, seek: null } satisfies Guest);
+      if (guest.user?.id) for (const [other, g] of this.guests()) if (other !== ws && g.user?.id === guest.user.id && g.seek) other.serializeAttachment({ ...g, seek: null } satisfies Guest);
       ws.serializeAttachment({ ...guest, seek: { game: m.game, mode, rating, since: Date.now() } } satisfies Guest);
       this.say(ws, { type: 'seeking', game: m.game, mode });
       await this.match();
@@ -179,7 +183,7 @@ export function lounge<E extends ApiEnv>(links: (env: E) => Pick<LoungeEnv, 'roo
       const refused = await takeRoom(a.game);
       if (refused) return say({ type: 'refused', reason: refused });
       const ranked = a.mode === 'ranked';
-      const person = (g: Guest, s: Seeker): Person | null => g.user && { ...g.user, rating: RATED.has(a.game) ? s.rating : null };
+      const person = (g: Guest, s: Seeker): Person | null => g.user && { ...g.user, rating: g.user.id && RATED.has(a.game) ? s.rating : null };
       const tokens: [string, string] = [newToken(), newToken()];
       const first = (crypto.getRandomValues(new Uint8Array(1))[0]! % 2) as Player;
       for (;;) {
@@ -201,7 +205,7 @@ export function lounge<E extends ApiEnv>(links: (env: E) => Pick<LoungeEnv, 'roo
     override async webSocketClose(ws: WebSocket) {
       const g = ws.deserializeAttachment() as Guest | null;
       ws.serializeAttachment(null);
-      if (g?.user) this.showOnline(new Set(g.friends), ws);
+      if (g?.user?.id) this.showOnline(new Set(g.friends), ws);
     }
 
     override async webSocketError(ws: WebSocket) {
@@ -212,7 +216,7 @@ export function lounge<E extends ApiEnv>(links: (env: E) => Pick<LoungeEnv, 'roo
     async refresh(users: string[]) {
       const changed = new Set(users);
       for (const [ws, g] of this.guests()) {
-        if (!g.user || !changed.has(g.user.id)) continue;
+        if (!g.user?.id || !changed.has(g.user.id)) continue;
         ws.serializeAttachment({ ...g, friends: await friendsOf(this.env, g.user.id) } satisfies Guest);
         this.say(ws, { type: 'friends' });
       }

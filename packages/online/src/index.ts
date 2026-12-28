@@ -74,7 +74,7 @@ export interface RoomView {
   /** Only in matched games. `awayFor` is how long the other player has been away, and `waited` how long an agreed score has been waiting. */
   matched?: { ranked: boolean; awayFor: number | null; waited: number | null };
   /** The other player, if signed in. */
-  rival?: { id: string; name: string; rating: number | null } | null;
+  rival?: { id: string | null; name: string; rating: number | null } | null;
   /** How this player's rating changed, once a ranked game is recorded. */
   change?: number | null;
 }

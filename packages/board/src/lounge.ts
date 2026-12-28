@@ -5,8 +5,8 @@ export type SeekMode = 'random' | 'skill' | 'ranked';
 
 /** What the app sends to the lounge, the one place that knows who is online and looking for a game. */
 export type LoungeIn =
-  /** `member` is a sign-in token; guests leave it out. */
-  | { type: 'hello'; member?: string }
+  /** `name` is a guest's nickname, `member` a sign-in token. */
+  | { type: 'hello'; name?: string; member?: string }
   | { type: 'seek'; game: string; mode: SeekMode }
   | { type: 'cancel' }
   | { type: 'invite'; friend: string; game: string; code: string };

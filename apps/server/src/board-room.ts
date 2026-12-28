@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { matchedRoom, newRoom, rival, roomRules, sideOf, type BoardGame, type OpenRoom, type Person, type Player, type Room, type RoomSettings, type RoomView, type ServerMessage } from '@go-sensei/board';
+import { matchedRoom, newRoom, readNickname, rival, roomRules, sideOf, type BoardGame, type OpenRoom, type Person, type Player, type Room, type RoomSettings, type RoomView, type ServerMessage } from '@go-sensei/board';
 import { CLOSE_DENIED, CLOSE_GONE, CLOSE_TOO_FAST, CODE, TOKEN } from '@go-sensei/online';
 import type { Problems, Usage } from './accounts/admin.ts';
 import { recordMatch, type FinishedMatch } from './accounts/results.ts';
@@ -10,7 +10,7 @@ interface Stored<M> {
   room: Room<M>;
   /** SHA-256 of each player's secret. The secret itself is never stored or logged. */
   seats: [string | null, string | null];
-  /** Who sits there, if they are signed in. */
+  /** Who sits there, if they gave a name. */
   people?: [Person | null, Person | null];
   /** Listed for anyone to join until the second seat is taken. */
   open?: boolean;
@@ -96,7 +96,7 @@ export function boardRoom<S, M>(name: string, game: BoardGame<S, M>) {
       if (this.playerOf(seat) !== null) return 'ok';
       if (s.seats[1]) return 'full';
       // Two devices of one member play a friendly game that counts for nobody.
-      const guest = person && person.id === s.people?.[0]?.id ? null : person;
+      const guest = person?.id && person.id === s.people?.[0]?.id ? { ...person, id: null } : person;
       this.save({ ...s, seats: [s.seats[0], seat], people: [s.people?.[0] ?? null, guest], open: false, room: { ...s.room, startedAt: Date.now() } });
       if (s.open) await this.lounge().unlist(s.code);
       this.broadcast();
@@ -196,7 +196,7 @@ export function boardRoom<S, M>(name: string, game: BoardGame<S, M>) {
     /** Saves the next state of the room, and reports a result once when the game has just ended. */
     change(s: Stored<M>, room: Room<M>) {
       const ended = room.result && !(s.room.result && s.room.match === room.match);
-      if (!ended || !s.people?.some(Boolean)) return this.save({ ...s, room, changes: room.result ? s.changes : null });
+      if (!ended || !s.people?.some((p) => p?.id)) return this.save({ ...s, room, changes: room.result ? s.changes : null });
       const side = (n: 0 | 1) => s.people![sideOf(room, 0) === n ? 0 : 1]?.id ?? null;
       const at = room.endedAt ?? Date.now();
       this.save({
@@ -313,9 +313,12 @@ export interface RoomRoute {
   joinLimit: RateLimit;
   /** Why no new room can be made now, or null. */
   refusal(body: Record<string, unknown>): Promise<Refused | null>;
-  /** The signed-in member who sends this request, or null for a guest. */
-  person(): Promise<Person | null>;
+  /** Who sends this request: a member, someone with a nickname, or null. */
+  person(name: unknown): Promise<Person | null>;
 }
+
+/** A nickname that was sent but breaks the rules. The app never sends one. */
+export const badName = (name: unknown) => name !== undefined && readNickname(name) === null;
 
 /** Handles /<game>/rooms, /<game>/rooms/<code>/join and /<game>/rooms/<code>/ws. */
 export async function roomRoute(request: Request, address: string, path: readonly string[], route: RoomRoute): Promise<Response> {
@@ -326,12 +329,12 @@ export async function roomRoute(request: Request, address: string, path: readonl
   if (code === undefined) {
     if (request.method !== 'POST') return new Response(null, { status: 405 });
     const body = (await readBody(request)) ?? {};
-    const { token } = body;
-    const create = typeof token === 'string' && TOKEN.test(token) ? route.plan(body, token) : null;
+    const { token, name } = body;
+    const create = typeof token === 'string' && TOKEN.test(token) && !badName(name) ? route.plan(body, token) : null;
     if (!create) return Response.json({ error: 'invalid' }, { status: 400 });
     const refused = await route.refusal(body);
     if (refused) return Response.json({ error: refused }, { status: REFUSED[refused] });
-    const person = await route.person();
+    const person = await route.person(name);
     for (;;) {
       const fresh = newCode();
       if (await create(fresh, person)) return Response.json({ code: fresh }, { status: 201 });
@@ -340,9 +343,9 @@ export async function roomRoute(request: Request, address: string, path: readonl
   if (!CODE.test(code)) return Response.json({ error: 'missing' }, { status: 404 });
   const room = route.room(code);
   if (action === 'join' && request.method === 'POST') {
-    const token = (await readBody(request))?.token;
-    if (typeof token !== 'string' || !TOKEN.test(token)) return Response.json({ error: 'invalid' }, { status: 400 });
-    const joined = await room.join(token, await route.person());
+    const { token, name } = (await readBody(request)) ?? {};
+    if (typeof token !== 'string' || !TOKEN.test(token) || badName(name)) return Response.json({ error: 'invalid' }, { status: 400 });
+    const joined = await room.join(token, await route.person(name));
     return joined === 'ok' ? Response.json({ code }) : Response.json({ error: joined }, { status: joined === 'full' ? 409 : 404 });
   }
   if (action === 'ws' && request.headers.get('Upgrade') === 'websocket') return room.fetch(request);

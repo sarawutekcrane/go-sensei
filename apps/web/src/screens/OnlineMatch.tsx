@@ -156,7 +156,7 @@ function Playing({ room, state, connection, send }: StateProps) {
     )} menu={(close) => (
       <>
         <p className="help">{room.matched?.ranked && 'Ranked · '}{t('roomCode')} <strong className="code">{room.code}</strong></p>
-        {room.rival && <button className="btn quiet" onClick={() => go(`player/${room.rival!.id}`)}>{room.rival.name}</button>}
+        {room.rival?.id && <button className="btn quiet" onClick={() => go(`player/${room.rival!.id}`)}>{room.rival.name}</button>}
         <button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button>
       </>
     )}>

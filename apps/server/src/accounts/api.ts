@@ -6,6 +6,8 @@ import { START_RATING, monthOf } from './results.ts';
 
 export interface ApiEnv extends AuthEnv {
   DB: D1Database;
+  /** "on" lets people sign in. Anything else closes every address for members and the owner, and nobody has a member's id. */
+  MEMBERS?: string;
   /** The owner's id at the sign-in provider, or empty while there is no owner's page. */
   OWNER: string;
 }

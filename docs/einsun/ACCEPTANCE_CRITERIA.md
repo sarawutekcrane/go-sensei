@@ -2,6 +2,8 @@
 > **Updated 26 December 2026 (P1 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** games are released to the one production website as soon as they are finished and tested. Approval per game, separate preview sites and waiting for acceptance, wherever this file mentions them, no longer apply.
 >
 > **Updated 28 December 2026 (P2 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** coaching, lessons, puzzles, Go's offline mode and board coordinates are removed; app-wide settings are only on the settings page; the next hand at a card table is started by hand. P2 wins wherever this file says otherwise.
+>
+> **Updated 28 December 2026 (P3 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** people play with a nickname of 1 to 8 characters. Accounts, friends, statistics, ratings, leaderboards, Ranked and matching by skill are on hold, with their code kept, until the owner approves their return. Requirements and tests about them do not apply meanwhile.
 **v1.0 | 26 Dec 2026.** Requirements are approved decisions, not evidence that implementation exists. Attach actual test command, commit, environment, result/artifact for each applicable criterion. No passing status until executed; not-run/blocked distinct from passed. Criteria map every ID range in OWNER_DECISIONS; use exact ID mapping in test reports.
 
 ## Shared criteria
@@ -66,3 +68,11 @@ Applicable common groups also required. Verify references/source/edition, engine
 | AC-FB-9 | P2.9 | `playing.spec.ts`: eight screens; not from the edge, not leftwards, not downwards, not in a match |
 | AC-FB-10 | P2.10 | Page scroll of zero in every game's size test and after every turn |
 | AC-FB-11 | P2.11 | `hub.spec.ts`: seven icons in order, settings button, mark on unfinished games |
+
+## Nickname only (P3)
+| Group | Trace | Checks |
+|---|---|---|
+| AC-NK-1 | P3.1 | `packages/board/test/nickname.test.ts`: 1 and 8 characters, Thai spelling, digits; nothing, 9 characters, spaces, symbols, emoji, hidden characters refused. `nickname-online.spec.ts`: the server refuses the same |
+| AC-NK-2 | P3.2 | `nickname.spec.ts`: asked once, kept, changed, asked again when spoilt. `nickname-online.spec.ts`: two people with one name keep their own seats after coming back; an invitation without a name |
+| AC-NK-3 | P3.3 | `nickname.spec.ts` and `nickname-online.spec.ts`: no way into accounts, rankings or statistics in the app, 404 on the server; `E2E_MEMBERS=1`: the kept code still works |
+| AC-NK-4 | P3.6 | `guests-online.spec.ts`: matching with anyone, open rooms, card tables; every game's own tests |

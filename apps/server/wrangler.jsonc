@@ -10,6 +10,7 @@
   // STEP_BUDGET is the most steps a day at all card tables; each stores about one of the plan's 100,000 rows.
   // ROOM_BUDGET is the most rooms a day for all games other than Go, so that Go keeps its share of the free plan.
   // OWNER is the owner's user id in Firebase. It opens the administration page and is no secret; an id alone signs nobody in.
+  // MEMBERS is left out: accounts, friends, statistics and Ranked are on hold by the owner's decision of 28 December 2026. Only "on" opens them.
   "vars": { "ALLOWED_ORIGINS": "https://sarawutekcrane.github.io", "ROOM_BUDGET": 200, "STEP_BUDGET": 40000, "AUTH_PROJECT": "", "OWNER": "", "AUTH_KEYS": "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com" },
   // Members, friends and results. Cloudflare creates the database on the first deployment.
   "d1_databases": [{ "binding": "DB" }],

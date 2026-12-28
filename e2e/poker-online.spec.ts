@@ -30,7 +30,7 @@ test('three people and a computer player share a table, closed cards stay secret
   await three.page.locator('.games .game-link').first().click();
   await three.page.getByRole('button', { name: 'เข้าร่วมเกม' }).click();
   await expect(three.page).toHaveURL(new RegExp(code));
-  await expect(host.page.getByTestId('seat-3').locator('strong')).toHaveText('ผู้เล่น 4');
+  await expect(host.page.getByTestId('seat-3').locator('strong')).toHaveText('ผู้ทดสอบ 4');
   await host.page.getByRole('button', { name: 'เริ่มเล่น' }).click();
 
   const over = host.page.getByTestId('hand-result');

@@ -13,8 +13,8 @@ export interface RoomSettings {
   ranked?: true;
 }
 
-/** What a player may know about the other one. */
-export interface Person { id: string; name: string; rating: number | null }
+/** What a player may know about the other one. Only a member has an id; a nickname alone says nothing about who someone is. */
+export interface Person { id: string | null; name: string; rating: number | null }
 
 export type OfferKind = 'undo' | 'pause' | 'rematch' | 'draw';
 
@@ -72,7 +72,7 @@ export interface RoomView<M> {
   clock: { left: readonly [number, number]; spent: number; running: boolean } | null;
   /** Milliseconds from the start to the end of a finished game. */
   duration: number | null;
-  /** The other player, if they are signed in. */
+  /** The other player, if they gave a name. */
   rival?: Person | null;
   /** How this player's rating changed, once a ranked game is recorded. */
   change?: number | null;

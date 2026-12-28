@@ -6,14 +6,15 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 |---|---|---|
 | 1 Shared foundation | Completed and live | Awaiting consolidated feedback |
 | 2 Othello | Completed and live | Ready for owner testing |
-| 3 Accounts and online services | Completed except the real sign-in, which waits for the owner's Firebase project | Guests can already be matched and use open rooms |
+| 3 Accounts and online services | Online rooms, open rooms and matching with anyone are live. Accounts, statistics and Ranked are built and on hold (P3) | Ready for owner testing with a nickname |
 | 4 Thai checkers | Completed and live | Ready for owner testing |
 | 5 Makruk | Completed and live | Ready for owner testing |
 | 6 Chess | Completed and live | Ready for owner testing |
 | 7 Poker | Completed and live | Ready for owner testing |
 | 8 Thai Dummy | Completed and live | Ready for owner testing |
-| 9 Final integration | Completed, except what needs the real sign-in | Ready for owner testing, in part after sign-in is set up |
+| 9 Final integration | Completed; its member parts are on hold (P3) | Ready for owner testing |
 | 10 Owner feedback of 28 December | Feedback corrections completed | Ready for owner testing, above all turning the phone |
+| 11 Nickname only | Completed | Ready for owner testing |
 
 The owner's first list of eleven improvements (28 December 2026, P2) is built; see [FEEDBACK.md](FEEDBACK.md). Owner acceptance is completed for no new game yet. All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
 
@@ -28,6 +29,12 @@ The owner's first list of eleven improvements (28 December 2026, P2) is built; s
 - `packages/cards` holds cards and the table for several people and computer players; `apps/web/src/tables` the screens. Poker and Thai Dummy use both. On this device and on the server the same table code runs. The server deals and sends each person only what their seat may see.
 - Card tables may make 40,000 steps a day together (`STEP_BUDGET`). A step stores about one of the free plan's 100,000 rows; this is an estimate, not a measurement. When the steps are used up, tables stop between hands until 00:00 UTC.
 - Board games save in their own database, `einsun-boards`, card tables in `einsun-tables`. Go's saved games are not touched.
+
+## Membership on hold (P3)
+- One switch for the app, `VITE_MEMBERS`, and one for the server, `MEMBERS`. Both are off unless they say "on". Without them the build leaves out the members' screens and Firebase's addresses, and the server answers 404 to every address for members and the owner.
+- Code, database tables, the backup script and their tests are kept. `E2E_MEMBERS=1 npx playwright test --project online` switches them on locally and shows that they still work.
+- Rooms and tables report no result to the database, because only a member has an id. Nothing is counted on the device either.
+- The database stays connected for one thing: the list of games whose new online rooms are paused (`paused`), read at most once a minute. The owner can change it in Cloudflare's own console. The daily clean-up of old rows stays too, so that what was promised about keeping data holds.
 
 ## Othello: what is included
 Standard 8×8; AI with five levels or one that adapts, and three speeds; two players on one device; private online rooms with code and link, undo, pause and rematch by consent, and the waiting time the host chose; no clock, 5, 10 or 30 minutes, or 1 to 180 minutes; legal moves on or off; full screen; automatic skip with a notice; disc counts, last move and number of legal moves; saved games; offline play.
@@ -62,7 +69,9 @@ Known limits: as for poker. Level 5 looks ahead by playing out possible deals, w
 ## Final integration: what is included
 Hands at card tables in the members' statistics and in this device's results against the AI; finding a card table, for members also by skill; Go with matchmaking, ranked play, open rooms and a leaderboard; the owner's administration page; warnings and limits before the day's budget is used up; a backup that is tested to restore; a mark on the home page for games with something unfinished. See [../ACCOUNTS.md](../ACCOUNTS.md).
 
-Known limits: ranked play, member statistics and the administration page need the real sign-in; they were tested with a stand-in on a local server. Cloudflare's real usage is not read. Speed and the free limits were not tested under load.
+The member parts are on hold (P3).
+
+Known limits: the member parts were only tested with a stand-in on a local server. Cloudflare's real usage is not read. Speed and the free limits were not tested under load.
 
 ## Evidence
 | Date | What | Result |
@@ -95,17 +104,19 @@ Known limits: ranked play, member statistics and the administration page need th
 | 28 Dec 2026 | Owner feedback, cards against the version before on eight phone sizes with full tables | Poker 21 to 23% wider in portrait and 38 to 52% in landscape; Dummy 22 to 26% and 21 to 36% |
 | 28 Dec 2026 | Owner feedback, turning the phone in Chromium and in WebKitGTK 2.52, on the version before | One clean layout for each turn; the fault the owner saw did not appear, so its likely causes were removed without proof |
 | 28 Dec 2026 | Owner feedback, in the browser: FEEDBACK list 1 to 11 and online rooms on a local server | Passed, see ACCEPTANCE_CRITERIA, AC-FB |
+| 28 Dec 2026 | Owner feedback on the live site, version `bcf88f4`: 28 checks at phone size and 8 with online rooms | 36 passed |
+| 28 Dec 2026 | Nickname: the rule itself (1 and 8 characters, Thai spelling, what is refused), the page that asks, two people with one name, an invitation without a name, matching, the server's own check and closed member addresses | Passed on a local server |
+| 28 Dec 2026 | The members' code that is on hold, switched on locally | 11 passed |
 
 ## Rollback
 Revert the merge commit. Before the release of 28 December (P2) this holds for the board games and settings, but a poker or Dummy table left open by the newer version may not open in the older one; a new table does. Tables of the older version open in the newer one (tried in both directions). The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms.
 
 ## Open owner decisions
-- Firebase project for sign-in: its public key, project id and Google client id ([../ACCOUNTS.md](../ACCOUNTS.md)).
-- The owner's Firebase user id, which opens the administration page.
+- Whether and when membership returns, after the eight games work satisfactorily (P3.4). Nothing is needed from the owner for it now.
 - Asked before each game starts: the Thai checkers move limit for a draw (asked), Dummy DR-I1 to DR-I7 (asked).
 
 ## Next
-The real sign-in, once the owner's Firebase values are there, with a test of every member function on the live site. It was put after the improvements of 28 December (P2.12), which are done.
+Thai Pok Deng, the eighth game (P3.7).
 
 ---
 

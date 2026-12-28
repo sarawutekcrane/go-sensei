@@ -4,6 +4,7 @@ import { go } from '../router.ts';
 import { Board } from '../Board.tsx';
 import { GameIcon } from '../GameIcon.tsx';
 import { ONLINE_URL } from '../env.ts';
+import { NicknameButton } from '../nickname.tsx';
 import { useOnline } from '../pwa.ts';
 import { useSettings } from '../settings.tsx';
 import { listGames, type GameRecord } from '../storage.ts';
@@ -26,7 +27,7 @@ export function GoHome() {
       <button className="btn quiet to-hub" onClick={() => go('')}>‹ {t('allGames')}</button>
       <header>
         <GameIcon id="go" />
-        <div><h1>{t('goGame')}</h1></div>
+        <div><h1>{t('goGame')}</h1></div><NicknameButton />
       </header>
       {current && (
         <button className="continue" onClick={() => go(`game/${current.record.id}`)}>

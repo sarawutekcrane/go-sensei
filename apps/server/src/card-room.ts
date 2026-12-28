@@ -120,7 +120,7 @@ export function cardRoom<H, O, A, V>(name: string, game: CardGame<H, O, A, V>) {
 
     async guest(person: Person | null): Promise<Guest | null> {
       // The table opens even when the members' database does not answer.
-      return person && { user: person.id, skill: await skillOf(this.env.DB, person.id, name).catch(() => null), since: Date.now(), done: {} };
+      return person?.id ? { user: person.id, skill: await skillOf(this.env.DB, person.id, name).catch(() => null), since: Date.now(), done: {} } : null;
     }
 
     seatOf(id: string | null): number {

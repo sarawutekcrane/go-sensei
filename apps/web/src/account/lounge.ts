@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { LoungeIn, LoungeOut, Person, SeekMode } from '@go-sensei/board';
-import { ONLINE_URL } from '../env.ts';
+import { MEMBERS, ONLINE_URL } from '../env.ts';
+import { readName } from '../nickname.tsx';
 import { memberToken } from './auth.ts';
 
 export interface Invite { from: Person; game: string; code: string }
@@ -58,7 +59,8 @@ async function connect() {
   const greet = () => {
     if (socket !== ws) return;
     retry = 0;
-    send({ type: 'hello', ...(token && { member: token }) });
+    const name = readName();
+    send({ type: 'hello', ...(name && { name }), ...(token && { member: token }) });
     if (state.seeking) send({ type: 'seek', game: state.seeking.game, mode: state.seeking.mode });
     heartbeat = window.setInterval(() => ws.send('ping'), 25_000);
     set({ open: true });
@@ -98,7 +100,7 @@ document.addEventListener('visibilitychange', settle);
 addEventListener('online', () => { retry = 0; settle(); });
 
 export function setMember(on: boolean) {
-  if (on === member) return;
+  if (!MEMBERS || on === member) return;
   member = on;
   if (socket) {
     close();

@@ -1,5 +1,7 @@
 # Members, friends and ranked play
 
+> **On hold since 28 December 2026** by the owner's decision P3 ([einsun/OWNER_DECISIONS.md](einsun/OWNER_DECISIONS.md)). Everything below describes code that is kept but switched off: the app is built without `VITE_MEMBERS=on` and the server runs without `MEMBERS=on`. Do not switch it on, set up Firebase or ask for its values without the owner's explicit approval.
+
 Playing never needs an account. Members get a friend list, statistics that follow them, and ranked games.
 
 ## Parts

@@ -46,7 +46,7 @@ button:disabled { cursor: default; }
 .banner.warn { background: var(--alert); color: var(--bg); }
 
 .home { max-width: 520px; margin: auto; padding: 24px 20px; display: grid; gap: 16px; }
-.home > header { display: flex; align-items: center; gap: 14px; padding-bottom: 8px; }
+.home > header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding-bottom: 8px; }
 .home > header img { flex: none; border-radius: 14px; }
 .home h1 { font-size: 1.75rem; letter-spacing: -0.02em; line-height: 1.2; }
 .home > header p { color: var(--muted); font-size: 0.925rem; }
@@ -196,6 +196,12 @@ dialog .row { margin-top: 16px; }
 
 /* Game center */
 .loading { padding: 24px; text-align: center; }
+.nick { display: flex; align-items: center; gap: 8px; justify-self: start; min-width: 0; }
+.nick span { color: var(--muted); font-size: 0.875rem; }
+.home > header .nick { margin-left: auto; flex: none; max-width: 100%; flex-direction: column; gap: 0; }
+.home > header .nick span { font-size: 0.75rem; }
+.nickname label { font-weight: 600; }
+.nickname input { min-width: 0; min-height: 52px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; font-size: 1.25rem; }
 .to-hub { justify-self: start; margin: -12px 0 -8px -8px; }
 .game-icon { flex: none; width: 56px; height: 56px; border-radius: 14px; background: var(--tile); }
 .game-icon .line { fill: none; stroke: #fff; stroke-opacity: 0.35; stroke-width: 1.2; }

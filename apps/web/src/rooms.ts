@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { memberToken } from './account/auth.ts';
-import { ONLINE_URL } from './env.ts';
+import { MEMBERS, ONLINE_URL } from './env.ts';
+import { readName } from './nickname.tsx';
 
 /** Close codes after which the client must not retry. The same for every kind of room on the server. */
 const CLOSE_DENIED = 4001;
@@ -25,10 +26,11 @@ const PROBLEMS: Record<number, OnlineProblem> = { 404: 'missing', 409: 'full', 4
 
 async function post(path: string, body: object): Promise<{ code: string }> {
   let r: Response;
-  // Without a working sign-in the player joins as a guest.
-  const member = await memberToken().catch(() => null);
+  // Without a working sign-in the player joins with the nickname only.
+  const member = MEMBERS ? await memberToken().catch(() => null) : null;
+  const name = readName();
   try {
-    r = await fetch(`${ONLINE_URL}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(member && { Authorization: `Bearer ${member}` }) }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000) });
+    r = await fetch(`${ONLINE_URL}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(member && { Authorization: `Bearer ${member}` }) }, body: JSON.stringify({ ...body, ...(name && { name }) }), signal: AbortSignal.timeout(15_000) });
   } catch {
     throw new OnlineError('unreachable');
   }
