@@ -16,13 +16,14 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | 10 Owner feedback of 28 December | Feedback corrections completed | Ready for owner testing, above all turning the phone |
 | 11 Nickname only | Completed and live | Ready for owner testing |
 | 12 Thai Pok Deng | Completed | Ready for owner testing |
+| 13 Board games in landscape | Completed | Ready for owner testing |
 
 The owner's first list of eleven improvements (28 December 2026, P2) is built; see [FEEDBACK.md](FEEDBACK.md). Owner acceptance is completed for no new game yet. All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
 
 ## How it is built
 - `apps/web/src/games.ts` lists the games and whether each is open. A game that is not open is shown as in development and has no code on the site.
 - Each game is one entry module in `apps/web/src/games/`. It loads when opened, and the service worker then stores that game's files, except Go's, which needs a connection to open (P2.4). Settings can remove them; saved games are kept.
-- `MatchScreen.tsx` is the screen of every running match. It holds the page still and gives the measured size of the board area to the style sheet, so nothing depends on browser bars. `useWide` and the style sheet share one limit for landscape.
+- `BoardScreen.tsx` is the screen of every running board game: a bar, the board and the controls when upright, and the board between two equal panels on its side (P4). Both are the same elements moved by the style sheet, so a turn builds nothing anew. `MatchScreen.tsx` is the screen of the card tables. Both hold the page still and give the measured size of the screen to the style sheet, so nothing depends on browser bars. `useWide` and the style sheet share one limit for landscape.
 - `settings.tsx` holds what applies to the whole app, `play-options.tsx` the choices the games' setup screens share, in one order.
 - `swipe.ts` leads from a game's first screens back to all games.
 - `apps/web/src/boards` holds the screens every two-player board game shares: setup, play, result, online room, options. A game adds its rules, board, AI worker and texts.
@@ -117,6 +118,7 @@ Known limits: the member parts were only tested with a stand-in on a local serve
 | 28 Dec 2026 | Thai Pok Deng rules: the owner's fixtures and whole rounds with 2 to 8 players at every level | 30 passed |
 | 28 Dec 2026 | Thai Pok Deng AI, gain in amounts a round against the level below, as player and as dealer | L2 +0.08 and +0.25, L3 +0.04 and +0.10, L4 +0.01 and +0.10, L5 none and +0.01 |
 | 28 Dec 2026 | All games before the release of Thai Pok Deng: unit tests; browser tests at phone and desktop size and online on a local server | 263 and 191 passed |
+| 28 Dec 2026 | All games before the release of the landscape layout: unit tests; browser tests at phone and desktop size and online on a local server | 263 and 217 passed |
 
 ## Rollback
 Revert the merge commit. Before the release of 28 December (P2) this holds for the board games and settings, but a poker or Dummy table left open by the newer version may not open in the older one; a new table does. Tables of the older version open in the newer one (tried in both directions). The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms. For Pok Deng these are the binding `POKDENG_ROOMS`, the class `PokDengRoom` and migration `v9`.
@@ -126,7 +128,7 @@ Revert the merge commit. Before the release of 28 December (P2) this holds for t
 - Asked before each game starts: the Thai checkers move limit for a draw (asked), Dummy DR-I1 to DR-I7 (asked).
 
 ## Next
-Board games in landscape: the board in the middle, with a panel on each side.
+Nothing is waiting. The next work comes from the owner's testing.
 
 ---
 

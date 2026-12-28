@@ -91,3 +91,10 @@ The fixtures T01 to T28 are in [GAME_RULES.md](GAME_RULES.md), section 8.5.
 | T26 | The game reports nothing to count, and the members' part of the server is off (P3) |
 | T27 | Unit test: a finished round accepts nothing more; reloads in both browser tests |
 | T28 | Unit tests: whole rounds at every level; a computer player is given only its own view. `pokdeng.spec.ts`: rounds on the device |
+
+## Board games in landscape (P4)
+| Group | Trace | Checks |
+|---|---|---|
+| AC-LS-1 | P4.1–P4.4 | `board-layout.spec.ts`: each of the five games on seven wide sizes (568×320 to 1440×900): the board within one pixel of the middle in both directions, square and whole, panels of equal width beside it, every control in sight, nothing covered or scrolled; the same games upright on phones and a tablet |
+| AC-LS-2 | P4.1 | The person at the device is on the left whichever side they play; scoring in Go on the same sizes |
+| AC-LS-3 | P4.5 | `board-layout.spec.ts`: turning three times while the AI thinks and the clock runs; `playing.spec.ts`: first touch after a turn, chosen pieces kept, the board is not made anew |

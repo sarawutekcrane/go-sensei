@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { opponent, pass, play, replay, undo, whyIllegal, type GameState, type Point } from '@go-sensei/rules';
 import { katago, providerFor } from '../ai/providers.ts';
 import { Board } from '../Board.tsx';
-import { Clocks, useLocalClock } from '../Clock.tsx';
+import { clockFaces, useLocalClock, type Faces } from '../Clock.tsx';
 import { playSound, vibrate } from '../effects.ts';
 import { EngineStatus, useEngine } from '../ai/EngineStatus.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
@@ -69,7 +69,7 @@ function Match({ initial, view }: { initial: GameRecord; view?: string }) {
       {view === 'replay' ? <Replay record={record} /> : result ? <Result record={record} state={state} />
         : state.phase === 'scoring' ? <Scoring key={state.actions.length} ai={ai} state={state} commit={commit} />
           : <Playing ai={ai} state={state} commit={commit} onUseLight={useLight}
-            clocks={state.config.time && timer.clock && <Clocks control={state.config.time} clock={timer.clock} turn={state.toPlay} since={timer.since} only={ai?.human} />} />}
+            clocks={state.config.time && timer.clock ? clockFaces({ control: state.config.time, clock: timer.clock, turn: state.toPlay, since: timer.since, only: ai?.human }) : null} />}
     </>
   );
 }
@@ -95,7 +95,7 @@ function useOpponent(ai: Opponent | undefined, state: GameState, onMove: (next: 
   return { thinking, failed, retry: () => { setFailed(false); setAttempt((n) => n + 1); }, reset: () => setFailed(false) };
 }
 
-function Playing({ ai, state, commit, onUseLight, clocks }: { ai?: Opponent; state: GameState; commit: Commit; onUseLight: () => void; clocks?: ReactNode }) {
+function Playing({ ai, state, commit, onUseLight, clocks }: { ai?: Opponent; state: GameState; commit: Commit; onUseLight: () => void; clocks: Faces | null }) {
   const { t, settings } = useSettings();
   const name = useColorName();
   const [ghost, setGhost] = useState<Point | null>(null);

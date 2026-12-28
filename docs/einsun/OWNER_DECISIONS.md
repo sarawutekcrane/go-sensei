@@ -440,3 +440,15 @@ House choices where the rules leave room (not owner decisions; they can be chang
 - When amounts are individual, the most is five times the least unless the host sets another.
 - A person who stays away longer than the host allows is played by a computer player of level 3 until the round ends (PD.53 allows either).
 - Equal net gain means a shared place (I2 of the rules).
+
+## P4 — Board games in landscape, 28 December 2026
+The owner's feedback on Go, Othello, Thai checkers, Makruk and chess. It wins over earlier lines that put the board at the side; P2.6 and P2.10 stay.
+
+- **P4.1** On its side, a match has three columns: the player's own panel on the left (player, state of the game, time, way back), the board in the middle, and on the right the opponent and the controls of the game.
+- **P4.2** The board is in the middle of the usable screen in both directions, with equal space above and below, as large as possible, square, with all four edges in sight, clear of notches and browser bars.
+- **P4.3** Information and controls are spread over both sides. What is needed to play is reachable without scrolling the page. Only what matters for this game and mode is shown; menus and compact panels help where space is short.
+- **P4.4** All five games look the same in this and share one layout component. Upright, the layout stays as it was.
+- **P4.5** Turning the phone does not flicker, does not cost a touch and disturbs no game, clock, AI or online connection.
+- **P4.6** Tested on phones in both directions, on tablets and on desktop sizes, and released at once as in P1.2.
+
+How it is done (house choice): with two people on one device, Black in Go and Othello and White in the other games, the side that starts, is on the left.

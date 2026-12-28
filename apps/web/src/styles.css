@@ -99,7 +99,7 @@ button:disabled { cursor: default; }
 .match { flex: 1; min-height: 0; width: 100%; display: grid; grid-template: 'bar' auto 'board' minmax(0, 1fr) 'controls' auto / minmax(0, 1fr); max-width: 1200px; margin: 0 auto; }
 .match-bar { grid-area: bar; display: flex; align-items: center; gap: 4px; height: 48px; }
 .match-bar h1 { flex: 1; font-size: 1.125rem; }
-.player { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 8px; border-radius: 10px; border: 2px solid transparent; background: var(--surface); white-space: nowrap; }
+.player { min-width: 0; display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 8px; border-radius: 10px; border: 2px solid transparent; background: var(--surface); white-space: nowrap; }
 .player span:last-child { margin-left: auto; color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 350px) { .player { gap: 4px; padding: 0 5px; } .player span:last-child { font-size: 0.75rem; } }
 .player i { font-style: normal; }
@@ -120,16 +120,14 @@ button:disabled { cursor: default; }
 .tools .btn { flex: 1 1 0; padding-inline: 6px; white-space: nowrap; }
 .tools .zoom { flex: 0 0 48px; font-size: 1.25rem; line-height: 1; }
 .tools .place { flex-basis: 100%; }
-@media (min-aspect-ratio: 11/10) and (max-width: 700px) { .tools { gap: 6px; } .tools .btn { padding-inline: 2px; } .tools .zoom { flex-basis: 44px; } }
 .status { display: flex; align-items: center; justify-content: space-between; gap: 2px 12px; min-height: 28px; }
 .status strong { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .status > span { color: var(--muted); font-size: 0.875rem; text-align: right; }
 .status p { line-height: 1.4; }
 .notice { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--accent-strong); border-radius: 10px; }
 
-/* Time left, one half for each player. */
-.clocks { display: flex; gap: 8px; }
-.clock { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 28px; line-height: 1; color: var(--muted); white-space: nowrap; }
+/* Time left */
+.clock { min-width: 0; display: flex; align-items: center; gap: 6px; height: 28px; line-height: 1; color: var(--muted); white-space: nowrap; }
 .clock strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .clock span:last-child { margin-left: auto; font-size: 0.8125rem; line-height: 1.6; overflow: hidden; text-overflow: ellipsis; }
 .clock.running strong { color: var(--text); }
@@ -150,17 +148,88 @@ a.tap { display: inline-flex; align-items: center; min-height: 44px; }
 
 .good { color: var(--accent); font-weight: 600; }
 
-/* Scoring needs more text than fits, so the board keeps its size and the rest scrolls below it. */
-.match.flow { grid-template-rows: auto minmax(0, 11fr) minmax(0, 9fr); }
-.match.flow .controls { gap: 10px; padding-bottom: 20px; overflow: auto; overscroll-behavior: contain; }
-
+/* Card tables on their side: the controls beside the table. */
+@media (min-aspect-ratio: 11/10) and (max-width: 700px) { .tools { gap: 6px; } .tools .btn { padding-inline: 2px; } }
 @media (min-aspect-ratio: 11/10) {
-  .match, .match.flow { grid-template: 'board bar' auto 'board controls' minmax(0, 1fr) / minmax(0, 1fr) clamp(236px, 34vw, 340px); column-gap: 10px; }
+  .match { grid-template: 'board bar' auto 'board controls' minmax(0, 1fr) / minmax(0, 1fr) clamp(236px, 34vw, 340px); column-gap: 10px; }
   .controls { overflow: auto; overscroll-behavior: contain; }
   .match-bar .icon { width: 36px; }
-  .player { gap: 4px; padding: 0 5px; }
 }
-@media (min-aspect-ratio: 11/10) and (max-width: 700px) { .player { gap: 3px; padding: 0 3px; } .player i { display: none; } .player strong { font-size: 0.8125rem; } .player .stone-icon { width: 16px; height: 16px; } }
+
+/*
+ * The board games, upright: the panels themselves take no part in the layout, their contents lie above and below the board.
+ */
+.panel { display: contents; }
+.board-match { grid-template: 'back p0 p1 menu' 48px 'board board board board' minmax(0, 1fr) 'c0 c0 c1 c1' auto 'info info info info' auto 'actions actions actions actions' auto 'extra extra extra extra' auto / auto minmax(0, 1fr) minmax(0, 1fr) auto; column-gap: 4px; align-items: center; padding-bottom: 10px; }
+.to-back { grid-area: back; }
+.to-menu { grid-area: menu; }
+.board-match h1 { grid-area: 1 / p0 / 2 / p1; font-size: 1.125rem; }
+.player.side-0 { grid-area: p0; }
+.player.side-1 { grid-area: p1; }
+.clock-slot { padding: 6px 10px 0; min-width: 0; }
+.clock-slot.side-0 { grid-area: c0; padding-right: 0; }
+.clock-slot.side-1 { grid-area: c1; padding-left: 0; }
+.clock-slot.alone { grid-column: 1 / -1; padding-inline: 10px; }
+.board-match .board-area { align-self: stretch; }
+.info, .actions, .extra { min-width: 0; padding: 6px 10px 0; }
+.info, .actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.info { grid-area: info; }
+.actions { grid-area: actions; }
+.extra { grid-area: extra; }
+.info:empty, .actions:empty { display: none; }
+
+@media not all and (min-aspect-ratio: 11/10) {
+  .titled .player { display: none; }
+  .tools-first .info { grid-area: actions; }
+  .tools-first .actions { grid-area: info; }
+  /* Scoring needs more text than fits, so the bar and the board keep their places and the rest scrolls below them. */
+  .board-match.flow { display: flex; flex-wrap: wrap; align-content: flex-start; padding-bottom: 20px; overflow: hidden auto; overscroll-behavior: contain; }
+  .flow .to-back, .flow .to-menu, .flow h1 { position: sticky; top: 0; z-index: 2; height: 48px; background: var(--bg); }
+  .flow h1 { flex: 1; display: flex; align-items: center; }
+  .flow .board-area { order: 1; position: sticky; top: 48px; z-index: 1; flex: 0 0 100%; height: calc((var(--mh) - 48px) * 0.55); background: var(--bg); }
+  .flow .info, .flow .actions { order: 2; flex: 0 0 100%; gap: 10px; }
+}
+
+/*
+ * On its side: the board in the middle of the screen, as large as the height allows, and a panel of the same width on
+ * each side. `--mw` and `--mh` are the size of the screen, set by BoardScreen.
+ */
+@media (min-aspect-ratio: 11/10) {
+  .board-match { --edge: 8px; --least: 116px; --middle: min(var(--mh) - 2 * var(--edge), var(--mw) - 2 * (var(--least) + 2 * var(--edge))); display: grid; grid-template: 'mine board theirs' minmax(0, 1fr) / minmax(0, 1fr) var(--middle) minmax(0, 1fr); gap: 0 var(--edge); align-items: stretch; max-width: none; padding: var(--edge); }
+  .board-match.flow { --least: 164px; }
+  .panel { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 320px; min-width: 0; overflow: hidden auto; overscroll-behavior: contain; }
+  .panel > * { flex: none; }
+  .panel.mine { grid-area: mine; justify-self: end; }
+  .panel.theirs { grid-area: theirs; justify-self: start; }
+  .to-menu { align-self: flex-end; }
+  .panel .player { gap: 6px; }
+  .panel .clock-slot { padding: 0 8px; }
+  .info, .actions, .extra { padding: 0; }
+  .panel .status { flex-direction: column; align-items: flex-start; }
+  .panel .status strong { white-space: normal; }
+  .panel .status > span { text-align: left; }
+  .panel .tools { gap: 6px; }
+  .panel .tools .btn { flex: 1 0 calc(50% - 3px); padding-inline: 2px; }
+  .panel .tools .place { flex-basis: 100%; }
+  .panel .clock .stone-icon { display: none; }
+  .panel .row { flex-wrap: wrap; }
+  .panel .row > .btn { flex: 1 0 auto; max-width: 100%; }
+}
+@media (min-aspect-ratio: 11/10) and (max-width: 900px) {
+  .panel .player { gap: 4px; padding: 0 5px; }
+  .panel .player i { display: none; }
+  .panel .clock-slot { padding: 0 4px; }
+  .panel .clock strong { font-size: 1.0625rem; }
+  .panel .player strong { font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; }
+}
+/* Room for everything on low screens. */
+@media (min-aspect-ratio: 11/10) and (max-height: 480px) {
+  .board-match { --edge: 6px; }
+  .panel .notice { padding: 8px; }
+  .panel .help, .panel .notice, .panel .status { font-size: 0.875rem; }
+  .panel .score { font-size: 0.8125rem; }
+  .panel .board-result h2 { font-size: 1.125rem; }
+}
 
 .result { display: grid; gap: 14px; }
 .result h2 { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; }
@@ -187,11 +256,6 @@ dialog .row { margin-top: 16px; }
 @media (prefers-reduced-motion: no-preference) {
   .sheet[open] { animation: sheet-in 0.18s ease-out; }
   @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
-}
-@media (min-aspect-ratio: 11/10) and (max-width: 640px) {
-  .clock { gap: 4px; }
-  .clock strong { font-size: 1.0625rem; }
-  .clock span:last-child { font-size: 0.75rem; }
 }
 
 /* Game center */

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Color, GameState } from '@go-sensei/rules';
 import { go } from './router.ts';
-import { useTimeText } from './Clock.tsx';
+import { useTimeText, type Faces } from './Clock.tsx';
 import { useSettings } from './settings.tsx';
 import type { Opponent } from './storage.ts';
-import { MatchScreen } from './MatchScreen.tsx';
+import { BoardScreen } from './BoardScreen.tsx';
 import { Fullscreen } from './Fullscreen.tsx';
 import { PlacingChoice, Sheet, StoneIcon, useColorName } from './ui.tsx';
 
@@ -60,26 +60,31 @@ function useBoardZoom() {
 }
 
 /**
- * The board fills the space left by a slim top bar and the controls. "fixed" keeps everything on one screen;
- * "flow" lets longer content, such as the score count, scroll below a full-width board.
+ * A match of Go on the screen that all board games share. "fixed" keeps everything on one screen; "flow" lets longer
+ * content, such as the score count, scroll.
  */
-export function MatchLayout({ state, ai, names, turn, clocks, board, children, tools, menu, title, variant = 'fixed', toolsFirst = false, back }: {
+export function MatchLayout({ state, ai, you, names, turn, clocks, board, children, tools, actions, menu, title, variant = 'fixed', toolsFirst = false, back }: {
   state: GameState;
   ai?: Opponent;
+  /** The colour of the person at this device in an online game. */
+  you?: Color;
   /** Player names, when they are not simply the colours. */
   names?: Record<Color, string>;
   turn?: Color;
   title?: string;
   /** Both players' time in a timed game. */
-  clocks?: ReactNode;
+  clocks?: Faces | null;
   board: ReactNode;
+  /** Turn, notices and explanations. */
   children?: ReactNode;
-  /** Bottom toolbar; receives the zoom control so it can sit within thumb reach. */
+  /** The toolbar; receives the zoom control. */
   tools?: (zoom: Zoom) => ReactNode;
+  /** What the player can do besides the toolbar. */
+  actions?: ReactNode;
   /** Extra entries for the overflow menu. */
   menu?: (close: () => void) => ReactNode;
   variant?: 'fixed' | 'flow';
-  /** Keeps the toolbar next to the board when long content follows. */
+  /** Keeps the toolbar next to the board when the phone is upright. */
   toolsFirst?: boolean;
   /** Where the arrow leads, when that is not Go's home screen. */
   back?: string;
@@ -91,22 +96,16 @@ export function MatchLayout({ state, ai, names, turn, clocks, board, children, t
   const [open, setOpen] = useState(false);
   const { config, captures } = state;
   const close = () => setOpen(false);
-  const toolbar = tools && <div className="tools">{tools(zoom)}</div>;
+  const player = (c: Color) => ({
+    active: turn === c,
+    content: <><StoneIcon color={c} /><strong>{names ? names[c] : !ai ? name(c) : ai.human === c ? t('you') : 'AI'}</strong><span aria-label={t('captured', { n: captures[c] })}><i>{t('capturedWord')} </i>{captures[c]}</span></>,
+  });
 
   return (
-    <MatchScreen className={`${variant} go-game`} stage={<div className={`board-scroll ${zoom.value > 1 ? 'zoomed' : ''}`} ref={scroller}><div style={{ width: `${zoom.value * 100}%` }}>{board}</div></div>} bar={<>
-        <button className="btn quiet icon" aria-label={t(back === undefined ? 'home' : 'back')} onClick={() => go(back ?? 'go')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-        </button>
-        {title ? <h1>{title}</h1> : (['B', 'W'] as const).map((c) => (
-          <div key={c} className={`player ${turn === c ? 'active' : ''}`}>
-            <StoneIcon color={c} /><strong>{names ? names[c] : !ai ? name(c) : ai.human === c ? t('you') : 'AI'}</strong><span aria-label={t('captured', { n: captures[c] })}><i>{t('capturedWord')} </i>{captures[c]}</span>
-          </div>
-        ))}
-        <button className="btn quiet icon" aria-label={t('menu')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="4" /></svg>
-        </button>
-      </>}
+    <BoardScreen className="go-game" flow={variant === 'flow'} toolsFirst={toolsFirst} title={title} me={(ai?.human ?? you) === 'W' ? 1 : 0} clocks={clocks}
+      onBack={() => go(back ?? 'go')} backLabel={t(back === undefined ? 'home' : 'back')} onMenu={() => setOpen(true)}
+      stage={<div className={`board-scroll ${zoom.value > 1 ? 'zoomed' : ''}`} ref={scroller}><div style={{ width: `${zoom.value * 100}%` }}>{board}</div></div>}
+      players={[player('B'), player('W')]} info={children} actions={<>{tools && <div className="tools">{tools(zoom)}</div>}{actions}</>}
       dialogs={open && (
         <Sheet title={t('menu')} onClose={close}>
           <p className="help">{config.size}×{config.size} · {t(config.rules)} · {t('rowKomi')} {config.komi}{config.handicap > 0 && ` · ${t('handicap')} ${config.handicap}`}{config.time && <><br />{t('timeLimit')}: {timeText(config.time)}</>}
@@ -115,12 +114,7 @@ export function MatchLayout({ state, ai, names, turn, clocks, board, children, t
           <PlacingChoice />
           <Fullscreen />
         </Sheet>
-      )}>
-        {clocks}
-        {toolsFirst && toolbar}
-        {children}
-        {!toolsFirst && toolbar}
-    </MatchScreen>
+      )} />
   );
 }
 

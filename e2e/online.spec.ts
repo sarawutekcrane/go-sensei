@@ -175,6 +175,6 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
     const page = await black.evaluate(() => ({ x: document.documentElement.scrollWidth - innerWidth, y: document.documentElement.scrollHeight - innerHeight }));
     expect(page).toEqual({ x: 0, y: 0 });
     const board = (await black.getByTestId('board').boundingBox())!;
-    expect(board.width).toBeGreaterThanOrEqual(Math.min(width, height) - 1);
+    expect(board.width).toBeGreaterThanOrEqual(width < height ? width - 1 : height - 21);
   });
 }

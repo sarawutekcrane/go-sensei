@@ -177,19 +177,23 @@ function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecor
   const notice = def.notice(state, t);
   const about = [ai ? `${def.engine ?? 'AI'} · ${t('level')} ${ai.level}` : t('localTwo'), record.time ? t('minutes', { n: record.time / 60 }) : t('noTimeLimit'), t('autosaved')].join(' · ');
   return (
-    <Frame def={def} state={state} names={names} options={options} change={change} about={about} leave={result ? null : 'leaveGame'}
+    <Frame def={def} state={state} names={names} options={options} change={change} me={ai?.human ?? null} about={about} leave={result ? null : 'leaveGame'}
       clock={left && { left, since: running ? since : null }}
       board={<def.Board state={state} moves={moves.length} bottom={turned ? other(ai?.human ?? 0) : ai?.human ?? 0} active={mine && !result} legal={options.legal} animate={!still} options={options} onMove={move} onRefuse={setMessage} />}
       onTurn={def.turns && (() => setTurned(!turned))}
-      menu={(close) => !result && <>{def.game.drawOffers && !ai && <button className="btn" onClick={() => { close(); setAgreeing(true); }}>{t('agreeDraw')}</button>}<button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button></>}>
-      {failed && <p className="alert" role="alert">{t('saveFailed')}</p>}
-      {result ? (
-        <ResultPanel def={def} state={state} result={result} you={ai?.human ?? null} duration={record.played}>
+      menu={(close) => !result && <>{def.game.drawOffers && !ai && <button className="btn" onClick={() => { close(); setAgreeing(true); }}>{t('agreeDraw')}</button>}<button className="btn danger" onClick={() => { close(); setResigning(true); }}>{t('resign')}</button></>}
+      actions={result ? (
+        <>
           <div className="row">
             <button className="btn primary" onClick={again}>{t('rematch')}</button>
             <button className="btn" onClick={() => go(`${def.id}/${ai ? 'ai' : 'local'}`)}>{t('changeSetup')}</button>
           </div>
-        </ResultPanel>
+          <button className="btn" onClick={() => go('')}>{t('allGames')}</button>
+        </>
+      ) : <div className="tools">{mine && def.calls?.(state).map((c) => <button key={c.label} className="btn" onClick={() => move(c.move)}>{t(c.label)}</button>)}<button className="btn" disabled={back === null} onClick={undo}>{t('undo')}</button></div>}>
+      {failed && <p className="alert" role="alert">{t('saveFailed')}</p>}
+      {result ? (
+        <ResultPanel def={def} state={state} result={result} you={ai?.human ?? null} duration={record.played} />
       ) : (
         <>
           <div className="status" role="status">
@@ -197,7 +201,6 @@ function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecor
           </div>
           <p className="board-notice" role="status">{notice}</p>
           {stuck > 0 && <div className="notice" role="alert"><p>{t('aiStuck')}</p><button className="btn" onClick={() => setStuck(0)}>{t('retry')}</button></div>}
-          <div className="tools">{mine && def.calls?.(state).map((c) => <button key={c.label} className="btn" onClick={() => move(c.move)}>{t(c.label)}</button>)}<button className="btn" disabled={back === null} onClick={undo}>{t('undo')}</button></div>
         </>
       )}
       {agreeing && <Confirm text={t('confirmDraw')} action={t('agreeDraw')} onClose={() => setAgreeing(false)} onConfirm={() => { setAgreeing(false); commit(() => finish({ winner: null, reason: 'agreed' })); }} />}

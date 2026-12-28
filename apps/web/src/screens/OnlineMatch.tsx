@@ -3,7 +3,7 @@ import { opponent, replay, score, whyIllegal, type Color, type Point } from '@go
 import { ANSWER, AWAY, undoFor, type Command, type OfferKind, type RoomView } from '@go-sensei/online';
 import { Board } from '../Board.tsx';
 import { playSound, vibrate } from '../effects.ts';
-import { Clocks, useTimeText } from '../Clock.tsx';
+import { clockFaces, useTimeText } from '../Clock.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
 import type { MessageKey } from '../messages.ts';
 import { rooms, type Connection } from '../online.ts';
@@ -143,7 +143,7 @@ function Playing({ room, state, connection, send }: StateProps) {
   const moves = state.actions.filter((a) => a.type !== 'resume').length;
 
   return (
-    <MatchLayout state={state} names={names} turn={state.toPlay} clocks={time && clock && <Clocks control={time} clock={clock} turn={state.toPlay} since={clock.running ? at : null} />} board={
+    <MatchLayout state={state} names={names} turn={state.toPlay} you={you} clocks={time && clock ? clockFaces({ control: time, clock, turn: state.toPlay, since: clock.running ? at : null }) : null} board={
       <Board size={size} board={state.board} label={t('boardLabel', { n: size })} lastMove={state.lastMove}
         ghost={shown && { x: shown.x, y: shown.y, color: you }} onPoint={onPoint} />
     } tools={(zoom) => (
@@ -184,10 +184,14 @@ function Counting({ room, state, connection, send }: StateProps) {
   const result = useMemo(() => score(state, marks), [state, marks]);
   const ready = connection.status === 'open' && !connection.pending;
   return (
-    <MatchLayout variant="flow" state={state} names={useNames(room)} title={t('scoringTitle')} board={
+    <MatchLayout variant="flow" state={state} you={you} names={useNames(room)} title={t('scoringTitle')} board={
       <Board size={size} board={state.board} label={t('scoringTitle')} owner={result.owner} dead={new Set(marks.dead)} seki={new Set(marks.seki)}
         onPoint={(p) => ready && state.board[p.y * size + p.x] !== 0 && send({ type: 'mark', kind: tool, point: p.y * size + p.x })} />
-    }>
+    } actions={<>
+      <button className="btn primary" disabled={!ready || accepted[you]} onClick={() => send({ type: 'accept' })}>{t(accepted[you] ? 'youAccepted' : 'acceptScore')}</button>
+      <p className="help">{t('scoringDispute')}</p>
+      <button className="btn" disabled={!ready} onClick={() => send({ type: 'resume' })}>{t('resume')}</button>
+    </>}>
       <Notices room={room} connection={connection} send={send} />
       <p className="help" role="status">{t(accepted[opponent(you)] ? 'friendAccepted' : accepted[you] ? 'waitAccept' : 'onlineScoringHelp')}</p>
       {rules === 'japanese' && (
@@ -200,9 +204,6 @@ function Counting({ room, state, connection, send }: StateProps) {
       )}
       <ScoreTable result={result} />
       {result.neutral.length > 0 && <p className="help">{t('neutralNote', { n: result.neutral.length })}</p>}
-      <button className="btn primary" disabled={!ready || accepted[you]} onClick={() => send({ type: 'accept' })}>{t(accepted[you] ? 'youAccepted' : 'acceptScore')}</button>
-      <p className="help">{t('scoringDispute')}</p>
-      <button className="btn" disabled={!ready} onClick={() => send({ type: 'resume' })}>{t('resume')}</button>
     </MatchLayout>
   );
 }

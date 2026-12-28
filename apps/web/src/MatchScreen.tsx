@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 
 /** Runs once when the screen has turned or changed its size, not for every step on the way there. */
 function onTurn(run: () => void) {
@@ -31,7 +31,7 @@ export function useDropOnTurn(drop: () => void) {
  * Holds the page still while a game is on the screen. The match is fixed to the visible part of the window, so browser
  * bars that come and go cannot scroll it, and a turn of the phone never leaves the page shifted under the finger.
  */
-function useStillPage() {
+export function useStillPage() {
   useLayoutEffect(() => {
     const { classList } = document.documentElement;
     classList.add('in-match');
@@ -59,29 +59,37 @@ function useStillPage() {
 }
 
 /**
- * The screen of a running game: a slim bar, the board or table, and the controls. `--aw` and `--ah` hold the size of the
- * middle part, and everything on it is sized from them. They change only when that part really changes.
+ * Keeps the size of an element in two of its style properties, for everything inside to be sized from. They are set before
+ * the picture is drawn, and only when the size really changes.
  */
-export function MatchScreen({ className, bar, stage, stageClass = '', children, dialogs }: {
-  className: string; bar: ReactNode; stage: ReactNode; stageClass?: string; children: ReactNode; dialogs?: ReactNode;
-}) {
-  useStillPage();
-  const area = useRef<HTMLDivElement>(null);
+export function useSize(ref: RefObject<HTMLElement | null>, width: string, height: string) {
   useLayoutEffect(() => {
-    const el = area.current!;
+    const el = ref.current!;
     let last = '';
     const measure = () => {
       const [w, h] = [Math.floor(el.clientWidth), Math.floor(el.clientHeight)];
       if (w === 0 || h === 0 || last === `${w} ${h}`) return;
       last = `${w} ${h}`;
-      el.style.setProperty('--aw', `${w}px`);
-      el.style.setProperty('--ah', `${h}px`);
+      el.style.setProperty(width, `${w}px`);
+      el.style.setProperty(height, `${h}px`);
     };
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
+}
+
+/**
+ * The screen of a running card game: a slim bar, the table, and the controls. `--aw` and `--ah` hold the size of the
+ * middle part, and everything on it is sized from them. Board games use BoardScreen.
+ */
+export function MatchScreen({ className, bar, stage, stageClass = '', children, dialogs }: {
+  className: string; bar: ReactNode; stage: ReactNode; stageClass?: string; children: ReactNode; dialogs?: ReactNode;
+}) {
+  useStillPage();
+  const area = useRef<HTMLDivElement>(null);
+  useSize(area, '--aw', '--ah');
   return (
     <main className={`match ${className}`}>
       <header className="match-bar">{bar}</header>

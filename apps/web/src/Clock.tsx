@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { isTimed, newClock, opponent, readClock, spendTime, turnLimit, withTime, type Clock, type Color, type GameState, type TimeControl, type TimeLeft } from '@go-sensei/rules';
 import { useSettings } from './settings.tsx';
 import type { GameResult, Opponent } from './storage.ts';
 import { clockText } from './time-text.ts';
 import { Choice, StoneIcon } from './ui.tsx';
+
+/** For Black and for White. */
+export type Faces = readonly [ReactNode, ReactNode];
 
 const URGENT = 10_000;
 
@@ -31,20 +34,16 @@ function Face({ color, control, left, spent, since }: { color: Color; control: T
   );
 }
 
-export function Clocks({ control, clock, turn, since, only }: {
+/** Both players' time, one element for each. */
+export function clockFaces({ control, clock, turn, since, only }: {
   control: TimeControl; clock: Clock; turn: Color;
   /** When the shown state was true by this device's clock; null while time stands still. */
   since: number | null;
   /** Shows one player's time, because the other is an engine. */
   only?: Color;
-}) {
-  return (
-    <div className="clocks">
-      {(only ? [only] : ['B', 'W'] as const).map((c) => (
-        <Face key={c} color={c} control={control} left={clock[c]} spent={turn === c ? clock.spent : 0} since={turn === c ? since : null} />
-      ))}
-    </div>
-  );
+}): Faces {
+  const face = (c: Color) => (only && only !== c ? null : <Face color={c} control={control} left={clock[c]} spent={turn === c ? clock.spent : 0} since={turn === c ? since : null} />);
+  return [face('B'), face('W')];
 }
 
 /**

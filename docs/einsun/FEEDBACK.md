@@ -4,7 +4,7 @@ Anything the owner reports after testing. Critical faults are fixed at once.
 Kinds: bug, differs from a requirement, usability, new wish. States: open, fixed (released, waiting for the owner to look), accepted, declined with a reason.
 
 ## 28 December 2026
-The decisions are P2.1 to P2.11 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
+The decisions are P2.1 to P2.11 and P4 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
 | No. | Games | Feedback | Kind | State |
 |---|---|---|---|---|
@@ -19,3 +19,4 @@ The decisions are P2.1 to P2.11 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 | 9 | All | Swipe back to all games | new wish | fixed |
 | 10 | All | A match must fit the screen without scrolling | bug | fixed |
 | 11 | Home page | Icons in a set order, without descriptions | new wish | fixed |
+| 12 | Board games | In landscape the board is at the left with too little space above it and unused space beside it | usability | fixed |

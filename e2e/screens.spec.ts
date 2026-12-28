@@ -10,7 +10,9 @@ const faults = (page: Page) => page.evaluate(() => {
     const b = e.getBoundingClientRect();
     if (b.width === 0 || e.closest('[hidden]') || e.matches('.choice-row input')) continue;
     const name = `${e.tagName} "${(e.textContent || e.ariaLabel || '').slice(0, 30)}"`;
-    const box = e.parentElement!.getBoundingClientRect();
+    let parent = e.parentElement!;
+    while (getComputedStyle(parent).display === 'contents') parent = parent.parentElement!;
+    const box = parent.getBoundingClientRect();
     if (b.right > width + 1 || b.left < -1) out.push(`${name} leaves the screen`);
     else if (b.right > box.right + 1) out.push(`${name} leaves its box`);
     if (e.matches('button, a') && b.height < 43.5) out.push(`${name} is only ${Math.round(b.height)} px high`);

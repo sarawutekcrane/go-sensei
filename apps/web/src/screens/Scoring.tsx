@@ -53,7 +53,13 @@ export function Scoring({ ai, state, commit }: { ai?: Opponent; state: GameState
     <MatchLayout variant="flow" state={state} ai={ai} title={t('scoringTitle')} board={
       <Board size={size} board={state.board} label={t('scoringTitle')} owner={result.owner}
         dead={new Set(marks.dead)} seki={new Set(marks.seki)} onPoint={onPoint} />
-    }>
+    } actions={<>
+      <div className="row">
+        {ai ? <button className="btn primary" disabled={judging} onClick={finish}>{t('acceptScore')}</button> : (['B', 'W'] as const).map((c) => <button key={c} className="btn primary" disabled={accepted[c]} onClick={() => accept(c)}>{t(accepted[c] ? 'accepted' : 'accept', { c: name(c) })}</button>)}
+      </div>
+      <p className="help">{t('scoringDispute')}</p>
+      <button className="btn" onClick={() => commit(resume(state))}>{t('resume')}</button>
+    </>}>
       <p className="help" role="status">{!ai ? t('scoringHelp') : t(judging ? 'aiJudging' : proposal === 'failed' ? 'aiNoProposal' : agrees ? 'aiProposal' : 'aiDisagrees')}</p>
       {rules === 'japanese' && (
         <>
@@ -65,11 +71,6 @@ export function Scoring({ ai, state, commit }: { ai?: Opponent; state: GameState
       )}
       <ScoreTable result={result} />
       {result.neutral.length > 0 && <p className="help">{t('neutralNote', { n: result.neutral.length })}</p>}
-      <div className="row">
-        {ai ? <button className="btn primary" disabled={judging} onClick={finish}>{t('acceptScore')}</button> : (['B', 'W'] as const).map((c) => <button key={c} className="btn primary" disabled={accepted[c]} onClick={() => accept(c)}>{t(accepted[c] ? 'accepted' : 'accept', { c: name(c) })}</button>)}
-      </div>
-      <p className="help">{t('scoringDispute')}</p>
-      <button className="btn" onClick={() => commit(resume(state))}>{t('resume')}</button>
     </MatchLayout>
   );
 }
