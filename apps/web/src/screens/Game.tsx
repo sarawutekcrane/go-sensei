@@ -4,6 +4,7 @@ import { katago, providerFor } from '../ai/providers.ts';
 import { Board } from '../Board.tsx';
 import { clockFaces, useLocalClock, type Faces } from '../Clock.tsx';
 import { playSound, vibrate } from '../effects.ts';
+import { useWin } from '../win.ts';
 import { EngineStatus, useEngine } from '../ai/EngineStatus.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
 import { useMyName } from '../nickname.tsx';
@@ -41,14 +42,23 @@ function Match({ initial, view }: { initial: GameRecord; view?: string }) {
     onPause: (clock) => save({ ...record, clock }),
     onTimeout: () => loseOnTime(),
   });
+  const win = useWin();
+  const name = useColorName();
+  /** The sound of the end, and the winner's effect unless the computer won. */
+  const end = ({ winner }: GameResult) => {
+    if (winner !== null && (!ai || winner === ai.human)) win(ai ? undefined : name(winner));
+    else if (settings.sound) playSound('end');
+  };
   const loseOnTime = () => {
+    end(timer.lost);
     setResult(timer.lost);
     save({ ...record, result: timer.lost });
   };
   const commit: Commit = (next, nextResult = null) => {
     const clock = timer.endTurn();
     if (clock === null) return loseOnTime(); // The time ran out just before this move.
-    if (settings.sound) playSound(nextResult ? 'end' : 'move');
+    if (nextResult) end(nextResult);
+    else if (settings.sound) playSound('move');
     if (settings.vibrate) vibrate();
     setState(next);
     setResult(nextResult);

@@ -3,6 +3,7 @@ import { useMember } from './account/auth.ts';
 import { MEMBERS } from './env.ts';
 import { NicknameGate } from './nickname.tsx';
 import { Component, Suspense, lazy, useEffect, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
+import { readySound } from './effects.ts';
 import { GAMES, type GameId } from './games.ts';
 import { applyUpdate, keepOffline, usePwa } from './pwa.ts';
 import { go, roomAddress, useRoute } from './router.ts';
@@ -90,7 +91,8 @@ function Invites() {
 
 export function App() {
   const route = useRoute();
-  const { t } = useSettings();
+  const { t, settings: { sound } } = useSettings();
+  useEffect(() => (sound ? readySound() : undefined), [sound]);
   const { updateReady } = usePwa();
   const game = gameFor(route[0]);
   useSwipeHome(game !== null && beforeMatch(game.id, route));

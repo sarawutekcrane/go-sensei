@@ -31,6 +31,7 @@ For Go, `Go-Sensei-Claude-Code-GitHub-Master-Prompt-EN.md` is the first specific
 
 ## Layout
 - `apps/web/src/BoardScreen.tsx`: the screen of every running board game, also of Go. On its side the board is centred between two equal panels (P4). `MatchScreen.tsx`: the screen of card tables. Size boards and cards from their `--aw` and `--ah`, not from `dvh`.
+- `apps/web/src/win.ts`: the winner's effect and sound of every game (P8); `effects.ts` makes the short sounds.
 - `apps/web/src/games/<game>.tsx`: the entry of each game, loaded on demand and stored offline as one pack.
 - `apps/web/src/boards`: screens shared by the two-player board games other than Go.
 - `packages/board`: what those games' rules look like, and their online rooms. `packages/othello`, `packages/checkers`, `packages/makruk`: rules and AI. `packages/chess`: rules; the opponent is Stockfish in `apps/web/public/stockfish`, spoken to by `boards/stockfish.ts`. `boards/MoveBoard.tsx` moves pieces by tap or drag.

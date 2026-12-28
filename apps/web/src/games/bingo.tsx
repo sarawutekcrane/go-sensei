@@ -371,6 +371,7 @@ const def: TableDef<Hand, Options, Action, View> = {
   Result,
   turnOf: () => null,
   mayAct: () => true,
+  winAfter: 1500, // The last number is still being spoken.
   won: (hand, seat) => hand.results.some((r) => r.wins.some((w) => w.seat === seat)),
 };
 

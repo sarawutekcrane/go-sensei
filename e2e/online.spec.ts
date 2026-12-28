@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { stone, tap, myTurn, rivalTurn } from './helpers.ts';
+import { cheers, stone, tap, myTurn, rivalTurn } from './helpers.ts';
 
 const SERVER = process.env.E2E_ONLINE_URL ?? 'http://localhost:8787';
 const SITE = new URL(process.env.E2E_URL ?? 'http://localhost:4174').origin;
@@ -23,11 +23,12 @@ async function join(page: Page, code: string) {
 
 async function startGame(browser: Browser, timed = false) {
   const [black, white] = [await player(browser), await player(browser)];
+  const seen = { black: await cheers(black), white: await cheers(white) };
   const code = await createRoom(black, timed);
   await join(white, code);
   await expect(myTurn(black)).toBeVisible();
   await expect(rivalTurn(white)).toBeVisible();
-  return { black, white, code };
+  return { black, white, code, seen };
 }
 
 test('two players finish a game, with a reload in the middle and agreement on the score', async ({ browser }) => {
@@ -58,7 +59,7 @@ test('two players finish a game, with a reload in the middle and agreement on th
 });
 
 test('taking back a move needs the friend’s consent, and resigning ends the game for both', async ({ browser }) => {
-  const { black, white } = await startGame(browser);
+  const { black, white, seen } = await startGame(browser);
   await tap(black, 4, 4);
   await expect(stone(white, 'B-E5')).toBeVisible();
   await black.getByRole('button', { name: 'ขอย้อน' }).click();
@@ -73,6 +74,8 @@ test('taking back a move needs the friend’s consent, and resigning ends the ga
   await white.getByRole('button', { name: 'ยอมแพ้' }).click();
   await white.getByRole('dialog', { name: /ยอมแพ้และจบ/ }).getByRole('button', { name: 'ยอมแพ้' }).click();
   for (const page of [black, white]) await expect(page.getByTestId('result')).toHaveText('ดำชนะ อีกฝ่ายยอมแพ้');
+  await expect.poll(seen.black).toEqual({ words: ['ชนะแล้ว!'], sounds: 1 });
+  expect(await seen.white()).toEqual({ words: [], sounds: 0 });
 });
 
 test('a move whose reply is lost is confirmed after reconnecting and played once', async ({ browser }) => {
