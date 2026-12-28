@@ -7,11 +7,12 @@ import { go, roomAddress, useRoute } from './router.ts';
 import { Hub } from './screens/Hub.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
 import { useSettings } from './settings.tsx';
+import { beforeMatch, useSwipeHome } from './swipe.ts';
 import { Page } from './ui.tsx';
 
 type GameScreen = LazyExoticComponent<ComponentType<{ route: string[] }>>;
 
-/** Loaded when the player opens the game, then kept on the device for offline play. */
+/** Loaded when the player opens the game, then kept on the device for offline play. Go alone needs a connection to open. */
 const Go: GameScreen = lazy(() => import('./games/go.tsx'));
 const Othello: GameScreen = lazy(() => import('./games/othello.tsx'));
 const Checkers: GameScreen = lazy(() => import('./games/checkers.tsx'));
@@ -23,6 +24,7 @@ const Dummy: GameScreen = lazy(() => import('./games/dummy.tsx'));
 const Members = lazy(() => import('./members/index.tsx'));
 const MEMBER_ROUTES = new Set(['account', 'friends', 'player', 'ranking', 'admin']);
 
+/** Lessons, puzzles and the AI setup are gone; old links to them open Go's first screen. */
 const GO_ROUTES = new Set(['go', 'local', 'ai', 'online-new', 'online', 'offline-ai', 'game', 'learn', 'puzzles', 'history']);
 
 function gameFor(name = ''): { id: GameId; Screen: GameScreen } | null {
@@ -61,7 +63,7 @@ function LoadFailed() {
 }
 
 function OpenGame({ id, Screen, route }: { id: GameId; Screen: GameScreen; route: string[] }) {
-  useEffect(() => keepOffline(id), [id]);
+  useEffect(() => { if (id !== 'go') keepOffline(id); }, [id]);
   return <Screen route={route} />;
 }
 
@@ -85,6 +87,7 @@ export function App() {
   const { t } = useSettings();
   const { updateReady } = usePwa();
   const game = gameFor(route[0]);
+  useSwipeHome(game !== null && beforeMatch(game.id, route));
   const member = useMember();
   useEffect(() => setMember(member), [member]);
   return (
@@ -95,7 +98,7 @@ export function App() {
         <LoadGuard key={game.id} fallback={<LoadFailed />}>
           <Suspense fallback={<p className="loading help" role="status">{t('loadingGame')}</p>}><OpenGame {...game} route={route} /></Suspense>
         </LoadGuard>
-      ) : route[0] === 'settings' ? <SettingsScreen from={route[1]} />  : MEMBER_ROUTES.has(route[0] ?? '') ? (
+      ) : route[0] === 'settings' ? <SettingsScreen /> : MEMBER_ROUTES.has(route[0] ?? '') ? (
         <LoadGuard fallback={<LoadFailed />}><Suspense fallback={null}><Members route={route} /></Suspense></LoadGuard>
       ) : <Hub />}
     </>

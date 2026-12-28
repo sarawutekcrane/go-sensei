@@ -4,10 +4,11 @@ import type { MessageKey } from '../messages.ts';
 import { useOnline } from '../pwa.ts';
 import { go } from '../router.ts';
 import { problemText } from '../screens/Rooms.tsx';
+import { LevelChoice, OpenToAll, SpeedChoice } from '../play-options.tsx';
 import { useSettings } from '../settings.tsx';
 import { Choice, Page } from '../ui.tsx';
-import { LEVELS, type BoardDef } from './def.ts';
-import { DisplayOptions } from './Frame.tsx';
+import type { BoardDef } from './def.ts';
+import { PlayToggles } from './Frame.tsx';
 import { useOptions, type Options } from './options.ts';
 import { boardGames, createBoardRecord } from './records.ts';
 
@@ -68,11 +69,8 @@ export function BoardSetup<S, M>({ def, mode }: { def: BoardDef<S, M>; mode: 'ai
         {mode === 'online' && !online && <p className="alert" role="alert">{t('onlineNeedsNet')}</p>}
         {mode === 'ai' && (
           <>
-            <Choice<Options['level']> label={t('level')} value={level} onChange={(v) => change({ level: v })}
-              options={[...LEVELS.map((l) => ({ value: l, text: String(l), sub: t(`level${l}`) })), { value: 'auto' as const, text: t('levelAuto') }]} />
-            <p className="help">{level === 'auto' ? t('levelAutoHelp', { n: auto.level }) : t('levelPlain')}</p>
-            <Choice<Options['speed']> label={t('aiSpeed')} value={speed} onChange={(v) => change({ speed: v })}
-              options={[{ value: 'fast', text: t('speedFast') }, { value: 'normal', text: t('speedNormal') }, { value: 'slow', text: t('speedSlow') }]} />
+            <LevelChoice<'auto'> value={level} onChange={(v) => change({ level: v })} other={{ value: 'auto', text: t('levelAuto') }} help={level === 'auto' ? t('levelAutoHelp', { n: auto.level }) : t('levelPlain')} />
+            <SpeedChoice value={speed} onChange={(v) => change({ speed: v })} />
           </>
         )}
         {mode !== 'local' && (
@@ -91,11 +89,10 @@ export function BoardSetup<S, M>({ def, mode }: { def: BoardDef<S, M>; mode: 'ai
               </select>
             </label>
             <p className="help">{t('graceHelp')}</p>
-            <label className="toggle"><span>{t('makeOpen')}</span><input type="checkbox" role="switch" checked={open} onChange={(e) => setOpen(e.target.checked)} /></label>
-            <p className="help">{t('makeOpenHelp')}</p>
+            <OpenToAll value={open} onChange={setOpen} help="makeOpenHelp" />
           </>
         )}
-        <details className="rules"><summary>{t('boardLook')}</summary><div className="form"><DisplayOptions options={options} change={change} toggles={def.toggles} /></div></details>
+        <PlayToggles options={options} change={change} toggles={def.toggles} />
         {problem && <p className="alert" role="alert">{t(problem)}</p>}
         <div className="form-action"><button className="btn primary big" disabled={busy} onClick={start}>{t(mode !== 'online' ? 'start' : busy ? 'connecting' : 'createRoom')}</button></div>
       </div>

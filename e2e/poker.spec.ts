@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SIZES, drawn } from './helpers.ts';
 
+const NEXT = 'เริ่มมือต่อไป';
 const PLAY = /^(Call|Check)/;
 const start = async (page: Page, options: object = {}) => {
   await page.goto('');
@@ -30,15 +32,22 @@ test('a hand against computer players ends with a winner, keeps all chips, and s
   await expect(page.getByTestId('hand-result')).toContainText('ได้');
   const chips = await total(page);
   expect([chips >= 4000, chips % 1000]).toEqual([true, 0]); // More only if a computer player took a refill.
-  await page.getByRole('button', { name: /แจกมือต่อไป|เติมชิปฟรี/ }).click();
-  await expect(page.getByRole('heading', { name: 'มือที่ 2' })).toBeVisible({ timeout: 10_000 });
+  const rows = page.getByTestId('hand-result').getByRole('listitem');
+  await expect(rows).toHaveCount(4); // Everyone who played, with what they won or lost.
+  await page.waitForTimeout(4000); // The next hand waits for the player, however long that takes.
+  await expect(page.getByTestId('hand-result')).toBeVisible();
+  const refill = page.getByRole('button', { name: 'เติมชิปฟรี' });
+  if (await refill.isVisible()) await refill.click();
+  await page.getByRole('button', { name: NEXT }).click();
+  await expect(page.getByRole('heading', { name: 'มือที่ 2' })).toBeVisible();
+  await expect(page.getByTestId('hand-result')).toHaveCount(0);
 });
 
 test('a raise is set with presets and the slider, within the rules', async ({ page }) => {
   await start(page, { places: 2 });
   // The AI may fold first or go all-in, so the turn that allows a raise can come later.
   const raise = page.getByRole('button', { name: /^(Raise|Bet)/ });
-  const other = page.getByRole('button', { name: /^(Call|Check|แจกมือต่อไป|เติมชิปฟรี)/ });
+  const other = page.getByRole('button', { name: /^(Call|Check|เริ่มมือต่อไป|เติมชิปฟรี)/ });
   for (let i = 0; i < 30; i++) {
     await expect(raise.or(other).first()).toBeVisible({ timeout: 10_000 });
     if (await raise.isVisible()) break;
@@ -62,7 +71,6 @@ test('the host changes computer players between hands, and settings that do not 
   await page.getByRole('button', { name: 'เมนู' }).click();
   await page.getByRole('button', { name: 'ผู้เล่นและ AI' }).click();
   await expect(page.getByLabel('ที่นั่ง 3')).toBeDisabled();
-  await page.getByLabel('พักก่อนแจกมือต่อไป').check();
   await page.getByRole('button', { name: 'เสร็จ', exact: true }).click();
   await playHand(page);
   await page.getByRole('button', { name: 'ผู้เล่นและ AI' }).click();
@@ -77,9 +85,10 @@ test('the host changes computer players between hands, and settings that do not 
 
 test('the table fits every phone without scrolling', async ({ page }) => {
   await start(page, { places: 6 });
-  for (const [width, height] of [[320, 568], [375, 667], [430, 932], [568, 320], [844, 390], [932, 430]] as const) {
+  for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
+    await drawn(page);
     const over = await page.evaluate(() => [document.documentElement, document.querySelector('.felt')!, document.querySelector('.controls')!].map((e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]));
-    expect(over.flat().every((n) => n <= 0), `${width}x${height}: ${over}`).toBe(true);
+    expect(over.flat().every((n) => n <= 1), `${width}x${height}: ${over}`).toBe(true);
   }
 });

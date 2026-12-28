@@ -102,15 +102,25 @@ function Decide({ view: { hand, options }, act }: Props) {
   );
 }
 
-/** Who won the hand, with what, and how many chips. */
+/** What the finished hand brought every player: who won, the hands that were shown, and the change in chips. */
 function Result({ view: { hand }, name }: Props) {
   const { t } = useSettings();
+  const { won, showdown } = hand!.result!;
+  const called = hand!.players.map((p) => p.total).sort((a, b) => b - a)[1]!; // Chips that nobody called went straight back.
+  const rows = hand!.players.map((p) => {
+    const got = won.find((w) => w.seat === p.seat)?.amount ?? 0;
+    return { ...p, got, net: got - Math.min(p.total, called) };
+  }).sort((a, b) => b.got - a.got || b.net - a.net);
   return (
-    <ul className="hand-result" role="status" data-testid="hand-result">
-      {hand!.result!.won.map(({ seat, amount }) => {
-        const category = hand!.players.find((p) => p.seat === seat)!.category;
-        return <li key={seat}><strong>{t('winsChips', { c: name(seat), n: chips(amount) })}</strong>{category && <small>{t(`cat-${category}`)}</small>}</li>;
-      })}
+    <ul className="accounts" role="status" data-testid="hand-result">
+      {rows.map(({ seat, got, net, stack, folded, category }) => (
+        <li key={seat} className={got > 0 ? 'winner' : ''}>
+          <strong>{name(seat)}</strong>
+          <em>{got > 0 ? t('winsPot', { n: chips(got) }) : ''}</em>
+          <b>{net > 0 ? '+' : net < 0 ? '−' : ''}{chips(Math.abs(net))}</b>
+          <small>{folded ? t('foldedHand') : category ? t(`cat-${category}`) : t(showdown ? 'keptClosed' : 'notShown')}</small><small>{t('chipsNow', { n: chips(stack) })}</small>
+        </li>
+      ))}
     </ul>
   );
 }

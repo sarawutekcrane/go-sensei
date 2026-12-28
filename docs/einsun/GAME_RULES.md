@@ -1,4 +1,6 @@
 # Game Rules Specification
+> **Updated 28 December 2026 (P2 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** coaching, lessons, puzzles, Go's offline mode and board coordinates are removed; app-wide settings are only on the settings page; the next hand at a card table is started by hand. P2 wins wherever this file says otherwise.
+
 **v1.0 | 26 December 2026 | Companion to REQUIREMENTS and OWNER_DECISIONS.**
 Engine contracts are not substitutes for a verified rule source. Use rule-version identifiers; no selectable house variants except approved room settings. Online server and clients must share deterministic legal-action semantics. Test fixtures must certify the chosen engines match the chosen rules; no reconstruction of proprietary assets or exact UI.
 

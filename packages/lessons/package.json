@@ -1,1 +1,0 @@
-{ "name": "@go-sensei/lessons", "private": true, "version": "0.1.0", "type": "module", "exports": "./src/index.ts", "dependencies": { "@go-sensei/rules": "0.1.0" } }

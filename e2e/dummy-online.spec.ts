@@ -33,6 +33,9 @@ test('two people and a computer player finish a round online, and closed cards s
   }
   await expect(over.getByRole('listitem')).toHaveCount(3);
   await expect(two.getByTestId('hand-result')).toBeVisible();
+  await expect(two.getByRole('button', { name: 'เริ่มมือต่อไป' })).toHaveCount(0); // The host decides when to go on.
+  await host.getByRole('button', { name: 'เริ่มมือต่อไป' }).click();
+  await expect(two.getByRole('heading', { name: 'มือที่ 2' })).toBeVisible();
 
   let checked = 0;
   for (const { told } of all) {

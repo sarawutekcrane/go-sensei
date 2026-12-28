@@ -219,7 +219,6 @@ function readAction(v: unknown): Action | null {
 export const dummy: CardGame<Hand, Options, Action, View> = {
   minSeats: 2,
   maxSeats: 4,
-  pause: 15_000,
   readOptions(v) {
     if (!isObject(v)) return null;
     const { mode, target } = v;

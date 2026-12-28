@@ -13,20 +13,24 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | 7 Poker | Completed and live | Ready for owner testing |
 | 8 Thai Dummy | Completed and live | Ready for owner testing |
 | 9 Final integration | Completed, except what needs the real sign-in | Ready for owner testing, in part after sign-in is set up |
+| 10 Owner feedback of 28 December | Feedback corrections completed | Ready for owner testing, above all turning the phone |
 
-Owner acceptance is completed for no new game yet; it follows the consolidated list ([FEEDBACK.md](FEEDBACK.md)). All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
+The owner's first list of eleven improvements (28 December 2026, P2) is built; see [FEEDBACK.md](FEEDBACK.md). Owner acceptance is completed for no new game yet. All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
 
 ## How it is built
 - `apps/web/src/games.ts` lists the games and whether each is open. A game that is not open is shown as in development and has no code on the site.
-- Each game is one entry module in `apps/web/src/games/`. It loads when opened, and the service worker then stores that game's files. Settings can remove them; saved games are kept.
-- `apps/web/src/boards` holds the screens every two-player board game shares: setup, play, result, online room, options, sounds. A game adds its rules, board, AI worker and texts.
+- Each game is one entry module in `apps/web/src/games/`. It loads when opened, and the service worker then stores that game's files, except Go's, which needs a connection to open (P2.4). Settings can remove them; saved games are kept.
+- `MatchScreen.tsx` is the screen of every running match. It holds the page still and gives the measured size of the board area to the style sheet, so nothing depends on browser bars. `useWide` and the style sheet share one limit for landscape.
+- `settings.tsx` holds what applies to the whole app, `play-options.tsx` the choices the games' setup screens share, in one order.
+- `swipe.ts` leads from a game's first screens back to all games.
+- `apps/web/src/boards` holds the screens every two-player board game shares: setup, play, result, online room, options. A game adds its rules, board, AI worker and texts.
 - `packages/board` holds the room rules for those games. On the server each game has its own Durable Object class and storage, and all of them together may open 200 rooms a day (`ROOM_BUDGET`), an estimate that keeps most of the free plan for Go.
 - `packages/cards` holds cards and the table for several people and computer players; `apps/web/src/tables` the screens. Poker and Thai Dummy use both. On this device and on the server the same table code runs. The server deals and sends each person only what their seat may see.
 - Card tables may make 40,000 steps a day together (`STEP_BUDGET`). A step stores about one of the free plan's 100,000 rows; this is an estimate, not a measurement. When the steps are used up, tables stop between hands until 00:00 UTC.
 - Board games save in their own database, `einsun-boards`, card tables in `einsun-tables`. Go's saved games are not touched.
 
 ## Othello: what is included
-Standard 8×8; AI with five levels or one that adapts, and three speeds; two players on one device; private online rooms with code and link, undo, pause and rematch by consent, and the waiting time the host chose; no clock, 5, 10 or 30 minutes, or 1 to 180 minutes; three board themes; legal moves, animation, sound, vibration, full screen and resource saver; automatic skip with a notice; disc counts, last move and number of legal moves; saved games; offline play.
+Standard 8×8; AI with five levels or one that adapts, and three speeds; two players on one device; private online rooms with code and link, undo, pause and rematch by consent, and the waiting time the host chose; no clock, 5, 10 or 30 minutes, or 1 to 180 minutes; legal moves on or off; full screen; automatic skip with a notice; disc counts, last move and number of legal moves; saved games; offline play.
 
 Known limits: levels have no rating. The AI was written for this project, because the free engines found (Edax, Egaroucid) are GPL programs without a ready browser build. Not tried on a real iPhone or iPad. iPhones offer no vibration and no full screen to web pages. 
 
@@ -41,22 +45,22 @@ Everything Thai checkers has, and also: original 2D pieces; check shown on the K
 Known limits: as for Thai checkers. Fairy-Stockfish plays Makruk, but its browser build needs shared memory, which GitHub Pages does not allow, so the AI was written for this project.
 
 ## Chess: what is included
-Everything Makruk has except its counting, and also: Stockfish 19 (small network) as the opponent; the choice of piece on promotion; draw claims, and automatic draws after FIDE's rules; coordinates and the difference in material, each with a switch.
+Everything Makruk has except its counting, and also: Stockfish 19 (small network) as the opponent; the choice of piece on promotion; draw claims, and automatic draws after FIDE's rules; the difference in material, with a switch.
 
 Known limits: levels have no rating. Level 1 to 3 are made weaker partly by random moves. Not tried on a real iPhone or iPad.
 
 ## Poker: what is included
-No-limit Texas Hold'em with play chips; 2 to 6 seats with people and computer players of five levels in any mix; starting chips, usual or own blinds, free refills; 15, 30 or 60 seconds for an action, or no clock; three AI speeds; hands go on until the host closes the table; joining and leaving without disturbing a hand; holding the table; the host changes computer players between hands; tables by link or from the list of open rooms; the name of the own hand, poker terms with Thai explanations, original card pictures, three table colours, deal and reveal animation; winner, hand and chips after each hand; offline play against computer players.
+No-limit Texas Hold'em with play chips; 2 to 6 seats with people and computer players of five levels in any mix; starting chips, usual or own blinds, free refills; 15, 30 or 60 seconds for an action, or no clock; three AI speeds; the host starts each hand and changes computer players between hands, until the table is closed; joining and leaving without disturbing a hand; tables by link or from the list of open rooms; the name of the own hand, poker terms with Thai explanations, original card pictures; after each hand everyone's hand, gain or loss and chips; offline play against computer players.
 
 Known limits: levels have no rating. The AI was written for this project, because no free engine was found that runs in a browser and on the server's free plan. Not tried on a real iPhone or iPad.
 
 ## Thai Dummy: what is included
-The owner's rules 1.0; 2 to 4 seats with people and computer players of five levels in any mix; one round, to a target (500 unless changed) or until the host closes the table; the same turn times, tables by link, open tables, holding, joining and leaving as poker; the hand sorted by rank or suit or moved by dragging; discards in order with those that can be taken marked, and the head marked; only allowed actions can be pressed; ways to take, to add and to knock are offered as cards; public penalties shown as they happen; an account for each player after the round with points on the table, head, speto, knock, multiplier, hand and penalties; offline play against computer players.
+The owner's rules 1.0; 2 to 4 seats with people and computer players of five levels in any mix; one round, to a target (500 unless changed) or until the host closes the table; the same turn times, tables by link, open tables, starting hands, joining and leaving as poker; the hand sorted by rank or suit or moved by dragging; discards in order with those that can be taken marked, and the head marked; only allowed actions can be pressed; ways to take, to add and to knock are offered as cards; public penalties shown as they happen; an account for each player after the round with points on the table, head, speto, knock, multiplier, hand and penalties; offline play against computer players.
 
 Known limits: as for poker. Level 5 looks ahead by playing out possible deals, which can take up to about a quarter of a second on a fast computer and longer on an old phone.
 
 ## Final integration: what is included
-Hands at card tables in the members' statistics and in this device's results against the AI; finding a card table, for members also by skill; Go with matchmaking, ranked play, open rooms and a leaderboard; the owner's administration page; warnings and limits before the day's budget is used up; a backup that is tested to restore; open card tables on the home page. See [../ACCOUNTS.md](../ACCOUNTS.md).
+Hands at card tables in the members' statistics and in this device's results against the AI; finding a card table, for members also by skill; Go with matchmaking, ranked play, open rooms and a leaderboard; the owner's administration page; warnings and limits before the day's budget is used up; a backup that is tested to restore; a mark on the home page for games with something unfinished. See [../ACCOUNTS.md](../ACCOUNTS.md).
 
 Known limits: ranked play, member statistics and the administration page need the real sign-in; they were tested with a stand-in on a local server. Cloudflare's real usage is not read. Speed and the free limits were not tested under load.
 
@@ -88,9 +92,12 @@ Known limits: ranked play, member statistics and the administration page need th
 | 26 Dec 2026 | Thai Dummy, poker, Othello, Go and the home page on the live site | 42 passed |
 | 26 Dec 2026 | Members' database: results and sittings count once; a backup restored on a used and an empty database | Passed |
 | 26 Dec 2026 | Ranked Go, card statistics, finding a table and the administration page in the browser, on a local server with a stand-in for sign-in | Passed |
+| 28 Dec 2026 | Owner feedback, cards against the version before on eight phone sizes with full tables | Poker 21 to 23% wider in portrait and 38 to 52% in landscape; Dummy 22 to 26% and 21 to 36% |
+| 28 Dec 2026 | Owner feedback, turning the phone in Chromium and in WebKitGTK 2.52, on the version before | One clean layout for each turn; the fault the owner saw did not appear, so its likely causes were removed without proof |
+| 28 Dec 2026 | Owner feedback, in the browser: FEEDBACK list 1 to 11 and online rooms on a local server | Passed, see ACCEPTANCE_CRITERIA, AC-FB |
 
 ## Rollback
-Revert the merge commit. The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms.
+Revert the merge commit. Before the release of 28 December (P2) this holds for the board games and settings, but a poker or Dummy table left open by the newer version may not open in the older one; a new table does. Tables of the older version open in the newer one (tried in both directions). The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms.
 
 ## Open owner decisions
 - Firebase project for sign-in: its public key, project id and Google client id ([../ACCOUNTS.md](../ACCOUNTS.md)).
@@ -98,7 +105,7 @@ Revert the merge commit. The site then returns to the version before. Leave the 
 - Asked before each game starts: the Thai checkers move limit for a draw (asked), Dummy DR-I1 to DR-I7 (asked).
 
 ## Next
-The real sign-in, once the owner's Firebase values are there, with a test of every member function on the live site. Then the owner's consolidated feedback.
+The real sign-in, once the owner's Firebase values are there, with a test of every member function on the live site. It was put after the improvements of 28 December (P2.12), which are done.
 
 ---
 

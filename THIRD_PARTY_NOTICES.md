@@ -23,9 +23,9 @@ Two files of the npm package `stockfish` 19.0.2 (package SHA-256 `0b56a53aac1f99
 - **How it is used:** as a separate program in its own thread, spoken to in text by the UCI protocol. No code of this project is part of it or linked with it, and this project's own licence is not changed by it.
 - **Provenance limit:** compiled by the package's author; not rebuilt here.
 
-## Offline KataGo engine
+## KataGo engine
 
-Installed on the player's device only when they ask for it. Served unchanged from the npm package `xiaokuihua-engine-go` 1.0.0, pinned in `package-lock.json`.
+Loaded in the browser when the player chooses AI, and kept on the device. Served unchanged from the npm package `xiaokuihua-engine-go` 1.0.0, pinned in `package-lock.json`.
 
 | File | SHA-256 |
 |---|---|

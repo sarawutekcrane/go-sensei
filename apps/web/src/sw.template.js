@@ -1,7 +1,7 @@
 // Built by vite.config.ts. Caches the app shell and the games this player has opened; saved games live in IndexedDB and are never touched here.
 const VERSION = __VERSION__;
 const SHELL = __SHELL__;
-/** Files of each game that are not in the shell. */
+/** Files of each game that can be kept for offline play and are not in the shell. Go is not among them. */
 const PACKS = __PACKS__;
 const BASE = __BASE__;
 const PREFIX = __PREFIX__;
@@ -21,9 +21,6 @@ const keep = async (game) => (await caches.open(MARKS)).put(mark(game), new Resp
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
-    // Versions before game packs kept all of Go on the device, so those players keep Go offline.
-    const names = await caches.keys();
-    if (!names.includes(MARKS) && names.some((n) => n.startsWith(`${PREFIX}shell-`) && n !== CACHE)) await keep('go');
     await add([...SHELL, ...(await kept()).flatMap((game) => PACKS[game])]);
   })());
 });
@@ -32,6 +29,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) if (key.startsWith(`${PREFIX}shell-`) && key !== CACHE) await caches.delete(key);
     await self.clients.claim();
+    await (await caches.open(MARKS)).delete(mark('go')); // Earlier versions kept Go offline as well.
     // A game opened while this version was waiting is not in its cache yet.
     const cache = await caches.open(CACHE);
     for (const game of await kept()) {

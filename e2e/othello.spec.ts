@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SIZES, drawn } from './helpers.ts';
 
 const square = (page: Page, name: string) => page.locator(`.square[data-at="${'ABCDEFGH'.indexOf(name[0]!) + (Number(name[1]) - 1) * 8}"]`);
 const discs = async (page: Page) => [await page.locator('.disc.B').count(), await page.locator('.disc.W').count()];
@@ -21,11 +22,12 @@ test('two players on one device play the shortest game to its result', async ({ 
   await page.getByRole('button', { name: 'ย้อน' }).click();
   await square(page, 'F5').click();
 
-  // The game is saved after every move and can be continued from the home page.
+  // The game is saved after every move and can be continued from the game's first screen.
   await page.getByRole('button', { name: 'กลับ' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'ออก' }).click();
   await page.goto('#/');
-  await page.getByRole('button', { name: /เล่นเกมที่ค้างไว้ต่อ/ }).click();
+  await page.getByRole('button', { name: /โอเทลโล/ }).click();
+  await page.locator('.games .game-link').first().click();
   await square(page, 'C5').click();
   await expect(page.getByTestId('result')).toHaveText('ดำชนะ13–0');
   await expect(page.getByText(/นับหมาก.*เวลาที่เล่น 0:/)).toBeVisible();
@@ -93,22 +95,11 @@ test('a timed game charges the side to move, survives a reload and is lost when 
   await expect(page.getByText('อีกฝ่ายหมดเวลา')).toBeVisible();
 });
 
-test('display options apply at once and are remembered', async ({ page }) => {
-  await start(page, 'local');
-  await page.getByRole('button', { name: 'เมนู' }).click();
-  await page.getByText('โมเดิร์น').click();
-  await page.getByRole('switch', { name: 'แสดงช่องที่เดินได้' }).uncheck();
-  await page.getByRole('button', { name: 'เสร็จ' }).click();
-  await expect(page.locator('.open')).toHaveCount(0);
-  await page.reload();
-  await expect(page.locator('.board-scroll')).toHaveAttribute('data-look', 'modern');
-  await expect(page.locator('.open')).toHaveCount(0);
-});
-
 test('the board fills the screen without scrolling on every phone size', async ({ page }) => {
   await start(page, 'local');
-  for (const [width, height] of [[320, 568], [375, 667], [390, 844], [430, 932], [568, 320], [667, 375], [932, 430]] as const) {
+  for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
+    await drawn(page);
     const size = await page.evaluate(() => {
       const b = document.querySelector('.squares')!.getBoundingClientRect();
       const undo = [...document.querySelectorAll('.tools .btn')].at(-1)!.getBoundingClientRect();

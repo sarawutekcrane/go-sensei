@@ -97,7 +97,7 @@ export function cardRoom<H, O, A, V>(name: string, game: CardGame<H, O, A, V>) {
       if (this.stored) return false;
       const now = Date.now();
       const empty = { ...newTable<H, O>(plan.options as O, plan.settings, plan.others.length + 1), limit: 0 };
-      let { table } = rules.sit(empty, id, person?.name ?? null, now)!;
+      let { table } = rules.sit(empty, id, person?.name ?? null)!;
       for (const [i, level] of plan.others.entries()) if (level !== null) ({ table } = rules.handle(table, 0, `chair-${i}`, 0, { type: 'bot', seat: i + 1, level }, now, secure));
       this.save({ code, table, open: plan.open, listed: false, updatedAt: 0, ...(guest && { people: { [id]: guest } }) });
       return true;
@@ -110,7 +110,7 @@ export function cardRoom<H, O, A, V>(name: string, game: CardGame<H, O, A, V>) {
       const s = this.stored;
       if (!s || s.table.closed) return 'missing';
       if (this.seatOf(id) >= 0) return 'ok';
-      const sat = rules.sit(s.table, id, person?.name ?? null, Date.now());
+      const sat = rules.sit(s.table, id, person?.name ?? null);
       if (!sat) return 'full';
       // One member on two devices counts only for the first chair.
       if (guest && !Object.values(s.people ?? {}).some((p) => p.user === guest.user)) this.stored = { ...s, people: { ...s.people, [id]: guest } };
@@ -215,7 +215,7 @@ export function cardRoom<H, O, A, V>(name: string, game: CardGame<H, O, A, V>) {
         const granted = await this.env.BUDGET.getByName('rooms').takeSteps(CHUNK, this.env.STEP_BUDGET).catch(() => false);
         if (granted && this.stored) {
           const now = this.stored.table;
-          this.change(rules.allow(now, Math.max(now.limit!, now.step) + CHUNK, Date.now()));
+          this.change(rules.allow(now, Math.max(now.limit!, now.step) + CHUNK));
         }
         this.asking = false;
       })());

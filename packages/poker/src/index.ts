@@ -189,7 +189,6 @@ const pay = (p: Player, chips: number): Player => ({ ...p, stack: p.stack - chip
 export const poker: CardGame<Hand, Options, Action, View> = {
   minSeats: 2,
   maxSeats: 6,
-  pause: 7_000,
   readOptions(v) {
     if (!isObject(v)) return null;
     const { stack, small, big, refill } = v;

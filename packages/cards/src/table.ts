@@ -9,8 +9,6 @@ export type Level = 1 | 2 | 3 | 4 | 5;
 export interface CardGame<H, O, A, V> {
   minSeats: number;
   maxSeats: number;
-  /** How long a finished hand stays on the table before the next, in milliseconds. */
-  pause: number;
   /** Reads options from an untrusted source; anything unexpected gives null. */
   readOptions(value: unknown): O | null;
   readAction(value: unknown): A | null;
@@ -83,10 +81,6 @@ export interface Table<H, O> {
   step: number;
   /** When the running turn began. */
   since: number;
-  /** When the next hand is dealt by itself, or null. */
-  nextAt: number | null;
-  /** The host has asked for no new hand for now. */
-  hold: boolean;
   /** The match is over; the host may start a new one. */
   finished: boolean;
   closed: boolean;
@@ -97,10 +91,9 @@ export interface Table<H, O> {
 
 export type TableCommand<A> =
   | { type: 'act'; action: A }
-  /** For the host. Deals the first hand, or a new match after the last. With no other people at the table it also skips the pause. */
+  /** For the host. Deals the first hand, the next one, or the first of a new match. No hand is ever dealt by itself. */
   | { type: 'start' }
   | { type: 'bot'; seat: number; level: Level | null }
-  | { type: 'hold'; on: boolean }
   | { type: 'close' }
   | { type: 'refill' }
   | { type: 'leave' }
@@ -123,10 +116,10 @@ export interface TableView<V, O> {
   hands: number;
   /** The step of the hand; sent back with an action. */
   version: number;
-  /** Milliseconds of the running turn, and until the next hand, as of sending. */
+  /** Milliseconds of the running turn, as of sending. */
   spent: number;
-  nextIn: number | null;
-  hold: boolean;
+  /** Enough players are there for another hand. The host starts it. */
+  ready: boolean;
   finished: boolean;
   closed: boolean;
   /** The server has no capacity left for more hands today. */
@@ -142,8 +135,8 @@ const MISSES = 3;
 
 export function newTable<H, O>(options: O, settings: TableSettings, places: number): Table<H, O> {
   return {
-    options, settings, seats: Array<null>(places).fill(null), host: 0, hand: null, playing: false, hands: 0, step: 0, since: 0, nextAt: null,
-    hold: false, finished: false, closed: false, limit: null, recent: [],
+    options, settings, seats: Array<null>(places).fill(null), host: 0, hand: null, playing: false, hands: 0, step: 0, since: 0,
+    finished: false, closed: false, limit: null, recent: [],
   };
 }
 
@@ -161,37 +154,34 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
   function tidy(t: T): T {
     let next: T = { ...t, seats: t.seats.map((s) => (s?.leaving ? null : s)) };
     const left = people(next);
-    if (left.length === 0) return { ...next, closed: true, nextAt: null };
+    if (left.length === 0) return { ...next, closed: true };
     if (!left.includes(next.host)) next = { ...next, host: left.find((i) => next.seats[i]!.away === null) ?? left[0]! };
     return next;
   }
 
-  /** Sets when the next hand starts, if the table can go on. */
-  function plan(from: T, now: number): T {
-    if (from.playing || from.closed) return { ...from, nextAt: null };
-    // Computer players take a refill whenever there is one.
-    const t: T = { ...from, seats: from.seats.map((s) => (s && s.bot !== null && !game.canPlay(s.score, from.options) ? { ...s, score: game.refill?.(s.score, from.options) ?? s.score } : s)) };
-    const on = t.hands > 0 && !t.hold && !t.finished && playable(t);
-    return { ...t, nextAt: on ? t.nextAt ?? now + game.pause : null };
+  /** Between hands, computer players take a refill whenever there is one. */
+  function supply(t: T): T {
+    if (t.playing || t.closed) return t;
+    return { ...t, seats: t.seats.map((s) => (s && s.bot !== null && !game.canPlay(s.score, t.options) ? { ...s, score: game.refill?.(s.score, t.options) ?? s.score } : s)) };
   }
 
   function deal(t: T, now: number, random: Random): T {
     const hand = game.deal(t.options, ready(t), t.hand, random);
-    return settle({ ...t, hand, playing: true, hands: t.hands + 1, step: t.step + 1, since: now, nextAt: null }, now);
+    return settle({ ...t, hand, playing: true, hands: t.hands + 1, step: t.step + 1, since: now });
   }
 
   /** After each step: if the hand is over, scores are written back once and chairs are tidied. */
-  function settle(t: T, now: number): T {
+  function settle(t: T): T {
     if (!t.playing || game.turn(t.hand!) !== null) return t;
     const scores = new Map(game.scores(t.hand!).map((s) => [s.seat, s.score]));
     const seats = t.seats.map((s, i) => (s && scores.has(i) ? { ...s, score: scores.get(i)!, auto: false } : s));
     const finished = !!game.finished?.([...scores.values()], t.options);
-    return plan(tidy({ ...t, seats, playing: false, finished }), now);
+    return supply(tidy({ ...t, seats, playing: false, finished }));
   }
 
   function act(t: T, seat: number, action: A, now: number): T | null {
     const hand = game.act(t.hand!, seat, action);
-    return hand && settle({ ...t, hand, step: t.step + 1, since: now }, now);
+    return hand && settle({ ...t, hand, step: t.step + 1, since: now });
   }
 
   /** When the seat to act is played for: bots after a pause, others when their time is up. */
@@ -208,7 +198,7 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
   /** When the table next changes by itself, or null. */
   function due(t: T): number | null {
     if (t.closed) return null;
-    const times = [t.nextAt, turnDue(t), ...t.seats.map((s) => graceDue(t, s))].filter((x): x is number => x !== null);
+    const times = [turnDue(t), ...t.seats.map((s) => graceDue(t, s))].filter((x): x is number => x !== null);
     return times.length > 0 ? Math.min(...times) : null;
   }
 
@@ -216,8 +206,7 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
   function tick(t: T, now: number, random: Random): T {
     if (t.closed) return t;
     const gone = t.seats.findIndex((s) => (graceDue(t, s) ?? Infinity) <= now);
-    if (gone >= 0) return depart(t, gone, now);
-    if (t.nextAt !== null && t.nextAt <= now) return playable(t) ? deal(t, now, random) : plan(t, now);
+    if (gone >= 0) return depart(t, gone);
     if ((turnDue(t) ?? Infinity) > now) return t;
     const seat = game.turn(t.hand!)!;
     const { bot, auto, leaving, missed } = t.seats[seat]!;
@@ -225,23 +214,23 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
     const next = (chosen && act(t, seat, chosen, now)) ?? act(t, seat, game.basic(t.hand!, seat), now)!;
     if (bot !== null || auto || leaving) return next;
     const late = withSeat(next, seat, { missed: missed + 1 });
-    return missed + 1 >= MISSES ? depart(late, seat, now) : late;
+    return missed + 1 >= MISSES ? depart(late, seat) : late;
   }
 
   /** Someone gives up their chair: at once between hands, otherwise when the hand is over. */
-  function depart(t: T, seat: number, now: number): T {
+  function depart(t: T, seat: number): T {
     const inHand = t.playing && game.scores(t.hand!).some((s) => s.seat === seat);
     const next = withSeat(t, seat, { leaving: true, auto: inHand });
-    if (inHand) return people(next).length === 0 ? { ...next, closed: true, nextAt: null } : { ...next, host: tidy(next).host };
-    return t.playing ? { ...next, seats: next.seats.map((s, i) => (i === seat ? null : s)), host: tidy(next).host } : plan(tidy(next), now);
+    if (inHand) return people(next).length === 0 ? { ...next, closed: true } : { ...next, host: tidy(next).host };
+    return t.playing ? { ...next, seats: next.seats.map((s, i) => (i === seat ? null : s)), host: tidy(next).host } : supply(tidy(next));
   }
 
   /** Takes a free chair. Returns null when the table is full or closed. */
-  function sit(t: T, id: string, name: string | null, now: number): { table: T; seat: number } | null {
+  function sit(t: T, id: string, name: string | null): { table: T; seat: number } | null {
     const seat = t.seats.findIndex((s) => s === null);
     if (seat < 0 || t.closed) return null;
     const table: T = { ...t, seats: t.seats.map((s, i) => (i === seat ? { id, name, bot: null, score: game.start(t.options), leaving: false, auto: false, away: null, missed: 0 } : s)) };
-    return { table: plan(table, now), seat };
+    return { table: supply(table), seat };
   }
 
   function setAway(t: T, seat: number, at: number | null): T {
@@ -259,21 +248,20 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
         if (game.turn(t.hand!) !== seat || t.seats[seat]!.auto) return 'not-your-turn';
         return act(withSeat(t, seat, { missed: 0 }), seat, command.action, now) ?? 'illegal';
       }
-      case 'leave': return depart(t, seat, now);
+      case 'leave': return depart(t, seat);
       case 'stay': return withSeat(t, seat, { leaving: false, missed: 0 });
       case 'refill': {
         if (t.playing && game.scores(t.hand!).some((s) => s.seat === seat)) return 'not-now';
         const score = game.refill?.(t.seats[seat]!.score, t.options) ?? null;
-        return score === null ? 'not-now' : plan(withSeat(t, seat, { score }), now);
+        return score === null ? 'not-now' : supply(withSeat(t, seat, { score }));
       }
       default:
     }
     if (seat !== t.host) return 'not-host';
     switch (command.type) {
       case 'start': {
-        const running = t.hands > 0 && !t.finished;
         const fresh: T = t.finished ? { ...t, seats: t.seats.map((s) => s && { ...s, score: game.start(t.options) }), hand: null, finished: false } : t;
-        if (t.playing || !playable(fresh) || (running && (t.nextAt === null || people(t).length > 1))) return 'not-now';
+        if (t.playing || !playable(fresh)) return 'not-now';
         return deal(fresh, now, random);
       }
       case 'bot': {
@@ -281,15 +269,14 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
         if (t.playing || there === undefined || (there && there.bot === null)) return 'not-now';
         const { seat: place, level } = command;
         const bot: Seat | null = level === null ? null : there ? { ...there, bot: level } : { id: `bot-${t.step}-${t.hands}-${place}-${now}`, name: null, bot: level, score: game.start(t.options), leaving: false, auto: false, away: null, missed: 0 };
-        return plan({ ...t, seats: t.seats.map((s, i) => (i === place ? bot : s)) }, now);
+        return supply({ ...t, seats: t.seats.map((s, i) => (i === place ? bot : s)) });
       }
-      case 'hold': return plan({ ...t, hold: command.on, nextAt: null }, now);
-      case 'close': return { ...t, closed: true, nextAt: null, playing: false, hand: t.playing ? null : t.hand }; // An unfinished hand counts for nobody.
+      case 'close': return { ...t, closed: true, playing: false, hand: t.playing ? null : t.hand }; // An unfinished hand counts for nobody.
     }
   }
 
   /** Raises the step up to which hands may be dealt. */
-  const allow = (t: T, limit: number, now: number): T => plan({ ...t, limit }, now);
+  const allow = (t: T, limit: number): T => supply({ ...t, limit });
 
   /** Applies one command. The table comes back unchanged when it is refused. */
   function handle(t: T, seat: number, id: string, version: number, command: TableCommand<A>, now: number, random: Random): { table: T; refused: TableRefusal | null } {
@@ -301,13 +288,13 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
   }
 
   function view(t: T, seat: number, code: string, here: (seat: number) => boolean, now: number): TableView<V, O> {
-    const { options, settings, host, hand, playing, hands, step, since, nextAt, hold, finished, closed } = t;
+    const { options, settings, host, hand, playing, hands, step, since, finished, closed } = t;
     return {
-      code, options, settings, host, playing, hands, version: step, hold, finished, closed, full: !playing && full(t), you: seat,
+      code, options, settings, host, playing, hands, version: step, finished, closed, full: !playing && full(t), you: seat,
       seats: t.seats.map((s, i) => s && { name: s.name, bot: s.bot, score: s.score, leaving: s.leaving, auto: s.auto, present: s.bot !== null || here(i) }),
       hand: hand && game.view(hand, seat),
       spent: playing ? Math.max(0, now - since) : 0,
-      nextIn: nextAt === null ? null : Math.max(0, nextAt - now),
+      ready: !playing && !closed && playable(t),
     };
   }
 
@@ -319,7 +306,6 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
         return action === null ? null : { type: 'act', action };
       }
       case 'start': case 'close': case 'refill': case 'leave': case 'stay': return { type: v.type };
-      case 'hold': return typeof v.on === 'boolean' ? { type: 'hold', on: v.on } : null;
       case 'bot': return Number.isInteger(v.seat) && (v.seat as number) >= 0 && (v.level === null || isLevel(v.level)) ? { type: 'bot', seat: v.seat as number, level: v.level } : null;
       default: return null;
     }

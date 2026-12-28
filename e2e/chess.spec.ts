@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SIZES, drawn } from './helpers.ts';
 import { at, line, play } from './moves.ts';
 
 async function start(page: Page) {
@@ -25,10 +26,8 @@ test('a pawn becomes the chosen piece, the king castles, and material is shown',
   await expect(page.getByRole('button', { name: /^f8 รูก ดำ/ })).toBeVisible();
   await page.getByRole('button', { name: 'เมนู' }).click();
   await page.getByRole('switch', { name: 'แสดงผลต่างแต้มหมาก' }).uncheck();
-  await page.getByRole('switch', { name: 'แสดงพิกัด' }).uncheck();
   await page.getByRole('button', { name: 'เสร็จ' }).click();
   await expect(page.locator('.taken b')).toHaveCount(0);
-  await expect(page.locator('.rank')).toHaveCount(0);
 });
 
 test('a draw can be claimed at the third repetition', async ({ page }) => {
@@ -65,8 +64,9 @@ test('Stockfish answers without a network', async ({ page, context }) => {
 test('the board fills the screen without scrolling on every phone size', async ({ page }) => {
   await start(page);
   for (const m of line('a2a4 b7b5 a4b5 a7a6 b5a6')) await play(page, m);
-  for (const [width, height] of [[320, 568], [375, 667], [390, 844], [430, 932], [568, 320], [667, 375], [932, 430]] as const) {
+  for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
+    await drawn(page);
     const size = await page.evaluate(() => {
       const b = document.querySelector('.squares')!.getBoundingClientRect();
       const end = document.querySelector('.taken')!.getBoundingClientRect();

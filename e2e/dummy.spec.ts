@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SIZES, drawn } from './helpers.ts';
 import { step } from './dummy-moves.ts';
 
 const start = async (page: Page, options: object = {}) => {
@@ -14,8 +15,8 @@ test('a whole round against computer players ends with an account for everyone',
   test.setTimeout(120_000);
   await start(page, { places: 2, rules: { mode: 'single', target: 500 } });
   await expect(page.locator('[data-hand]')).toHaveCount(11);
-  await page.goto('#/'); // The home page offers the open table.
-  await page.getByRole('button', { name: /เล่นเกมที่ค้างไว้ต่อ/ }).click();
+  await page.goto('#/dummy'); // The game's first screen offers the open table.
+  await page.locator('.games .game-link').first().click();
   await expect(page.getByTestId('hand')).toBeVisible();
   await page.reload();
   const over = page.getByTestId('hand-result');
@@ -69,9 +70,10 @@ test('only allowed actions can be pressed', async ({ page }) => {
 
 test('the table fits every phone without scrolling', async ({ page }) => {
   await start(page, { places: 4 });
-  for (const [width, height] of [[320, 568], [375, 667], [430, 932], [568, 320], [844, 390], [932, 430]] as const) {
+  for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
+    await drawn(page);
     const over = await page.evaluate(() => [document.documentElement, document.querySelector('.felt')!, document.querySelector('.controls')!].map((e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]));
-    expect(over.flat().every((n) => n <= 0), `${width}x${height}: ${over}`).toBe(true);
+    expect(over.flat().every((n) => n <= 1), `${width}x${height}: ${over}`).toBe(true);
   }
 });

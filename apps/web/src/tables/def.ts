@@ -1,11 +1,9 @@
 import type { ComponentType } from 'react';
-import type { Card, CardGame, Level, TableCommand, TableRefusal, TableView } from '@go-sensei/cards';
+import type { Card, CardGame, TableCommand, TableRefusal, TableView } from '@go-sensei/cards';
 import type { GameId } from '../games.ts';
 import type { MessageKey } from '../messages.ts';
 import type { Rooms } from '../rooms.ts';
 import type { TableOptions } from './options.ts';
-
-export const LEVELS: readonly Level[] = [1, 2, 3, 4, 5];
 
 export interface TableProps<O, A, V> {
   view: TableView<V, O>;

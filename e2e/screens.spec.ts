@@ -18,7 +18,7 @@ const faults = (page: Page) => page.evaluate(() => {
   return out;
 });
 
-const SCREENS = ['', 'go', 'settings/go', 'local', 'ai', 'online', 'online-new', 'learn', 'puzzles', 'settings', 'offline-ai', 'history', 'learn/placement', 'puzzles/capture-three'];
+const SCREENS = ['', 'go', 'local', 'ai', 'online', 'online-new', 'othello', 'chess/ai', 'poker', 'poker/ai', 'poker/new-room', 'dummy/ai', 'settings', 'history'];
 for (const [width, height] of [[320, 568], [568, 320]] as const) {
   for (const lang of ['th', 'en'] as const) {
     test(`every screen fits ${width}×${height} in ${lang}`, async ({ page }) => {

@@ -2,6 +2,8 @@
 **Documentation baseline v1.0 — 26 December 2026 (Asia/Bangkok)**  
 **Gate: DOCUMENTATION ONLY. Owner has not authorized implementation, GitHub writes or deployment by this delivery.**
 
+> **Updated 28 December 2026 (P2 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** coaching, lessons, puzzles, Go's offline mode and board coordinates are removed; app-wide settings are only on the settings page; the next hand at a card table is started by hand. P2 wins wherever this file says otherwise.
+
 ## Mission
 Extend the existing Go Sensei project into one bilingual, responsive, free-to-operate game center. Keep Go intact; ship six original game implementations one at a time. No paid service, real-money gambling, chat, spectators, tournaments or achievements.
 

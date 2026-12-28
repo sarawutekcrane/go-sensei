@@ -5,7 +5,9 @@ import { go } from './router.ts';
 import { useTimeText } from './Clock.tsx';
 import { useSettings } from './settings.tsx';
 import type { Opponent } from './storage.ts';
-import { BoardOptions, Sheet, StoneIcon, ThemeChoice, useColorName } from './ui.tsx';
+import { MatchScreen } from './MatchScreen.tsx';
+import { Fullscreen } from './Fullscreen.tsx';
+import { PlacingChoice, Sheet, StoneIcon, useColorName } from './ui.tsx';
 
 const MAX_ZOOM = 3;
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(1, z));
@@ -92,8 +94,7 @@ export function MatchLayout({ state, ai, names, turn, clocks, board, children, t
   const toolbar = tools && <div className="tools">{tools(zoom)}</div>;
 
   return (
-    <main className={`match ${variant} ${clocks ? 'timed' : ''}`}>
-      <header className="match-bar">
+    <MatchScreen className={`${variant} go-game`} stage={<div className={`board-scroll ${zoom.value > 1 ? 'zoomed' : ''}`} ref={scroller}><div style={{ width: `${zoom.value * 100}%` }}>{board}</div></div>} bar={<>
         <button className="btn quiet icon" aria-label={t(back === undefined ? 'home' : 'back')} onClick={() => go(back ?? 'go')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
@@ -105,26 +106,21 @@ export function MatchLayout({ state, ai, names, turn, clocks, board, children, t
         <button className="btn quiet icon" aria-label={t('menu')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="4" /></svg>
         </button>
-      </header>
-      <div className="board-area">
-        <div className="board-scroll" ref={scroller}><div style={{ width: `${zoom.value * 100}%` }}>{board}</div></div>
-      </div>
-      <section className="controls">
-        {clocks}
-        {toolsFirst && toolbar}
-        {children}
-        {!toolsFirst && toolbar}
-      </section>
-      {open && (
+      </>}
+      dialogs={open && (
         <Sheet title={t('menu')} onClose={close}>
           <p className="help">{config.size}×{config.size} · {t(config.rules)} · {t('rowKomi')} {config.komi}{config.handicap > 0 && ` · ${t('handicap')} ${config.handicap}`}{config.time && <><br />{t('timeLimit')}: {timeText(config.time)}</>}
             {ai && <><br />{t('engine')}: {ai.engine === 'katago' ? 'KataGo' : t('lightName')} · {t('level')} {ai.level}</>}<br />{t('autosaved')}</p>
           {menu?.(close)}
-          <BoardOptions />
-          <ThemeChoice />
+          <PlacingChoice />
+          <Fullscreen />
         </Sheet>
-      )}
-    </main>
+      )}>
+        {clocks}
+        {toolsFirst && toolbar}
+        {children}
+        {!toolsFirst && toolbar}
+    </MatchScreen>
   );
 }
 

@@ -1,14 +1,20 @@
 /* Screens shared by the card games. */
 .table-game { --felt: #1c6b4a; --felt-edge: #0f4630; --on-felt: #f2f7f3; --gold: #f1c75b; }
-.table-game[data-look='blue'] { --felt: #245a8c; --felt-edge: #143a5e; }
-.table-game[data-look='red'] { --felt: #8a2f3a; --felt-edge: #581a22; }
+[data-table='blue'] .table-game { --felt: #245a8c; --felt-edge: #143a5e; }
+[data-table='red'] .table-game { --felt: #8a2f3a; --felt-edge: #581a22; }
 .table-game .match-bar h1 { font-size: 1rem; }
-.next-in { color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
 .countdown { font-variant-numeric: tabular-nums; }
-.table-game .board-area { container-type: size; padding: 0 6px; place-items: stretch; }
-.table-game .controls { align-content: start; min-height: 172px; }
-.felt { min-width: 0; min-height: 0; border-radius: 22px; background: var(--felt); box-shadow: inset 0 0 0 5px var(--felt-edge); color: var(--on-felt); padding: 10px 8px; }
-.plain .felt { box-shadow: none; }
+.table-game .board-area { place-items: stretch; }
+.table-game .controls { align-content: start; min-height: 164px; }
+/* The table reaches both sides of a phone. */
+.felt { min-width: 0; min-height: 0; border-radius: 18px; background: var(--felt); box-shadow: inset 0 0 0 4px var(--felt-edge); color: var(--on-felt); padding: 8px 6px; }
+/* After a hand the result scrolls if it must; what can be done next always stays in sight. */
+.table-game.between .controls { max-height: 42vh; display: flex; flex-direction: column; }
+.result-scroll { flex: 0 1 auto; min-height: 48px; overflow: auto; overscroll-behavior: contain; }
+.between-tools { flex: none; display: grid; gap: 6px; }
+.between-tools .tools .next-hand { flex: 2 1 0; min-height: 50px; }
+.between .hand-tools { display: none; }
+.plain .felt, .plain .card { box-shadow: none; }
 .turn-line { min-height: 1.6em; }
 .table-game .tools .btn { line-height: 1.25; white-space: normal; }
 .table-game .tools .btn small { display: block; font-weight: 400; font-size: 0.75rem; }
@@ -20,10 +26,10 @@
 .seat-list select { min-height: 44px; max-width: 56%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 
 /* Cards */
-.card { display: block; width: 100%; height: auto; border-radius: 9%; }
+.card { display: block; width: 100%; height: auto; border-radius: 9% / 6.5%; box-shadow: 0 1px 2px rgb(0 0 0 / 0.4); }
 .card .paper { fill: #fffdf7; stroke: #2b3a37; stroke-opacity: 0.55; }
-.card text { font: 700 14px system-ui, sans-serif; text-anchor: middle; letter-spacing: -1px; }
-.card.small text { font-size: 34px; }
+.card text { font: 700 17px system-ui, sans-serif; text-anchor: middle; letter-spacing: -1.5px; }
+.card.small text { font-size: 38px; }
 .card.red { fill: #c0271f; }
 .card.black { fill: #16211f; }
 .card .frame { fill: #f3ecd6; stroke: currentColor; stroke-width: 0.6; color: #a08b4d; }
@@ -33,14 +39,17 @@
 .card .pattern { fill: #23445f; }
 .card .lattice { fill: none; stroke: #7fa3bf; stroke-width: 1.1; }
 .card.dim { opacity: 0.45; }
-.table-game:not(.plain) .card { animation: card-in 0.28s ease-out; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); }
-.table-game:not(.plain) .card:not(.back) { animation-name: card-turn; }
+.table-game:not(.still) .card { animation: card-in 0.28s ease-out; }
+.table-game:not(.still) .card:not(.back) { animation-name: card-turn; }
 @keyframes card-in { from { transform: translateY(-24px); opacity: 0; } }
 @keyframes card-turn { from { transform: scaleX(0.05); } }
 @media (prefers-reduced-motion: reduce) { .table-game .card { animation: none !important; } }
 
 /* Poker */
-.poker-felt { display: grid; gap: 4px; grid-template: 'topleft top topright' auto 'left pot right' auto 'open open open' auto 'own own own' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-content: space-evenly; }
+.poker-felt {
+  --card: clamp(40px, min((var(--aw) - 28px) / 5, (var(--ah) - 162px) / 2.8), 120px); /* Five open cards across; two rows of large cards under two rows of seats. */
+  --hole: clamp(24px, min(var(--aw) * 0.077, var(--ah) * 0.12), 56px);
+  display: grid; gap: 4px; grid-template: 'topleft top topright' auto 'left pot right' auto 'open open open' auto 'own own own' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-content: space-evenly; }
 .poker-seat { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 2px; min-width: 0; padding: 5px 6px 5px 8px; border: 2px solid transparent; border-radius: 12px; background: rgb(0 0 0 / 0.28); line-height: 1.25; }
 .poker-seat.active { border-color: var(--gold); }
 .poker-seat.won { border-color: var(--gold); background: rgb(0 0 0 / 0.5); }
@@ -51,10 +60,11 @@
 .stack { font-variant-numeric: tabular-nums; }
 .seat-text .urgent { color: var(--gold); }
 .hole { flex: none; display: flex; gap: 1px; }
-.hole .card { width: clamp(20px, 6.9cqmin, 46px); }
-.hole .back + .back { margin-left: clamp(-14px, -3cqmin, -8px); }
+.hole .card { width: var(--hole); }
+.hole .card + .card { margin-left: calc(var(--hole) * -0.18); }
+.hole .back + .back { margin-left: calc(var(--hole) * -0.45); }
 .own .hole { gap: 6px; }
-.own .hole .card { width: clamp(46px, 15.5cqmin, 104px); margin: 0; }
+.own .hole .card, .own .hole .card + .card { width: var(--card); margin: 0; }
 .poker-seat.own { justify-self: center; gap: 16px; min-width: 70%; padding: 6px 12px; }
 .own .seat-text { font-size: 0.9375rem; }
 .own .seat-text small { font-size: 0.8125rem; }
@@ -63,8 +73,8 @@
 .bet { position: absolute; right: -2px; bottom: -9px; z-index: 1; padding: 0 7px; border-radius: 10px; background: var(--gold); color: #2a1e02; font: 700 0.75rem/18px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .own .bet { right: auto; left: 50%; top: -11px; bottom: auto; transform: translateX(-50%); }
 .pot { grid-area: pot; align-self: center; min-height: 1.6em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
-.open-cards { grid-area: open; display: flex; justify-content: center; gap: 5px; }
-.open-cards > * { width: clamp(38px, 16cqmin, 96px); }
+.open-cards { grid-area: open; display: flex; justify-content: center; gap: 4px; }
+.open-cards > * { width: var(--card); }
 .slot { aspect-ratio: 60 / 84; border: 1px dashed rgb(255 255 255 / 0.3); border-radius: 9%; }
 .poker-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .poker-actions .tools .btn { min-height: 48px; }
@@ -72,15 +82,32 @@
 .poker-actions .presets .btn { padding-inline: 2px; font-size: 0.875rem; white-space: nowrap; }
 .raise-row input { flex: 1; min-width: 0; min-height: 44px; accent-color: var(--accent); }
 .raise-row .btn { flex: 0 0 48px; font-size: 1.25rem; line-height: 1; }
-.hand-result { list-style: none; display: grid; gap: 2px; }
-.hand-result li { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; }
-.hand-result small { color: var(--muted); }
 .hand-ranks { margin: 0; padding-left: 1.5em; }
-@media (min-aspect-ratio: 11/10) { .table-game .board-area { padding: 6px; } }
+/* Beside the controls the table is wider than high: the other players sit along the top, and the controls take only what they need. */
+@media (min-aspect-ratio: 11/10) {
+  .match.table-game { grid-template-columns: minmax(0, 1fr) clamp(196px, 27vw, 320px); column-gap: 6px; max-width: 1500px; }
+  .table-game .board-area { padding: 4px 0 4px 4px; }
+  .table-game .controls, .table-game.between .controls { min-height: 0; max-height: none; padding-inline: 4px 8px; }
+  .poker-felt {
+    --card: clamp(40px, min((var(--aw) - 28px) / 5, (var(--ah) - 104px) / 2.8, var(--ah) * 0.225), 130px); --hole: clamp(24px, min(var(--aw) * 0.052, var(--ah) * 0.11), 60px);
+    grid-template: 'left topleft top topright right' auto 'open open open open open' auto 'pot own own own .' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .poker-seat.own { min-width: 0; }
+  .between-tools .tools .next-hand { flex-basis: 100%; order: -1; }
+}
+@media (min-aspect-ratio: 11/10) and (max-width: 700px) {
+  .poker-felt { --card: clamp(40px, min((var(--aw) - 28px) / 5, (var(--ah) - 138px) / 2.8), 130px); }
+  .poker-felt .poker-seat:not(.own) { flex-direction: column; align-items: stretch; padding: 3px 5px; }
+  .poker-felt .poker-seat:not(.own) .hole { min-height: calc(var(--hole) * 1.4); }
+}
 
 /* Thai Dummy */
-.table-game.dummy .controls { min-height: 128px; max-height: 54vh; overflow: auto; }
-.dummy-felt { display: grid; grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr); gap: 4px; padding: 8px; --w: clamp(42px, 14cqmin, 74px); --g: clamp(29px, min(9cqw, 5.2cqh), 46px); }
+.table-game.dummy .controls { min-height: 124px; }
+.dummy-felt {
+  --w: clamp(44px, min(var(--aw) * 0.168, (var(--ah) - 125px) / 5), 92px);
+  --g: clamp(32px, min(var(--aw) * 0.105, var(--ah) * 0.064), 56px);
+  display: grid; grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr); gap: 4px; padding: 8px 6px;
+}
 .others { display: flex; gap: 4px; }
 .others .poker-seat { flex: 1; }
 .dummy-felt .seat-text { line-height: 1.2; }
@@ -113,17 +140,30 @@
 .hand-cards .on { translate: 0 -9px; }
 .hand-cards .on .card { box-shadow: 0 0 0 3px var(--gold); }
 .hand-cards .held { opacity: 0.8; translate: 0 -9px; }
-.plain .hand-cards button { transition: none; }
+.still .hand-cards button { transition: none; }
 .card-choice { display: flex; justify-content: center; gap: 4px; }
 .card-choice .card { width: 42px; }
 .knock-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .accounts { list-style: none; display: grid; gap: 4px; }
 .accounts li { display: grid; grid-template-columns: auto 1fr auto; gap: 0 8px; align-items: baseline; padding-bottom: 4px; border-bottom: 1px solid var(--line); line-height: 1.4; }
 .accounts em { font-style: normal; color: var(--accent-strong); font-size: 0.875rem; font-weight: 600; }
-.accounts b { font-variant-numeric: tabular-nums; }
+.accounts .winner { box-shadow: inset 3px 0 var(--accent-strong); padding-left: 8px; }
+.accounts b { text-align: right; font-variant-numeric: tabular-nums; }
 .accounts small { color: var(--muted); font-size: 0.8125rem; }
 .accounts small:nth-of-type(1) { grid-column: 1 / 3; }
 .accounts small:nth-of-type(2) { text-align: right; white-space: nowrap; }
-@media (min-aspect-ratio: 11/10) { .table-game.dummy .controls { max-height: none; } }
+@media (min-aspect-ratio: 11/10) {
+  .table-game.dummy .controls { min-height: 0; }
+  .dummy-felt {
+    --w: clamp(52px, min(var(--aw) * 0.135, var(--ah) * 0.185), 104px); --g: clamp(31px, min(var(--aw) * 0.07, var(--ah) * 0.11), 60px);
+    grid-template: 'others others' auto 'groups discards' minmax(0, 1fr) 'line line' auto 'hand hand' auto / minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .dummy-felt .others { grid-area: others; }
+  .dummy-felt .groups-on-table { grid-area: groups; }
+  .dummy-felt .discard-row { grid-area: discards; align-self: start; }
+  .dummy-felt .felt-line { grid-area: line; min-height: 0; }
+  .dummy-felt .own-hand { grid-area: hand; }
+}
 .dummy .controls .tools .btn { padding-inline: 4px; white-space: nowrap; font-size: min(1rem, 4.2vw); }
 @media (min-aspect-ratio: 11/10) { .dummy .controls .tools .btn { font-size: 0.875rem; } }
+@media (min-aspect-ratio: 11/10) and (max-width: 700px) { .dummy .controls .tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }

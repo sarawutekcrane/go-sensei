@@ -1,6 +1,7 @@
 import { CLAIM, chess, claim, fromUci, legalMoves, toUci, type Move } from '@go-sensei/chess';
 import { positions } from '@go-sensei/board';
-import type { Level, Opponent, Think, Thought } from './def.ts';
+import type { Level } from '../play-options.tsx';
+import type { Opponent, Think, Thought } from './def.ts';
 
 /** Stockfish 19 with its small network, for one thread. Served unchanged; see THIRD_PARTY_NOTICES.md. */
 const ENGINE = `${import.meta.env.BASE_URL}stockfish/stockfish-19-lite-single.js`;

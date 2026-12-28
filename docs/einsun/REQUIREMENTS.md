@@ -1,5 +1,7 @@
 # Software Requirements Specification — EinsUn Game Center
 > **Updated 26 December 2026 (P1 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** games are released to the one production website as soon as they are finished and tested. Approval per game, separate preview sites and waiting for acceptance, wherever this file mentions them, no longer apply.
+>
+> **Updated 28 December 2026 (P2 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** coaching, lessons, puzzles, Go's offline mode and board coordinates are removed; app-wide settings are only on the settings page; the next hand at a card table is started by hand. P2 wins wherever this file says otherwise.
 **v1.0 | 2026-12-26 | Approved decision baseline; implementation not authorized by this document.**
 
 ## 1 Purpose and scope
