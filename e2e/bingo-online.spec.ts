@@ -127,13 +127,19 @@ test('an open table runs by itself for three, has no pause, and someone who come
   await choose(host.page, 'ทำเครื่องหมายบนการ์ด', 'อัตโนมัติ');
   await choose(host.page, 'การประกาศบิงโก', 'อัตโนมัติ');
   await host.page.getByRole('button', { name: 'เปิดโต๊ะ' }).click();
+  await expect(host.page.getByRole('button', { name: 'ชวนเพื่อน' })).toBeVisible();
   for (const { page } of [guest, late]) {
     if (page === late.page) {
       await host.page.getByRole('button', { name: 'เปิดการ์ด' }).click();
       await host.page.getByRole('button', { name: 'เริ่มออกเลข' }).click();
+      await expect(host.page.locator('.bingo-felt .bg-card')).toHaveCount(4);
     }
-    await page.goto('#/bingo/online');
-    await page.locator('.games .game-link').first().click();
+    // The server lists a new table a moment after it is made.
+    await expect(async () => {
+      await page.goto('');
+      await page.goto('#/bingo/online');
+      await page.locator('.games .game-link').first().click({ timeout: 2000 });
+    }).toPass();
     await page.getByRole('button', { name: 'เข้าร่วมเกม' }).click();
     if (page === guest.page) await expect(page.getByText('รอเจ้าของโต๊ะเริ่มเกม')).toBeVisible();
   }
