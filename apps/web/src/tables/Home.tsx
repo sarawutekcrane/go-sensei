@@ -38,7 +38,6 @@ export function TableHome<H, O, A, V>({ def }: { def: TableDef<H, O, A, V> }) {
         </section>
       )}
       <Rules def={def} />
-      <nav className="menu">{item(`settings/${def.id}`, 'settings')}</nav>
       {!online && <p className="note">{t('offlineNow')}</p>}
       {deleting && <Confirm text={t('confirmDelete')} action={t('delete')} onClose={() => setDeleting(null)} onConfirm={() => { void tableGames.remove(deleting).then(load); setDeleting(null); }} />}
     </main>

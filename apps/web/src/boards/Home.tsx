@@ -41,7 +41,6 @@ export function BoardHome<S, M>({ def }: { def: BoardDef<S, M> }) {
         </section>
       )}
       <details className="rules"><summary>{t('howToPlay')}</summary>{def.rules.map((k) => <p key={k}>{t(k)}</p>)}</details>
-      <nav className="menu">{item(`settings/${def.id}`, 'settings')}</nav>
       {!online && <p className="note">{t('offlineNow')}</p>}
       {deleting && <Confirm text={t('confirmDelete')} action={t('delete')} onClose={() => setDeleting(null)} onConfirm={() => { void boardGames.remove(deleting).then(load); setDeleting(null); }} />}
     </main>

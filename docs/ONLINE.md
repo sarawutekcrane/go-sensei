@@ -20,6 +20,7 @@ Two friends play on separate devices through a room link. No account is needed. 
 
 ## Card tables
 - Addresses `/poker/rooms` and `/dummy/rooms`. `card-room.ts` runs the table of `packages/cards`: seats, deals, turns, computer players and time.
+- No hand starts by itself. The host starts the first and each next one; when the host stays away longer than the waiting time, another person becomes the host.
 - A person gets a view made for their seat. The deck and the closed cards of others are never sent.
 - A table stores each step once. Waits under 10 seconds use a timer in memory, with an alarm as a spare.
 - Tables take their steps from a shared daily budget, `STEP_BUDGET`, 300 at a time. From 80% on, no new table with computer players opens. Players are told when 80% of the day's rooms are used.

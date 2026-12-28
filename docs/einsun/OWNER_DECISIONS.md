@@ -331,3 +331,19 @@ Two later instructions from the owner. They win over 8.15, 8.16, 8.21, P0.3 and 
 - **P1.5** These states are kept apart: development completed, ready for owner testing, awaiting consolidated feedback, feedback corrections completed, owner acceptance completed, approved for production release. With P1.2 the last one is standing approval once the tests pass.
 - **P1.6** Unchanged: Go and released games keep working, saved games and the installed app are preserved, unfinished features stay disabled, rollback stays possible, a failure in one game should not reach another, free services only.
 - **P1.7** Order: foundation, Othello, accounts and online services, Thai checkers, Makruk, chess, poker, Thai Dummy, remaining shared functions and integration.
+
+## P2 — Owner feedback after the first test, 28 December 2026
+The owner tested the released games and sent eleven improvements. They win over every earlier line that differs, among them 1.7 (for Go), 3.3, 3.4, 3.7, 3.12, 4.4 where it asks for coordinates, 7.4, 8.2 and P0.2 where they protect Go's teaching and its offline mode.
+
+- **P2.1** Poker and Thai Dummy: the table uses the whole width, also in landscape. Cards are about 20% larger than before and stay inside the screen. Ranks and suits stay readable with the largest hand and a full table, with controlled overlap.
+- **P2.2** Turning the phone during a match must not flicker, remount, lose anything or need an extra tap.
+- **P2.3** All coaching is removed: hints, explanations and reviews. AI opponents, legal-move marks, compulsory captures and check notices stay.
+- **P2.4** Go is simplified: no lessons, puzzles, coaching, offline mode or install screen. KataGo loads by itself when the player chooses AI, in the browser, with a visible progress. It never runs on the server. Saved games are kept. The six other games still work offline.
+- **P2.5** Settings of the whole app (language, theme, looks, sound, vibration, animation, resource saver) are only on the settings page. A game has only choices about how it is played, with the same words, controls and order in every game. Earlier choices are carried over.
+- **P2.6** No coordinates on the boards of Go, Othello, Thai checkers, Makruk and chess, and no setting for them. The board uses the space.
+- **P2.7** Showing legal moves can be switched on and off in every game that has them. It acts at once and is remembered. Check and compulsory captures are announced in any case.
+- **P2.8** Poker shows the result of a hand and waits. The next hand starts with a button, as in Thai Dummy; at an online table the host has it. Seats, computer players and chips are changed between hands.
+- **P2.9** On a game's first screens a swipe from left to right leads to the page of all games. Never in a match, and not from the very edge, which belongs to the phone.
+- **P2.10** A match fits the visible screen in both directions and the page does not scroll. Menus may scroll.
+- **P2.11** The home page is a grid of seven icons with names, in the order Go, Othello, Thai checkers, Makruk, chess, poker, Thai Dummy, and a button for the settings. No descriptions.
+- **P2.12** These are released without approval one by one. The real sign-in with Firebase starts only after they are live.

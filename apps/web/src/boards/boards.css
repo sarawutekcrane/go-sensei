@@ -48,7 +48,8 @@
 .move-board .square .mark { grid-area: 1 / 1; z-index: 2; width: 30%; height: 30%; border-radius: 50%; background: var(--mark); box-shadow: 0 0 0 2px rgb(255 255 255 / 0.55); pointer-events: none; }
 .move-board .square.end .mark { background: none; box-shadow: inset 0 0 0 3px var(--mark); }
 .move-board .square.chosen { box-shadow: inset 0 0 0 4px var(--mark); }
-.move-board .square.last::before { content: ''; position: absolute; inset: 0; background: var(--mark); opacity: 0.28; }
+.move-board .square.last::before { content: ''; position: absolute; inset: 0; background: #e8b21c; opacity: 0.38; } /* Not the colour of the legal moves. */
+.move-board .square.can-move::after { content: ''; position: absolute; z-index: 1; inset: 2px; border-radius: 5px; box-shadow: inset 0 0 0 2px var(--mark); opacity: 0.75; pointer-events: none; }
 .dragging .square { cursor: grabbing; }
 
 /* Thai checkers */
@@ -63,8 +64,6 @@
 .man.king { box-shadow: 0 0 0 3px currentColor, 0 5px 5px rgb(0 0 0 / 0.45); }
 .man svg { width: 62%; height: 62%; fill: currentColor; }
 .plain .man { box-shadow: none; } .plain .man.king { box-shadow: 0 0 0 3px currentColor; }
-.checkers .can-move .man:not(.king) { outline: 2px solid var(--mark); outline-offset: 1px; }
-.checkers .can-move .man.king { outline: 2px solid var(--mark); outline-offset: 4px; }
 
 /* Makruk */
 .makruk { --field: #ecd9b4; --rule: #6f4b2a; --mark: #1f8f5f; background: var(--field); border: 2px solid var(--rule); }
@@ -91,10 +90,6 @@
 [data-look='modern'] .chess { --pale: #dfe6ee; --deep: #7089a6; --mark: #f0a63a; }
 .chess .pale { background: var(--pale); }
 .chess .deep { background: var(--deep); }
-.chess .rank, .chess .file { position: absolute; font: 600 0.625rem/1 system-ui, sans-serif; color: var(--deep); pointer-events: none; }
-.chess .deep .rank, .chess .deep .file { color: var(--pale); }
-.chess .rank { top: 2px; left: 2px; }
-.chess .file { right: 2px; bottom: 2px; }
 .staunton { width: 90%; height: 90%; fill: #fffaf0; stroke: #2a2017; stroke-width: 1.8; stroke-linejoin: round; overflow: visible; }
 .staunton .cut { fill: none; stroke-width: 1.6; stroke-linecap: round; }
 .staunton .eye { fill: #2a2017; stroke: none; }

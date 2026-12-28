@@ -1,5 +1,4 @@
 import type { EngineId, Level } from '@go-sensei/ai';
-import type { PositionNote } from '@go-sensei/coach';
 import type { Action, Clock, Color, GameConfig, Marks } from '@go-sensei/rules';
 import { createStore } from './store.ts';
 
@@ -35,8 +34,6 @@ export interface GameRecord {
   result: GameResult | null;
   /** Time left in a timed game on this device. */
   clock?: Clock;
-  /** The coach's estimate before each move and after the last, once the player asked for a review. */
-  review?: (PositionNote | null)[];
 }
 
 const store = createStore<GameRecord>('go-sensei', 'go-sensei-pending');

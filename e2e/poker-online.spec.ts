@@ -66,6 +66,11 @@ test('three people and a computer player share a table, closed cards stay secret
   await expect(host.page.getByTestId('seat-3').locator('strong')).toHaveText('ที่ว่าง', { timeout: 30_000 });
   await two.page.reload();
   await expect(two.page.locator('.own')).toBeVisible(); // The seat is still there after a reload.
+  await host.page.waitForTimeout(2000); // No hand starts by itself; the host decides.
+  await expect(host.page.getByTestId('hand-result')).toBeVisible();
+  await expect(two.page.getByRole('button', { name: 'เริ่มมือต่อไป' })).toHaveCount(0);
+  await host.page.getByRole('button', { name: 'เริ่มมือต่อไป' }).click();
+  for (const { page } of [host, two]) await expect(page.getByRole('heading', { name: 'มือที่ 2' })).toBeVisible();
   await host.page.getByRole('button', { name: 'เมนู' }).click();
   await host.page.getByRole('button', { name: 'ปิดโต๊ะ' }).click();
   await host.page.getByRole('dialog', { name: /ปิดโต๊ะนี้/ }).getByRole('button', { name: 'ปิดโต๊ะ' }).click();

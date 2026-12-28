@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SIZES, drawn } from './helpers.ts';
 import { GAME, at, play } from './moves.ts';
 
 async function start(page: Page) {
@@ -77,8 +78,9 @@ test('the board fills the screen without scrolling on every phone size', async (
   await start(page);
   for (const path of GAME.slice(0, 5)) await play(page, path);
   await expect(page.getByText('ดำต้องกิน')).toBeVisible();
-  for (const [width, height] of [[320, 568], [375, 667], [390, 844], [430, 932], [568, 320], [667, 375], [932, 430]] as const) {
+  for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
+    await drawn(page);
     const size = await page.evaluate(() => {
       const b = document.querySelector('.squares')!.getBoundingClientRect();
       const undo = [...document.querySelectorAll('.tools .btn')].at(-1)!.getBoundingClientRect();

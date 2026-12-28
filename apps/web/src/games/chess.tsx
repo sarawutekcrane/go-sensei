@@ -28,7 +28,7 @@ const SHAPES: Record<number, ReactNode> = {
 const Shape = ({ piece }: { piece: number }) => <svg className={`staunton ${sideOf(piece) === 0 ? 'W' : 'B'}`} viewBox="3 1 42 42" aria-hidden="true">{SHAPES[kindOf(piece)]}</svg>;
 const Piece = ({ side }: { side: Side }) => <span className={`disc-icon ${side === 0 ? 'W' : 'B'}`} aria-hidden="true" />;
 
-function Board({ state, moves, bottom, active, legal, animate, options, onMove, onRefuse }: BoardProps<Position, Move>) {
+function Board({ state, moves, bottom, active, legal, animate, onMove, onRefuse }: BoardProps<Position, Move>) {
   const { t } = useSettings();
   const [asking, setAsking] = useState<readonly Route<Move>[] | null>(null);
   const routes = useMemo(() => legalMoves(state).map((m) => ({ path: m.slice(0, 2), move: m })), [state]);
@@ -40,11 +40,9 @@ function Board({ state, moves, bottom, active, legal, animate, options, onMove, 
           return p === 0 ? null : { label: `${t(NAMES[kindOf(p)]!)} ${t(SIDES[sideOf(p)!])}`, content: <Shape piece={p} /> };
         }}
         square={(at) => {
-          const name = squareName(at);
           return {
-            label: name,
+            label: squareName(at),
             className: `${state.check && sideOf(state.cells[at]!) === state.turn && kindOf(state.cells[at]!) === KING ? 'in-check' : ''} ${state.cells[at] ? 'full' : ''}`,
-            corner: options.coords && <>{at % 8 === (bottom === 0 ? 0 : 7) && <i className="rank">{name[1]}</i>}{at >> 3 === (bottom === 0 ? 7 : 0) && <i className="file">{name[0]}</i>}</>,
           };
         }}
         onMove={onMove} onStuck={(at) => { if (sideOf(state.cells[at]!) === state.turn && state.check) onRefuse('answerCheck'); }} choose={(all) => setAsking(all)} />
@@ -90,7 +88,7 @@ const def: BoardDef<Position, Move> = {
   Board,
   Piece,
   turns: true,
-  toggles: [{ key: 'coords', label: 'showCoords' }, { key: 'material', label: 'showMaterial' }],
+  toggles: [{ key: 'material', label: 'showMaterial' }],
   Extra: Taken,
   calls: (s) => (claim(s) ? [{ label: 'claimDraw', move: CLAIM }] : []),
   facts: (s, t) => (s.quiet >= 60 && !s.over ? t('quietMoves', { n: Math.floor(s.quiet / 2) }) : ''),

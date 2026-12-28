@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import type { Side } from '@go-sensei/board';
+import { useDropOnTurn } from '../MatchScreen.tsx';
 import { SquareBoard } from './SquareBoard.tsx';
 
 /** A move as the squares a piece visits, with whatever the game needs to play it. */
@@ -24,8 +25,7 @@ export function MoveBoard<M>({ label, className, bottom, routes, active, legal, 
   moves: number;
   last: readonly number[] | null;
   piece: (at: number) => { label: string; content: ReactNode } | null;
-  /** `corner` is drawn small in the corners of the square. */
-  square: (at: number) => { label: string; className?: string; corner?: ReactNode };
+  square: (at: number) => { label: string; className?: string };
   onMove: (move: M) => void;
   /** A piece was tapped that has no move now. */
   onStuck?: (at: number) => void;
@@ -124,6 +124,7 @@ export function MoveBoard<M>({ label, className, bottom, routes, active, legal, 
     press.current = null;
     setDrag(null);
   };
+  useDropOnTurn(cancel); // The chosen piece stays chosen.
 
   const from = way[0];
   const stand = way[way.length - 1];
@@ -136,10 +137,9 @@ export function MoveBoard<M>({ label, className, bottom, routes, active, legal, 
         const mark = legal && next.has(at) ? 'next' : legal && way.length > 0 && ends.has(at) ? 'end' : '';
         const mine = open.some((r) => r.path[0] === at);
         return {
-          label: `${s.label} ${p?.label ?? ''} ${next.has(at) ? '•' : ''}`.trim(),
+          label: `${s.label} ${p?.label ?? ''} ${legal && next.has(at) ? '•' : ''}`.trim(),
           className: `${s.className ?? ''} ${at === stand && way.length > 0 ? 'chosen' : ''} ${way.includes(at) && at !== stand ? 'passed' : ''} ${legal && mine && way.length === 0 ? 'can-move' : ''} ${mark} ${last && (at === last[0] || at === last[last.length - 1]) ? 'last' : ''}`,
           content: <>
-            {s.corner}
             {p && <span className="piece" style={drag && at === stand ? { transform: `translate(${drag.x}px, ${drag.y}px)`, zIndex: 3 } : undefined}>{p.content}</span>}
             {mark && <i className="mark" />}
           </>,

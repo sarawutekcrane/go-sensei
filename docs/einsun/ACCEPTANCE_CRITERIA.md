@@ -1,5 +1,7 @@
 # Acceptance Criteria & Traceability
 > **Updated 26 December 2026 (P1 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** games are released to the one production website as soon as they are finished and tested. Approval per game, separate preview sites and waiting for acceptance, wherever this file mentions them, no longer apply.
+>
+> **Updated 28 December 2026 (P2 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** coaching, lessons, puzzles, Go's offline mode and board coordinates are removed; app-wide settings are only on the settings page; the next hand at a card table is started by hand. P2 wins wherever this file says otherwise.
 **v1.0 | 26 Dec 2026.** Requirements are approved decisions, not evidence that implementation exists. Attach actual test command, commit, environment, result/artifact for each applicable criterion. No passing status until executed; not-run/blocked distinct from passed. Criteria map every ID range in OWNER_DECISIONS; use exact ID mapping in test reports.
 
 ## Shared criteria
@@ -49,3 +51,18 @@ Applicable common groups also required. Verify references/source/edition, engine
 - Ready for owner testing: open on the production site, runnable actual game, enabled scope and disabled items, logs/evidence link and known gaps. Screen exists ≠ complete. F.7 incomplete when online AI disabled.
 - Production gate for each new game (standing approval, P1.2): all required applicable safety/rules gates, release readiness and rollback/backup tested, no paid services, no secrets, compatible migrations, verify live smoke and report. If Owner elects limited release of safe slice, document incomplete scope; never silently mark full acceptance.
 - Completion: all required contract tests passed (or explicit Owner-approved scope change), all intended modes end-to-end; unavailable capability not complete. Maintain matrix by requirement IDs and environment.
+
+## Owner feedback of 28 December 2026
+| Group | Decision | Checked by |
+|---|---|---|
+| AC-FB-1 | P2.1 | `playing.spec.ts` card and table widths; `poker.spec.ts` and `dummy.spec.ts`: a full table on eight screen sizes; pictures of a 12-card hand |
+| AC-FB-2 | P2.2 | `playing.spec.ts`: in all seven games the first tap after a turn works, chosen pieces and cards are kept, the board is not made anew |
+| AC-FB-3 | P2.3 | No coach code or text left; check and compulsory capture tests of each game |
+| AC-FB-4 | P2.4 | `katago.spec.ts`: loads only when AI is chosen, progress, once only, damaged or failed download, light engine as a named substitute; `hub.spec.ts`: Go is not stored, old saved games open, old links open Go |
+| AC-FB-5 | P2.5 | `playing.spec.ts`: earlier choices carried over, app settings not repeated in games |
+| AC-FB-6 | P2.6 | Board size on eight screen sizes in each game's test |
+| AC-FB-7 | P2.7 | `playing.spec.ts`: off and on at once, after a reload, moves still possible, check still announced |
+| AC-FB-8 | P2.8 | `poker.spec.ts`, `poker-online.spec.ts`, `dummy-online.spec.ts`: nothing starts by itself, only the host has the button |
+| AC-FB-9 | P2.9 | `playing.spec.ts`: eight screens; not from the edge, not leftwards, not downwards, not in a match |
+| AC-FB-10 | P2.10 | Page scroll of zero in every game's size test and after every turn |
+| AC-FB-11 | P2.11 | `hub.spec.ts`: seven icons in order, settings button, mark on unfinished games |

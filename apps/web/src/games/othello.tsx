@@ -24,7 +24,7 @@ function Board({ state, moves, active, legal, animate, onMove, onRefuse }: Board
       const p = squareName(at);
       const turned = flipped.has(at);
       return {
-        label: cell === 0 ? `${t('emptySquare', { p })}${open.has(at) ? ` ${t('canPlayHere')}` : ''}` : `${p} ${t(SIDES[cell - 1]!)}`,
+        label: cell === 0 ? `${t('emptySquare', { p })}${legal && open.has(at) ? ` ${t('canPlayHere')}` : ''}` : `${p} ${t(SIDES[cell - 1]!)}`,
         className: `${DOTS.has(at) ? 'dot' : ''} ${state.last === at ? 'last' : ''}`,
         content: cell === 0 ? legal && open.has(at) && <i className="open" />
           : <i key={turned ? moves : 'still'} className={`disc ${cell === 1 ? 'B' : 'W'} ${turned ? 'turned' : animate && state.last === at ? 'placed' : ''}`} />,
@@ -44,7 +44,7 @@ const def: BoardDef<Position, number> = {
   Board,
   Piece,
   tally: (s) => count(s.cells),
-  facts: (s, t) => [!s.over && t('movesOpen', { n: legalMoves(s.cells, s.turn).length }), s.last !== null && t('lastWas', { p: squareName(s.last) })].filter(Boolean).join(' · '),
+  facts: (s, t) => (s.over ? '' : t('movesOpen', { n: legalMoves(s.cells, s.turn).length })),
   notice: (s, t) => (s.skipped ? t('othelloSkipped', { c: t(SIDES[s.turn === 0 ? 1 : 0]) }) : null),
 };
 

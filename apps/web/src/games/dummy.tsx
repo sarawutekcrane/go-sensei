@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { rankOf, type Card, type TableCommand, type TableRefusal, type TableView } from '@go-sensei/cards';
 import { dummy, fits, kindOf, knockPoints, knocks, laidBy, lastKnocks, takes, type Account, type Action, type Hand, type Knock, type Options, type View } from '@go-sensei/dummy';
 import type { MessageKey } from '../messages.ts';
+import { useDropOnTurn, useWide } from '../MatchScreen.tsx';
 import { roomsOf } from '../rooms.ts';
 import { useSettings } from '../settings.tsx';
 import { PlayingCard } from '../tables/Card.tsx';
@@ -26,7 +27,12 @@ function OwnHand({ cards, picked, pick }: { cards: readonly Card[]; picked: read
   const place = useRef<HTMLDivElement>(null);
   const drag = useRef<{ card: Card; x: number; y: number; moving: boolean } | null>(null);
   const [held, setHeld] = useState<Card | null>(null);
-  const rows = Math.max(1, Math.ceil(shown.length / 10));
+  const wide = useWide();
+  useDropOnTurn(() => {
+    drag.current = null;
+    setHeld(null);
+  });
+  const rows = Math.max(1, Math.ceil(shown.length / (wide ? 16 : 10)));
   const each = Math.ceil(shown.length / rows);
 
   const down = (e: PointerEvent, card: Card) => {

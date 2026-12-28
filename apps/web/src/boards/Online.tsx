@@ -7,10 +7,10 @@ import { useSettings } from '../settings.tsx';
 import { clockText } from '../time-text.ts';
 import { Confirm, Page } from '../ui.tsx';
 import type { BoardDef } from './def.ts';
-import { playSound, vibrate } from './effects.ts';
+import { playSound, vibrate } from '../effects.ts';
 import { FindGame } from '../screens/FindGame.tsx';
 import { Frame, ResultPanel } from './Frame.tsx';
-import { saving, useOptions } from './options.ts';
+import { useOptions } from './options.ts';
 
 export function BoardOnline<S, M>({ def, code }: { def: BoardDef<S, M>; code?: string }) {
   const Match = useMemo(() => ({ code: c, token }: { code: string; token: string }) => <OnlineBoard def={def} code={c} token={token} />, [def]);
@@ -49,7 +49,7 @@ function useSeconds(on: boolean, at: number) {
 function Live<S, M>({ def, room, send, connection: { status, pending, refused, at } }: {
   def: BoardDef<S, M>; room: RoomView<M>; send: (c: Command<M>) => void; connection: Omit<ReturnType<BoardDef<S, M>['rooms']['useRoom']>, 'send'>;
 }) {
-  const { t } = useSettings();
+  const { t, settings: app, still } = useSettings();
   const { options, change } = useOptions(def.id);
   const [message, setMessage] = useState<MessageKey | null>(null);
   const [resigning, setResigning] = useState(false);
@@ -73,10 +73,10 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
     const before = seen.current;
     seen.current = { count, over: !!result };
     if (result && !before.over) {
-      if (options.sound) playSound('end');
+      if (app.sound) playSound('end');
     } else if (count > before.count) {
-      if (options.sound) playSound(def.notice(state, t) ? 'notice' : 'move');
-      if (options.vibrate) vibrate();
+      if (app.sound) playSound(def.notice(state, t) ? 'notice' : 'move');
+      if (app.vibrate) vibrate();
     }
   }, [count, !!result, room.match]);
 
@@ -104,7 +104,7 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
     <Frame def={def} state={state} names={names} options={options} change={change} about={about}
       leave={result ? null : clock?.running ? 'leaveOnlineTimed' : 'leaveOnline'}
       clock={clock && { left: clock.left, since: running ? at - clock.spent : null }}
-      board={<def.Board state={state} moves={count} bottom={turned ? other(you) : you} active={ready && !result && !paused && turn === you} legal={options.legal} animate={options.animate && !saving(options)} options={options}
+      board={<def.Board state={state} moves={count} bottom={turned ? other(you) : you} active={ready && !result && !paused && turn === you} legal={options.legal} animate={!still} options={options}
         onMove={(m) => send({ type: 'move', move: m })} onRefuse={setMessage} />}
       onTurn={def.turns && (() => setTurned(!turned))}
       menu={(close) => (

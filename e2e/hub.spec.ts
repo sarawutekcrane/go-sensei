@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { stone, tap } from './helpers.ts';
 
+const NAMES = ['หมากล้อม', 'โอเทลโล', 'หมากฮอสไทย', 'หมากรุกไทย', 'หมากรุกสากล', 'โป๊กเกอร์', 'ไพ่ดัมมี่ไทย'];
+const UNFINISHED = 'มีเกมค้างอยู่';
+const tile = (page: Page, name: string) => page.locator('.game-tile', { hasText: name });
+
 const startGo = async (page: Page) => {
   await page.goto('#/local');
   await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
@@ -8,61 +12,65 @@ const startGo = async (page: Page) => {
   await expect(stone(page, 'B-E5')).toBeVisible();
 };
 
-test('the home page lists every game, opens Go and continues an unfinished game', async ({ page }) => {
+test('the home page shows seven icons in order, opens a game and marks an unfinished one', async ({ page }) => {
   await page.goto('');
   await expect(page).toHaveTitle('EinsUn Game Center');
-  await expect(page.getByRole('heading', { name: 'EinsUn Game Center' })).toBeVisible();
-  for (const name of ['โอเทลโล', 'หมากฮอสไทย', 'หมากรุกไทย', 'หมากรุกสากล', 'โป๊กเกอร์', 'ไพ่ดัมมี่ไทย']) await expect(page.getByText(name, { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /เล่นเกมที่ค้างไว้ต่อ/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /หมากล้อม/ }).click();
+  for (const [i, name] of NAMES.entries()) await expect(page.locator('.game-tile').nth(i)).toContainText(name);
+  await expect(page.locator('.game-tile svg')).toHaveCount(7);
+  await expect(page.getByLabel(UNFINISHED)).toHaveCount(0);
+  await tile(page, 'หมากล้อม').click();
   await expect(page).toHaveURL(/#\/go$/);
   await startGo(page);
   await page.goto('#/');
+  await expect(tile(page, 'หมากล้อม').getByLabel(UNFINISHED)).toBeVisible();
+  await tile(page, 'หมากล้อม').click();
   await page.getByRole('button', { name: /เล่นเกมที่ค้างไว้ต่อ/ }).click();
   await expect(stone(page, 'B-E5')).toBeVisible();
-  await page.getByRole('button', { name: 'หน้าแรก' }).click();
-  await expect(page).toHaveURL(/#\/go$/);
+  await page.goto('#/');
+  await page.getByRole('button', { name: 'ตั้งค่า' }).click();
+  await expect(page).toHaveURL(/#\/settings$/);
 });
 
-test('only an opened game is stored for offline play, and it can be removed without losing saved games', async ({ page, context }) => {
-  const packs = () => page.evaluate(async () => {
+test('an opened game is stored for offline play, but Go is not', async ({ page, context }) => {
+  const stored = (game: string) => page.evaluate(async (g) => {
     const urls = [];
     for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) urls.push(r.url);
-    return urls.filter((u) => /\/go-[^/]*\.js$/.test(u)).length;
-  });
-  await page.goto('#/settings');
-  await expect(page.getByText('ยังไม่ได้เก็บไว้ในเครื่อง').first()).toBeVisible();
+    return urls.filter((u) => new RegExp(`/${g}-[^/]*\\.js$`).test(u)).length;
+  }, game);
+  await page.goto('licenses.txt'); // A page of the site that does not start the service worker.
+  await page.evaluate(async () => (await caches.open('go-sensei-packs')).put('/go-sensei/__pack/go', new Response(''))); // As earlier versions left it.
+  await page.goto('');
   await page.evaluate(() => navigator.serviceWorker.ready);
-  expect(await packs()).toBe(0);
   await startGo(page);
+  await page.goto('#/othello');
+  await expect(page.getByRole('button', { name: 'เล่นกับ AI' })).toBeVisible();
   await page.goto('#/settings');
-  await expect(page.getByText('พร้อมเล่นออฟไลน์')).toBeVisible();
-  expect(await packs()).toBe(1);
-  await page.getByRole('button', { name: 'เอาออก' }).first().click();
-  await expect(page.getByText('พร้อมเล่นออฟไลน์')).toHaveCount(0);
-  expect(await packs()).toBe(0);
+  await expect(page.getByText('พร้อมเล่นออฟไลน์')).toHaveCount(1);
+  await expect(page.locator('.offline-game')).toHaveCount(6);
+  expect([await stored('go'), await stored('othello')]).toEqual([0, 1]);
 
   await (await context.newCDPSession(page)).send('Network.clearBrowserCache'); // GitHub Pages lets the browser keep files for ten minutes.
   await context.setOffline(true);
   await page.goto('#/');
   await page.reload();
-  await page.getByRole('button', { name: /หมากล้อม/ }).click();
+  await tile(page, 'โอเทลโล').click();
+  await expect(page.getByRole('button', { name: 'เล่นกับ AI' })).toBeVisible();
+  await page.goto('#/');
+  await tile(page, 'หมากล้อม').click();
   await expect(page.getByRole('alert')).toContainText('เปิดเกมนี้ไม่ได้');
   await context.setOffline(false);
   await page.getByRole('button', { name: 'ลองใหม่' }).click();
-  await page.goto('#/');
-  await page.getByRole('button', { name: /เล่นเกมที่ค้างไว้ต่อ/ }).click();
+  await page.getByRole('button', { name: /เล่นเกมที่ค้างไว้ต่อ/ }).click(); // The saved game is still there.
   await expect(stone(page, 'B-E5')).toBeVisible();
+  await page.goto('#/settings');
+  await page.getByRole('button', { name: 'เอาออก' }).click();
+  await expect(page.getByText('พร้อมเล่นออฟไลน์')).toHaveCount(0);
+  expect(await stored('othello')).toBe(0);
 });
 
-test('a player from before the game center keeps Go offline without opening it again', async ({ page, context }) => {
-  await page.goto('licenses.txt'); // A page of the site that does not start the service worker.
-  await page.evaluate(() => caches.open('go-sensei-shell-000000000000'));
-  await page.goto('');
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await context.setOffline(true);
-  await page.goto('#/go');
-  await page.reload();
-  await expect(page.getByText('ออฟไลน์อยู่')).toBeVisible();
-  await startGo(page);
+test('old links to removed screens open Go', async ({ page }) => {
+  for (const old of ['learn', 'puzzles/capture-three', 'offline-ai']) {
+    await page.goto(`#/${old}`);
+    await expect(page.getByRole('button', { name: 'เล่นกับ AI' })).toBeVisible();
+  }
 });

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SIZES, drawn } from './helpers.ts';
 import { at, play } from './moves.ts';
 import { MATE, NO_BIA } from './makruk-moves.ts';
 
@@ -58,8 +59,9 @@ test('the AI answers without a network', async ({ page, context }) => {
 test('the board fills the screen without scrolling on every phone size', async ({ page }) => {
   await start(page);
   for (const path of NO_BIA) await play(page, path); // The fullest screen: 17 taken pieces and two buttons.
-  for (const [width, height] of [[320, 568], [375, 667], [390, 844], [430, 932], [568, 320], [667, 375], [932, 430]] as const) {
+  for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
+    await drawn(page);
     const size = await page.evaluate(() => {
       const b = document.querySelector('.squares')!.getBoundingClientRect();
       const end = document.querySelector('.taken')!.getBoundingClientRect();

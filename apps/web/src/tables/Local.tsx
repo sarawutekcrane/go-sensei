@@ -19,7 +19,7 @@ export function LocalTable<H, O, A, V>({ def, id }: { def: TableDef<H, O, A, V>;
   return <Running def={def} initial={record} />;
 }
 
-const later = <H, O>(t: Table<H, O>, ms: number): Table<H, O> => ({ ...t, since: t.since + ms, nextAt: t.nextAt === null ? null : t.nextAt + ms });
+const later = <H, O>(t: Table<H, O>, ms: number): Table<H, O> => ({ ...t, since: t.since + ms });
 
 /** Runs the same table as the server does, on this device. Its clocks stand still while the app is not on the screen. */
 function Running<H, O, A, V>({ def, initial }: { def: TableDef<H, O, A, V>; initial: TableRecord }) {

@@ -78,28 +78,10 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-export function CoachChoice() {
+/** Go's option that may change during a match. The same in the setup and in the menu. */
+export function PlacingChoice() {
   const { settings, update, t } = useSettings();
-  return (
-    <Choice<Settings['coach']> label={t('coach')} value={settings.coach} onChange={(coach) => update({ coach })}
-      options={[{ value: 'off', text: t('off') }, { value: 'hint', text: t('coachHint') }, { value: 'full', text: t('coachFull') }]} />
-  );
-}
-
-/** Go's display options that are safe to change during a match; shared by Settings and the in-game menu. */
-export function BoardOptions() {
-  const { settings, update, t } = useSettings();
-  return (
-    <>
-      <Choice<Settings['confirm']> label={t('confirmMove')} value={settings.confirm} onChange={(confirm) => update({ confirm })} options={[{ value: 'auto', text: t('confirmAuto') }, { value: 'on', text: t('on') }, { value: 'off', text: t('off') }]} />
-      <Choice label={t('coordinates')} value={settings.coordinates ? 'on' : 'off'} onChange={(v) => update({ coordinates: v === 'on' })} options={[{ value: 'on', text: t('on') }, { value: 'off', text: t('off') }]} />
-    </>
-  );
-}
-
-export function ThemeChoice() {
-  const { settings, update, t } = useSettings();
-  return <Choice<Settings['theme']> label={t('theme')} value={settings.theme} onChange={(theme) => update({ theme })} options={[{ value: 'classic', text: t('themeLight') }, { value: 'dark', text: t('themeDark') }]} />;
+  return <Choice<Settings['confirm']> label={t('confirmMove')} value={settings.confirm} onChange={(confirm) => update({ confirm })} options={[{ value: 'auto', text: t('confirmAuto') }, { value: 'on', text: t('on') }, { value: 'off', text: t('off') }]} />;
 }
 
 export function ScoreTable({ result }: { result: ScoreResult }) {

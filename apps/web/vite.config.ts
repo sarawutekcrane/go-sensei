@@ -97,7 +97,7 @@ function offlineShell(): Plugin {
       const files = readdirSync(outDir, { recursive: true, withFileTypes: true })
         .filter((f) => f.isFile() && f.name !== 'sw.js' && !f.name.endsWith('.map'))
         .map((f) => `${f.parentPath}/${f.name}`.slice(outDir.length + 1))
-        .filter((f) => !f.startsWith('engine/')) // Installed on request by engine-store.ts, not with the shell.
+        .filter((f) => !f.startsWith('engine/')) // Loaded by engine-store.ts when KataGo is needed, not with the shell.
         .sort();
       const hash = createHash('sha256');
       for (const f of files) hash.update(f).update(readFileSync(`${outDir}/${f}`));
@@ -119,6 +119,7 @@ function offlineShell(): Plugin {
       const packs = Object.fromEntries(Object.entries(games).map(([game, entry]) => [game, reach(entry)]));
       if (!packs.go) throw new Error('The Go pack was not found in the build');
       const packed = new Set(Object.values(packs).flat());
+      delete packs.go; // Go needs a connection: its files are neither in the shell nor kept for offline play.
       const url = (f: string) => base + (f === 'index.html' ? '' : f);
 
       const template = readFileSync(new URL('./src/sw.template.js', import.meta.url), 'utf8');

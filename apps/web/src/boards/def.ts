@@ -3,11 +3,9 @@ import type { BoardGame, Command, Outcome, Refusal, RoomView, Side } from '@go-s
 import type { GameId } from '../games.ts';
 import type { MessageKey } from '../messages.ts';
 import type { Rooms } from '../rooms.ts';
+import type { Level } from '../play-options.tsx';
 import type { Options } from './options.ts';
 
-export type Level = 1 | 2 | 3 | 4 | 5;
-export const LEVELS: readonly Level[] = [1, 2, 3, 4, 5];
-export type Look = 'classic' | 'wood' | 'modern';
 
 export type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
@@ -56,8 +54,8 @@ export interface BoardDef<S, M> {
   tally?: (state: S) => readonly [number, number];
   /** Something shown under the controls, such as the pieces taken so far. */
   Extra?: ComponentType<{ state: S; options: Options }>;
-  /** Display choices only this game has. */
-  toggles?: readonly { key: 'coords' | 'material'; label: MessageKey }[];
+  /** Choices only this game has. */
+  toggles?: readonly { key: 'material'; label: MessageKey }[];
   /** The opponent's name if it is a known engine. */
   engine?: string;
   /** Calls the side to move may make besides moving a piece. */

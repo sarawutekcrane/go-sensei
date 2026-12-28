@@ -1,29 +1,24 @@
 import { useId, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { columnLabel, pointLabel, starPoints, type BoardSize, type Color, type Point } from '@go-sensei/rules';
+import { pointLabel, starPoints, type BoardSize, type Color, type Point } from '@go-sensei/rules';
 
 interface Props {
   size: BoardSize;
   board: ArrayLike<number>;
   label: string;
-  coordinates?: boolean;
   lastMove?: Point | null;
   /** Stone awaiting confirmation. */
   ghost?: (Point & { color: Color }) | null;
   owner?: readonly (Color | null)[];
   dead?: ReadonlySet<number>;
   seki?: ReadonlySet<number>;
-  /** Points a lesson refers to. */
-  marks?: readonly Point[];
-  /** Moves the coach talks about, each with a letter. */
-  labels?: readonly (Point & { text: string })[];
   onPoint?: (p: Point) => void;
 }
 
 /** One board cell is one SVG unit; intersections sit on integer coordinates. */
-export function Board({ size, board, label, coordinates = true, lastMove, ghost, owner, dead, seki, marks, labels, onPoint }: Props) {
+export function Board({ size, board, label, lastMove, ghost, owner, dead, seki, onPoint }: Props) {
   const id = useId();
   const [cursor, setCursor] = useState<Point | null>(null);
-  const pad = coordinates ? 1.05 : 0.6;
+  const pad = 0.6; // The stones on the edge and the whole border fit.
   const min = -pad;
   const span = size - 1 + pad * 2;
 
@@ -72,16 +67,6 @@ export function Board({ size, board, label, coordinates = true, lastMove, ghost,
         <rect width={end} height={end} fill="none" strokeWidth="0.07" />
       </g>
       {starPoints(size).map((p) => <circle key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r="0.1" fill="var(--board-line)" />)}
-      {coordinates && (
-        <g className="board-coords" aria-hidden="true">
-          {lines.map((i) => (
-            <g key={i}>
-              <text x={i} y={-0.76}>{columnLabel(i)}</text><text x={i} y={end + 0.76}>{columnLabel(i)}</text>
-              <text x={-0.76} y={i}>{size - i}</text><text x={end + 0.76} y={i}>{size - i}</text>
-            </g>
-          ))}
-        </g>
-      )}
       {stones.map(({ c, i, x, y }) => (
         <g key={i} opacity={dead?.has(i) ? 0.38 : 1} data-stone={`${c === 1 ? 'B' : 'W'}-${pointLabel({ x, y }, size)}`}>
           <circle cx={x + 0.03} cy={y + 0.06} r="0.47" fill="#000" opacity="0.28" />
@@ -95,13 +80,6 @@ export function Board({ size, board, label, coordinates = true, lastMove, ghost,
         if (!o || (board[i] !== 0 && !dead?.has(i))) return null;
         return <rect key={i} x={x - 0.15} y={y - 0.15} width="0.3" height="0.3" fill={o === 'B' ? 'var(--stone-black)' : 'var(--stone-white)'} stroke="var(--stone-edge)" strokeWidth="0.03" />;
       })}
-      {marks?.map((p) => <circle key={`m${p.x}-${p.y}`} cx={p.x} cy={p.y} r="0.24" fill="var(--accent-strong)" stroke="var(--stone-white)" strokeWidth="0.05" data-testid="mark" />)}
-      {labels?.map((p) => (
-        <g key={`l${p.x}-${p.y}`} data-testid="label" data-point={pointLabel(p, size)}>
-          <circle cx={p.x} cy={p.y} r="0.42" fill="var(--accent-strong)" stroke="var(--board)" strokeWidth="0.06" />
-          <text className="board-label" x={p.x} y={p.y + 0.02}>{p.text}</text>
-        </g>
-      ))}
       {lastMove && <circle cx={lastMove.x} cy={lastMove.y} r="0.21" fill="none" stroke={markColor(board[lastMove.y * size + lastMove.x]!)} strokeWidth="0.08" data-testid="last-move" />}
       {ghost && (
         <g data-testid="ghost">

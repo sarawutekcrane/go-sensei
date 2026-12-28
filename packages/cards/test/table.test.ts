@@ -12,7 +12,7 @@ const ok = (t: T, seat: number, command: TableCommand<Action>, now = 0): T => {
   expect(out.refused).toBeNull();
   return out.table;
 };
-const sit = (t: T, id: string, now = 0) => rules.sit(t, id, null, now)!.table;
+const sit = (t: T, id: string) => rules.sit(t, id, null)!.table;
 const open = (people = 2, time: number | null = 20): T => {
   let t = newTable<Hand, Options>(OPTIONS, { time, grace: 60, speed: 'fast' }, 6);
   for (let i = 0; i < people; i++) t = sit(t, `person-${i}`);
@@ -34,7 +34,7 @@ describe('card tables', () => {
     expect(send(t, 0, { type: 'start' }).refused).toBe('not-now'); // One player is not enough.
     t = ok(t, 0, { type: 'bot', seat: 3, level: 2 });
     t = sit(t, 'second');
-    for (const c of [{ type: 'start' }, { type: 'bot', seat: 4, level: 1 }, { type: 'close' }, { type: 'hold', on: true }] as const) expect(send(t, 1, c).refused).toBe('not-host');
+    for (const c of [{ type: 'start' }, { type: 'bot', seat: 4, level: 1 }, { type: 'close' }] as const) expect(send(t, 1, c).refused).toBe('not-host');
     expect(send(t, 0, { type: 'bot', seat: 1, level: 1 }).refused).toBe('not-now'); // A person sits there.
     t = ok(t, 0, { type: 'start' });
     expect(t.hand!.players.map((p) => p.seat)).toEqual([0, 1, 3]);
@@ -59,13 +59,15 @@ describe('card tables', () => {
     expect(after.hand!.players.find((p) => p.seat === seat)!.folded).toBe(true);
   });
 
-  it('starts the next hand by itself, unless the host holds the table', () => {
-    let { t, now } = finish(ok(open(), 0, { type: 'start' }), 0);
-    expect(t.nextAt).toBe(now + poker.pause);
-    const held = ok(t, 0, { type: 'hold', on: true }, now);
-    expect(rules.due(held)).toBeNull();
-    t = rules.tick(t, t.nextAt!, secure);
-    expect([t.playing, t.hands]).toEqual([true, 2]);
+  it('deals the next hand only when the host starts it, however long that takes', () => {
+    const { t, now } = finish(ok(open(), 0, { type: 'start' }), 0);
+    expect([t.playing, rules.due(t)]).toEqual([false, null]);
+    expect(rules.tick(t, now + 86_400_000, secure)).toBe(t);
+    expect(rules.view(t, 1, 'CODE', () => true, now)).toMatchObject({ playing: false, ready: true, host: 0 });
+    expect(send(t, 1, { type: 'start' }).refused).toBe('not-host');
+    const next = ok(t, 0, { type: 'start' }, now);
+    expect([next.playing, next.hands]).toEqual([true, 2]);
+    expect(send(next, 0, { type: 'start' }).refused).toBe('not-now');
   });
 
   it('deals newcomers in with the next hand and keeps the chair of someone who leaves until the hand is over', () => {
@@ -78,7 +80,7 @@ describe('card tables', () => {
     ({ t, now } = finish(t, 0));
     expect(t.seats[0]).toBeNull();
     expect(t.seats[3]!.score).toBe(100);
-    t = rules.tick(t, t.nextAt!, secure);
+    t = ok(t, 1, { type: 'start' }, now);
     expect(t.hand!.players.map((p) => p.seat)).toEqual([1, 2, 3]);
     expect(now).toBeGreaterThan(0);
   });
@@ -102,7 +104,7 @@ describe('card tables', () => {
     let t = ok(ok(open(1), 0, { type: 'bot', seat: 1, level: 1 }), 0, { type: 'start' });
     t = ok(t, 0, { type: 'leave' });
     expect([t.closed, rules.due(t)]).toEqual([true, null]);
-    expect(rules.sit(t, 'x', null, 0)).toBeNull();
+    expect(rules.sit(t, 'x', null)).toBeNull();
   });
 
   it('refills free of charge between hands, and leaves out a player without chips', () => {
@@ -140,8 +142,9 @@ describe('card tables', () => {
     for (let n = 0; n < 15; n++) {
       ({ t, now } = playOut(t, now));
       expect(t.seats.reduce((a, s) => a + s!.score, 0)).toBe(600);
-      if (t.nextAt === null) break;
-      t = rules.tick(t, t.nextAt, secure);
+      const next = send(t, 0, { type: 'start' }, now);
+      if (next.refused) break; // The person has no chips left, or everybody else.
+      t = next.table;
     }
   });
 
@@ -155,6 +158,7 @@ describe('card tables', () => {
         n = 200;
         expect(t.seats[0]!.missed).toBe(0);
       }
+      if (!t.playing) t = ok(t, 0, { type: 'start' }, now); // Missed turns count on over several hands.
       now = Math.max(now, rules.due(t)!);
       t = rules.tick(t, now, secure);
       if (t.closed) break;
@@ -163,23 +167,22 @@ describe('card tables', () => {
   });
 
   it('deals no hand past its limit, and goes on when the limit is raised', () => {
-    let t = rules.allow(ok(open(1), 0, { type: 'bot', seat: 1, level: 1 }), 1, 0);
+    let t = rules.allow(ok(open(1), 0, { type: 'bot', seat: 1, level: 1 }), 1);
     t = ok(t, 0, { type: 'start' });
     let now = 0;
     ({ t, now } = playOut(t, now));
-    expect([t.nextAt, rules.view(t, 0, 'CODE', () => true, now).full]).toEqual([null, true]);
+    expect(rules.view(t, 0, 'CODE', () => true, now)).toMatchObject({ ready: false, full: true });
     expect(send(t, 0, { type: 'start' }).refused).toBe('not-now');
-    t = rules.allow(t, 1000, now);
-    expect(t.nextAt).toBe(now + poker.pause);
-    expect(ok(t, 0, { type: 'start' }, now).hands).toBe(2); // Alone with computer players nobody has to wait.
+    t = rules.allow(t, 1000);
+    expect(ok(t, 0, { type: 'start' }, now).hands).toBe(2);
   });
 
   it('lets computer players refill, but not play on among themselves', () => {
     const t = ok(ok(open(1), 0, { type: 'bot', seat: 1, level: 1 }), 0, { type: 'bot', seat: 2, level: 1 });
     const broke = (seat: number): T => ({ ...t, hands: 1, seats: t.seats.map((s, i) => (s && i === seat ? { ...s, score: 0 } : s)) });
-    expect(rules.allow(broke(1), 1000, 0).seats[1]!.score).toBe(100);
-    expect(rules.allow(broke(1), 1000, 0).nextAt).toBe(poker.pause);
-    expect(rules.allow(broke(0), 1000, 0).nextAt).toBeNull();
+    const ready = (seat: number) => rules.view(rules.allow(broke(seat), 1000), 0, '', () => true, 0).ready;
+    expect(rules.allow(broke(1), 1000).seats[1]!.score).toBe(100);
+    expect([ready(1), ready(0)]).toEqual([true, false]);
   });
 
   it('refuses bad settings and messages from the network', () => {

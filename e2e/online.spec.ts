@@ -32,7 +32,6 @@ async function startGame(browser: Browser, timed = false) {
 
 test('two players finish a game, with a reload in the middle and agreement on the score', async ({ browser }) => {
   const { black, white } = await startGame(browser);
-  for (const page of [black, white]) await expect(page.getByRole('button', { name: 'คำใบ้' })).toHaveCount(0); // No coach against a friend.
   await tap(white, 0, 0); // Not White's turn.
   await tap(black, 4, 4);
   await expect(stone(white, 'B-E5')).toBeVisible();

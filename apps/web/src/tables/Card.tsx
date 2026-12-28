@@ -56,7 +56,7 @@ export function PlayingCard({ card, small = false, dim = false }: { card: Card |
     );
   }
   const [rank, suit] = [rankOf(card), suitOf(card)];
-  const corner = <><text x="8.5" y="16">{RANKS[rank]}</text><Suit suit={suit} x={8.5} y={23} size={9} /></>;
+  const corner = <><text x="9.5" y="17">{RANKS[rank]}</text><Suit suit={suit} x={9} y={26.5} size={11.5} /></>;
   return (
     <svg className={`card ${suit === 1 || suit === 2 ? 'red' : 'black'} ${dim ? 'dim' : ''} ${small ? 'small' : ''}`} viewBox="0 0 60 84" role="img" aria-label={`${RANKS[rank]} ${t(SUIT_NAMES[suit]!)}`} data-card={card}>
       <rect className="paper" x="0.5" y="0.5" width="59" height="83" rx="6" />
@@ -64,8 +64,8 @@ export function PlayingCard({ card, small = false, dim = false }: { card: Card |
         <>
           {corner}<g transform="rotate(180 30 42)">{corner}</g>
           {rank === 12 ? <Suit suit={suit} x={30} y={42} size={28} />
-            : rank > 8 ? <><rect className="frame" x="17" y="9" width="26" height="66" rx="2" /><Figure rank={rank} /><g transform="rotate(180 30 42)"><Figure rank={rank} /></g></>
-              : PIPS[rank]!.map(([x, y], i) => <Suit key={i} suit={suit} x={30.5 + x * 9.5} y={42 + y * 27} size={12.5} turned={y > 0} />)}
+            : rank > 8 ? <><rect className="frame" x="18" y="9" width="24" height="66" rx="2" /><Figure rank={rank} /><g transform="rotate(180 30 42)"><Figure rank={rank} /></g></>
+              : PIPS[rank]!.map(([x, y], i) => <Suit key={i} suit={suit} x={30 + x * 7.5} y={42 + y * 26} size={10.5} turned={y > 0} />)}
         </>
       )}
     </svg>

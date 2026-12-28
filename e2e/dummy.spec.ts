@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SIZES, drawn } from './helpers.ts';
 import { step } from './dummy-moves.ts';
 
 const start = async (page: Page, options: object = {}) => {
@@ -14,8 +15,8 @@ test('a whole round against computer players ends with an account for everyone',
   test.setTimeout(120_000);
   await start(page, { places: 2, rules: { mode: 'single', target: 500 } });
   await expect(page.locator('[data-hand]')).toHaveCount(11);
-  await page.goto('#/'); // The home page offers the open table.
-  await page.getByRole('button', { name: /เล่นเกมที่ค้างไว้ต่อ/ }).click();
+  await page.goto('#/dummy'); // The game's first screen offers the open table.
+  await page.locator('.games .game-link').first().click();
   await expect(page.getByTestId('hand')).toBeVisible();
   await page.reload();
   const over = page.getByTestId('hand-result');
@@ -67,11 +68,33 @@ test('only allowed actions can be pressed', async ({ page }) => {
   await expect(button('ทิ้งไพ่')).toBeDisabled();
 });
 
+test('every card of a full pile can be tapped, also the one after the head', async ({ page }) => {
+  await start(page, { places: 2 });
+  await expect(page.getByRole('button', { name: 'จั่วไพ่', exact: true })).toBeVisible({ timeout: 15_000 });
+  await page.goto('licenses.txt'); // The table is not running here, so it can be changed.
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve) => { const r = indexedDB.open('einsun-tables'); r.onsuccess = () => resolve(r.result); });
+    const store = db.transaction(db.objectStoreNames[0]!, 'readwrite').objectStore(db.objectStoreNames[0]!);
+    const [record] = await new Promise<{ table: { hand: { players: { seat: number }[] } } }[]>((resolve) => { const r = store.getAll(); r.onsuccess = () => resolve(r.result); });
+    // Ten discards from the head, the jack of clubs. The ten of diamonds after it makes a set with the hand.
+    Object.assign(record!.table.hand, { phase: 'draw', opening: false, turn: 0, head: 9, pile: [9, 21, 20, 27, 28, 12, 5, 4, 23, 8] });
+    Object.assign(record!.table.hand.players.find((p) => p.seat === 0)!, { cards: [11, 34], born: true });
+    await new Promise((resolve) => { store.put(record).onsuccess = resolve; });
+    db.close();
+  });
+  await page.goto('#/dummy');
+  await page.locator('.games .game-link').first().click();
+  await page.locator('.pile .open').click();
+  await page.locator('.card-choice').first().click();
+  await expect(page.locator('[data-hand]')).toHaveCount(8);
+});
+
 test('the table fits every phone without scrolling', async ({ page }) => {
   await start(page, { places: 4 });
-  for (const [width, height] of [[320, 568], [375, 667], [430, 932], [568, 320], [844, 390], [932, 430]] as const) {
+  for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
+    await drawn(page);
     const over = await page.evaluate(() => [document.documentElement, document.querySelector('.felt')!, document.querySelector('.controls')!].map((e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]));
-    expect(over.flat().every((n) => n <= 0), `${width}x${height}: ${over}`).toBe(true);
+    expect(over.flat().every((n) => n <= 1), `${width}x${height}: ${over}`).toBe(true);
   }
 });

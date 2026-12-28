@@ -31,7 +31,7 @@ export function newGame(config: GameConfig): GameState {
   };
 }
 
-/** Starts from an arbitrary position, for lessons and tests. Rows run top to bottom: X black, O white, . empty. */
+/** Starts from an arbitrary position, for tests. Rows run top to bottom: X black, O white, . empty. */
 export function fromDiagram(rows: readonly string[], config: GameConfig, toPlay: Color = 'B'): GameState {
   const base = newGame(config);
   const { size } = config;

@@ -1,7 +1,7 @@
 import type { Result, Side } from '@go-sensei/board';
 import type { GameId } from '../games.ts';
 import { createStore } from '../store.ts';
-import type { Level } from './def.ts';
+import type { Level } from '../play-options.tsx';
 
 /** A game on this device, against the AI or between two people. */
 export interface BoardRecord {

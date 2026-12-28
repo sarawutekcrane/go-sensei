@@ -1,14 +1,21 @@
 # Owner feedback register
-One table per game. The owner sends a consolidated list after all games are delivered (P1.4); anything reported earlier is noted here too. Critical faults are fixed at once.
+Anything the owner reports after testing. Critical faults are fixed at once.
 
-Kinds: bug, differs from a requirement, usability, new wish. States: open, fixed, declined with a reason.
+Kinds: bug, differs from a requirement, usability, new wish. States: open, fixed (released, waiting for the owner to look), accepted, declined with a reason.
 
-| Game | Released | Feedback | Kind | State |
+## 28 December 2026
+The decisions are P2.1 to P2.11 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
+
+| No. | Games | Feedback | Kind | State |
 |---|---|---|---|---|
-| Go | before 26 Dec 2026 | none yet | | |
-| Othello | 26 Dec 2026 | none yet | | |
-| Thai checkers | 26 Dec 2026 | none yet | | |
-| Makruk | 26 Dec 2026 | none yet | | |
-| Chess | 26 Dec 2026 | none yet | | |
-| Poker | 26 Dec 2026 | none yet | | |
-| Thai Dummy | 26 Dec 2026 | none yet | | |
+| 1 | Poker, Thai Dummy | Table too narrow in landscape, cards too small | usability | fixed |
+| 2 | All | Flicker after turning the phone; one tap needed before it reacts | bug | likely causes removed; it could not be reproduced here, so it needs a look on the owner's phone |
+| 3 | Go | Remove all coaching | new wish | fixed |
+| 4 | Go | Remove lessons, puzzles, offline mode and install; KataGo loads by itself | new wish | fixed |
+| 5 | All | Settings differ from game to game and repeat the app's | usability | fixed |
+| 6 | Board games | Remove coordinates, larger boards | new wish | fixed |
+| 7 | Board games | The switch for legal moves does not work everywhere | bug | fixed |
+| 8 | Poker | Start the next hand by hand | new wish | fixed |
+| 9 | All | Swipe back to all games | new wish | fixed |
+| 10 | All | A match must fit the screen without scrolling | bug | fixed |
+| 11 | Home page | Icons in a set order, without descriptions | new wish | fixed |

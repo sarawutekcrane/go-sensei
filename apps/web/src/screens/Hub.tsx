@@ -1,95 +1,60 @@
 import { useEffect, useState } from 'react';
 import { CAN_SIGN_IN, useMember } from '../account/auth.ts';
-import { boardGames, type BoardRecord } from '../boards/records.ts';
+import { boardGames } from '../boards/records.ts';
 import { GameIcon } from '../GameIcon.tsx';
 import { GAMES, type GameId } from '../games.ts';
 import { useOnline } from '../pwa.ts';
 import { go } from '../router.ts';
-import { tableGames, type TableRecord } from '../tables/records.ts';
+import { tableGames } from '../tables/records.ts';
 import { useSettings } from '../settings.tsx';
-import { listGames, type GameRecord } from '../storage.ts';
+import { listGames } from '../storage.ts';
 
-/** The latest unfinished Go game. Read without the rules engine, which belongs to the Go pack. */
-function useGoGame() {
-  const [game, setGame] = useState<GameRecord | null>(null);
+/** Games with something unfinished on this device. Each game's own first screen continues it. */
+function useUnfinished(): ReadonlySet<GameId> {
+  const [games, setGames] = useState<ReadonlySet<GameId>>(new Set());
   useEffect(() => {
     let live = true;
-    listGames().then((all) => { if (live) setGame(all.find((g) => !g.result && !g.imported) ?? null); }, () => undefined);
+    const found = Promise.all([
+      listGames().then((all): GameId[] => (all.some((g) => !g.result && !g.imported) ? ['go'] : []), () => []),
+      boardGames.list().then((all) => all.filter((g) => !g.result).map((g) => g.game), () => []),
+      tableGames.list().then((all) => all.filter((g) => !g.table.closed).map((g) => g.game), () => []),
+    ]);
+    void found.then((all) => { if (live) setGames(new Set(all.flat())); });
     return () => { live = false; };
   }, []);
-  return game;
-}
-
-/** The latest unfinished game of each board game other than Go. */
-function useBoardGames() {
-  const [games, setGames] = useState<BoardRecord[]>([]);
-  useEffect(() => {
-    let live = true;
-    boardGames.list().then((all) => { if (live) setGames(all.filter((g) => !g.result)); }, () => undefined);
-    return () => { live = false; };
-  }, []);
-  return (id: GameId) => games.find((g) => g.game === id);
-}
-
-/** The latest open table of each card game on this device. */
-function useTables() {
-  const [tables, setTables] = useState<TableRecord[]>([]);
-  useEffect(() => {
-    let live = true;
-    tableGames.list().then((all) => { if (live) setTables(all.filter((g) => !g.table.closed)); }, () => undefined);
-    return () => { live = false; };
-  }, []);
-  return (id: GameId) => tables.find((g) => g.game === id);
+  return games;
 }
 
 export function Hub() {
   const { t } = useSettings();
   const member = useMember();
   const online = useOnline();
-  const current = useGoGame();
-  const boards = useBoardGames();
-  const tables = useTables();
+  const unfinished = useUnfinished();
   return (
     <main className="home hub">
       <header>
-        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="56" height="56" />
-        <div><h1>EinsUn Game Center</h1><p>{t('hubTagline')}</p></div>
+        <h1>EinsUn Game Center</h1>
+        <button className="btn icon" aria-label={t('settings')} onClick={() => go('settings')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" /><circle cx="12" cy="12" r="6.6" /></svg>
+        </button>
       </header>
-      <ul className="game-cards">
-        {GAMES.filter((g) => g.open).map(({ id, name, about }) => (
+      <ul className="game-grid">
+        {GAMES.filter((g) => g.open).map(({ id, name }) => (
           <li key={id}>
-            <button className="game-card" onClick={() => go(id)}>
-              <GameIcon id={id} /><span><strong>{t(name)}</strong><small>{t(about)}</small></span><span aria-hidden="true">›</span>
+            <button className="game-tile" onClick={() => go(id)}>
+              <span className="tile-art"><GameIcon id={id} />{unfinished.has(id) && <i className="badge" role="img" aria-label={t('hasGame')} />}</span>
+              <strong>{t(name)}</strong>
             </button>
-            {id === 'go' && current && (
-              <button className="btn resume" onClick={() => go(`game/${current.id}`)}>
-                {t('continueGame')} <small>{current.config.size}×{current.config.size} · {t('moveNo', { n: current.actions.length + 1 })}</small>
-              </button>
-            )}
-            {[boards(id)].map((g) => g && (
-              <button key={g.id} className="btn resume" onClick={() => go(`${id}/game/${g.id}`)}>
-                {t('continueGame')} <small>{g.ai ? 'AI' : t('localTwo')} · {t('moveNo', { n: g.moves.length + 1 })}</small>
-              </button>
-            ))}
-            {[tables(id)].map((g) => g && (
-              <button key={g.id} className="btn resume" onClick={() => go(`${id}/game/${g.id}`)}>
-                {t('continueGame')} <small>{t('handNo', { n: Math.max(1, g.table.hands) })}</small>
-              </button>
-            ))}
           </li>
         ))}
       </ul>
-      {GAMES.some((g) => !g.open) && <section>
-        <h2 className="list-title">{t('comingSoon')}</h2>
-        <ul className="soon">
-          {GAMES.filter((g) => !g.open).map(({ id, name, about }) => <li key={id}><GameIcon id={id} /><span><strong>{t(name)}</strong><small>{t(about)}</small></span></li>)}
-        </ul>
-      </section>}
-      <nav className="menu">
-        {CAN_SIGN_IN && <button onClick={() => go('account')}><span>{t(member ? 'account' : 'signInTitle')}</span><span aria-hidden="true">›</span></button>}
-        {member && <button onClick={() => go('friends')}><span>{t('friends')}</span><span aria-hidden="true">›</span></button>}
-        {CAN_SIGN_IN && <button onClick={() => go('ranking')}><span>{t('leaderboard')}</span><span aria-hidden="true">›</span></button>}
-        <button onClick={() => go('settings')}><span>{t('settings')}</span><span aria-hidden="true">›</span></button></nav>
+      {CAN_SIGN_IN && (
+        <nav className="menu">
+          <button onClick={() => go('account')}><span>{t(member ? 'account' : 'signInTitle')}</span><span aria-hidden="true">›</span></button>
+          {member && <button onClick={() => go('friends')}><span>{t('friends')}</span><span aria-hidden="true">›</span></button>}
+          <button onClick={() => go('ranking')}><span>{t('leaderboard')}</span><span aria-hidden="true">›</span></button>
+        </nav>
+      )}
       {!online && <p className="note">{t('offlineNow')}</p>}
     </main>
   );

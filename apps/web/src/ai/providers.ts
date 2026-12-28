@@ -1,21 +1,51 @@
 import { PROFILES, deadFromOwnership, planFor, positionQuery, selectMove, type EngineId, type KataGoQuery, type KataGoReply, type MoveRequest, type OpponentMove, type OpponentProvider } from '@go-sensei/ai';
 import { replay, type Action, type GameConfig } from '@go-sensei/rules';
 import { KATAGO } from './engine-manifest.ts';
-import { readEngine } from './engine-store.ts';
+import { loadEngine } from './engine-store.ts';
 import type { KataGoIn, KataGoOut, LightIn, LightOut } from './protocol.ts';
 
 const aborted = () => new DOMException('Cancelled', 'AbortError');
 let nextId = 1;
+
+/** Whether KataGo can play yet. `loading` carries the share of its files that is here. */
+export type EngineState = { phase: 'idle' | 'starting' | 'ready' | 'failed' } | { phase: 'loading'; share: number };
 
 class LocalKataGoProvider implements OpponentProvider {
   readonly id = 'katago';
   readonly name = KATAGO.name;
   readonly version = KATAGO.version;
   private worker: Promise<Worker> | null = null;
+  state: EngineState = { phase: 'idle' };
+  private listeners = new Set<() => void>();
+
+  readonly watch = (changed: () => void) => {
+    this.listeners.add(changed);
+    return () => void this.listeners.delete(changed);
+  };
+
+  private report(state: EngineState) {
+    this.state = state;
+    this.listeners.forEach((l) => l());
+  }
+
+  /** Loads the engine ahead of its first move. A failure shows in `state`; the next move tries again. */
+  prepare() {
+    this.start().catch(() => undefined);
+  }
 
   private start(): Promise<Worker> {
-    this.worker ??= (async () => {
-      const files = await readEngine();
+    if (this.worker) return this.worker;
+    // A load that was stopped meanwhile no longer says anything about the engine.
+    const report = (state: EngineState) => { if (this.worker === mine) this.report(state); };
+    const mine: Promise<Worker> = (async () => {
+      await Promise.resolve();
+      let percent = -1;
+      const files = await loadEngine((share) => {
+        if (Math.floor(share * 100) === percent) return;
+        percent = Math.floor(share * 100);
+        report({ phase: 'loading', share });
+      });
+      report({ phase: 'starting' });
       const worker = new Worker(new URL('./katago.worker.ts', import.meta.url), { type: 'module' });
       try {
         await new Promise<void>((resolve, reject) => {
@@ -29,18 +59,24 @@ class LocalKataGoProvider implements OpponentProvider {
       }
       worker.onmessage = null;
       worker.onerror = null;
+      report({ phase: 'ready' });
       return worker;
-    })().catch((e: unknown) => {
-      this.worker = null; // Allow a retry after repair.
-      throw e;
+    })();
+    this.worker = mine;
+    this.report({ phase: 'loading', share: 0 });
+    mine.catch(() => {
+      if (this.worker !== mine) return;
+      this.worker = null; // The next move, or the player, tries again.
+      this.report({ phase: 'failed' });
     });
-    return this.worker;
+    return mine;
   }
 
-  /** Frees the engine's memory; the installed files stay. */
+  /** Frees the engine's memory; its files stay on the device. */
   stop() {
     this.worker?.then((w) => w.terminate(), () => undefined);
     this.worker = null;
+    this.report({ phase: 'idle' });
   }
 
   async search(query: KataGoQuery, budgetMs: number, signal: AbortSignal): Promise<{ reply: KataGoReply; ms: number }> {
@@ -92,7 +128,8 @@ class LocalKataGoProvider implements OpponentProvider {
   }
 }
 
-class LightweightOfflineProvider implements OpponentProvider {
+/** Takes over on a device where KataGo cannot run. */
+class LightweightProvider implements OpponentProvider {
   readonly id = 'light';
   readonly name = 'Go Sensei Light';
   readonly version = '1';
@@ -119,5 +156,5 @@ class LightweightOfflineProvider implements OpponentProvider {
 }
 
 export const katago = new LocalKataGoProvider();
-const light = new LightweightOfflineProvider();
+const light = new LightweightProvider();
 export const providerFor = (id: EngineId): OpponentProvider => (id === 'katago' ? katago : light);

@@ -36,7 +36,7 @@ export function Result({ record, state, children }: { record: GameRecord; state:
         <p className="help">{config.size}×{config.size} · {t(config.rules)} · {t('rowKomi')} {config.komi}{config.time && ` · ${timeText(config.time)}`}{record.ai && ` · ${record.ai.engine === 'katago' ? 'KataGo' : t('lightName')} ${t('level')} ${record.ai.level}${record.ai.first ? ` (${t('startedWithKataGo')})` : ''}`}</p>
         {children}
         <div className="result-board">
-          <Board size={config.size} board={state.board} coordinates={false} label={t('finalBoard')} owner={count?.owner}
+          <Board size={config.size} board={state.board} label={t('finalBoard')} owner={count?.owner}
             dead={marks ? new Set(marks.dead) : undefined} seki={marks ? new Set(marks.seki) : undefined} />
         </div>
         {count && <ScoreTable result={count} />}

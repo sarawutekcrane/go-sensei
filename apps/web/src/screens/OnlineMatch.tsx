@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { opponent, pointLabel, replay, score, whyIllegal, type Color, type Point } from '@go-sensei/rules';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { opponent, replay, score, whyIllegal, type Color, type Point } from '@go-sensei/rules';
 import { ANSWER, AWAY, undoFor, type Command, type OfferKind, type RoomView } from '@go-sensei/online';
 import { Board } from '../Board.tsx';
+import { playSound, vibrate } from '../effects.ts';
 import { Clocks, useTimeText } from '../Clock.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
 import type { MessageKey } from '../messages.ts';
@@ -33,6 +34,17 @@ export function OnlineMatch({ code, token }: { code: string; token: string }) {
   const { t } = useSettings();
   const { send, ...connection } = rooms.useRoom(code, token);
   const { room, status } = connection;
+  const { settings } = useSettings();
+  const seen = useRef<{ moves: number; over: boolean } | null>(null);
+  const [moves, over] = [room?.actions.length, !!room?.result];
+  useEffect(() => {
+    if (moves === undefined) return;
+    const before = seen.current;
+    seen.current = { moves, over };
+    if (!before || (moves <= before.moves && over === before.over)) return;
+    if (settings.sound) playSound(over ? 'end' : 'move');
+    if (settings.vibrate) vibrate();
+  }, [moves, over]);
   if (status === 'gone' || status === 'denied') return <RoomGone route="online" onRemove={() => rooms.forget(code)} />;
   if (!room) return <Page back="online" title={t('playFriend')}><p className="help" role="status">{t('connecting')}</p></Page>;
   if (room.result) return <Finished room={room} />;
@@ -127,19 +139,19 @@ function Playing({ room, state, connection, send }: StateProps) {
     else if (preview && !(ghost?.x === p.x && ghost.y === p.y)) setGhost(p);
     else place(p);
   };
-  const last = state.lastMove ? t('lastWas', { p: pointLabel(state.lastMove, size) }) : state.passes > 0 ? t(myTurn ? 'friendPassed' : 'lastPass') : '';
+  const last = state.passes > 0 ? t(myTurn ? 'friendPassed' : 'lastPass') : '';
   const moves = state.actions.filter((a) => a.type !== 'resume').length;
 
   return (
     <MatchLayout state={state} names={names} turn={state.toPlay} clocks={time && clock && <Clocks control={time} clock={clock} turn={state.toPlay} since={clock.running ? at : null} />} board={
-      <Board size={size} board={state.board} label={t('boardLabel', { n: size })} coordinates={settings.coordinates} lastMove={state.lastMove}
+      <Board size={size} board={state.board} label={t('boardLabel', { n: size })} lastMove={state.lastMove}
         ghost={shown && { x: shown.x, y: shown.y, color: you }} onPoint={onPoint} />
     } tools={(zoom) => (
       <>
         <button className="btn" disabled={!ready || !myTurn} onClick={() => send({ type: 'pass' })}>{t('pass')}</button>
         {!room.matched?.ranked && <button className="btn" disabled={!ready || !!room.offer || !undoFor(state, you)} onClick={() => send({ type: 'offer', what: 'undo' })}>{t('askUndo')}</button>}
         {size > 9 && <ZoomButtons zoom={zoom} />}
-        {preview && <button className="btn primary place" disabled={!ghost || !ready} onClick={() => ghost && place(ghost)}>{t('place', { p: ghost ? pointLabel(ghost, size) : '–' })}</button>}
+        {preview && <button className="btn primary place" disabled={!ghost || !ready} onClick={() => ghost && place(ghost)}>{t('place')}</button>}
       </>
     )} menu={(close) => (
       <>
@@ -166,14 +178,14 @@ function Playing({ room, state, connection, send }: StateProps) {
 }
 
 function Counting({ room, state, connection, send }: StateProps) {
-  const { t, settings } = useSettings();
+  const { t } = useSettings();
   const [tool, setTool] = useState<'dead' | 'seki'>('dead');
   const { config: { size, rules }, marks, accepted, you } = room;
   const result = useMemo(() => score(state, marks), [state, marks]);
   const ready = connection.status === 'open' && !connection.pending;
   return (
     <MatchLayout variant="flow" state={state} names={useNames(room)} title={t('scoringTitle')} board={
-      <Board size={size} board={state.board} label={t('scoringTitle')} coordinates={settings.coordinates} owner={result.owner} dead={new Set(marks.dead)} seki={new Set(marks.seki)}
+      <Board size={size} board={state.board} label={t('scoringTitle')} owner={result.owner} dead={new Set(marks.dead)} seki={new Set(marks.seki)}
         onPoint={(p) => ready && state.board[p.y * size + p.x] !== 0 && send({ type: 'mark', kind: tool, point: p.y * size + p.x })} />
     }>
       <Notices room={room} connection={connection} send={send} />
