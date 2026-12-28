@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SIZES, drawn } from './helpers.ts';
+import { SIZES, drawn, myTurn } from './helpers.ts';
 
 const square = (page: Page, name: string) => page.locator(`.square[data-at="${'ABCDEFGH'.indexOf(name[0]!) + (Number(name[1]) - 1) * 8}"]`);
 const discs = async (page: Page) => [await page.locator('.disc.B').count(), await page.locator('.disc.W').count()];
@@ -48,13 +48,13 @@ test('the AI answers without a network, takes back with the player, and resignin
   await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
   await square(page, 'D3').click();
   await expect(page.locator('.disc')).toHaveCount(6);
-  await expect(page.getByText('ตาของคุณ')).toBeVisible();
+  await expect(myTurn(page)).toBeVisible();
   await page.getByRole('button', { name: 'ย้อน' }).click();
   await expect(page.locator('.disc')).toHaveCount(4);
   await page.getByRole('button', { name: 'เมนู' }).click();
   await page.getByRole('button', { name: 'ยอมแพ้' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'ยอมแพ้' }).click();
-  await expect(page.getByTestId('result')).toContainText('คุณแพ้');
+  await expect(page.getByTestId('result')).toContainText(/ผู้ทดสอบ( \d)? แพ้/);
 });
 
 test('playing White, the AI moves first; its level adapts after two losses in a row', async ({ page }) => {
@@ -66,7 +66,7 @@ test('playing White, the AI moves first; its level adapts after two losses in a 
   await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
   for (const again of [true, false]) {
     await expect(page.locator('.disc')).toHaveCount(5);
-    await expect(page.getByText('ตาของคุณ')).toBeVisible();
+    await expect(myTurn(page)).toBeVisible();
     await page.getByRole('button', { name: 'เมนู' }).click();
     await page.getByRole('button', { name: 'ยอมแพ้' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'ยอมแพ้' }).click();

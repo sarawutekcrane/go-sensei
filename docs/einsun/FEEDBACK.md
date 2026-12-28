@@ -21,3 +21,5 @@ The decisions are P2.1 to P2.11 and P4 in [OWNER_DECISIONS.md](OWNER_DECISIONS.m
 | 11 | Home page | Icons in a set order, without descriptions | new wish | fixed |
 | 12 | Board games | In landscape the board is at the left with too little space above it and unused space beside it | usability | fixed |
 | 13 | Thai Pok Deng | Cards are turned up by hand, and the round waits for everyone | rule change | fixed |
+| 14 | Thai Pok Deng | The host can change the dealer while the table goes on | rule change | fixed |
+| 15 | All | The nickname instead of "คุณ" / "You" | usability | fixed |

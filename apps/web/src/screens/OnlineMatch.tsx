@@ -7,6 +7,7 @@ import { clockFaces, useTimeText } from '../Clock.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
 import type { MessageKey } from '../messages.ts';
 import { rooms, type Connection } from '../online.ts';
+import { sideNames, useMyName } from '../nickname.tsx';
 import { go } from '../router.ts';
 import { useSettings } from '../settings.tsx';
 import { loadGame, saveGame, type GameRecord } from '../storage.ts';
@@ -53,13 +54,14 @@ export function OnlineMatch({ code, token }: { code: string; token: string }) {
 }
 
 function Waiting({ room, online }: { room: RoomView; online: boolean }) {
+  const me = useMyName();
   const { t } = useSettings();
   const name = useColorName();
   const timeText = useTimeText();
   const { size, rules, komi, handicap, time } = room.config;
   return (
     <WaitingRoom game="go" code={room.code} online={online} link={rooms.link(room.code)} route="online"
-      details={`${size}×${size} · ${t(rules)} · ${t('rowKomi')} ${komi}${handicap > 0 ? ` · ${t('handicap')} ${handicap}` : ''} · ${time ? timeText(time) : t('noTimeLimit')} · ${t('youPlay', { c: name(room.you) })}`} />
+      details={`${size}×${size} · ${t(rules)} · ${t('rowKomi')} ${komi}${handicap > 0 ? ` · ${t('handicap')} ${handicap}` : ''} · ${time ? timeText(time) : t('noTimeLimit')} · ${t('youPlay', { n: room.me ?? me, c: name(room.you) })}`} />
   );
 }
 
@@ -105,10 +107,12 @@ function Live(props: LiveProps) {
 }
 type StateProps = LiveProps & { state: ReturnType<typeof usePosition> };
 
-const useNames = ({ you, rival, matched }: RoomView): Record<Color, string> => {
+const useNames = ({ you, me, rival, matched }: RoomView): Record<Color, string> => {
   const { t } = useSettings();
+  const nickname = useMyName();
   const other = rival ? `${rival.name}${rival.rating ? ` ${rival.rating}` : ''}` : t(matched ? 'otherPlayer' : 'friend');
-  return { [you]: t('you'), [opponent(you)]: other } as Record<Color, string>;
+  const [B, W] = sideNames(you === 'B' ? 0 : 1, me ?? nickname, other);
+  return { B, W };
 };
 
 function Playing({ room, state, connection, send }: StateProps) {
@@ -139,7 +143,7 @@ function Playing({ room, state, connection, send }: StateProps) {
     else if (preview && !(ghost?.x === p.x && ghost.y === p.y)) setGhost(p);
     else place(p);
   };
-  const last = state.passes > 0 ? t(myTurn ? 'friendPassed' : 'lastPass') : '';
+  const last = state.passes > 0 ? t('namePassed', { c: names[opponent(state.toPlay)] }) : '';
   const moves = state.actions.filter((a) => a.type !== 'resume').length;
 
   return (
@@ -163,7 +167,7 @@ function Playing({ room, state, connection, send }: StateProps) {
       <div className="status" role="status">
         {message || refused ? <p className="alert">{t(message ?? 'moveRefused')}</p> : (
           <>
-            <strong><StoneIcon color={state.toPlay} />{t(pending ? 'sending' : myTurn ? 'yourTurn' : room.matched || room.rival ? 'otherTurn' : 'friendTurn')}</strong>
+            <strong><StoneIcon color={state.toPlay} />{pending ? t('sending') : t('turnIs', { c: names[state.toPlay] })}</strong>
             <span>{t('moveNo', { n: moves + 1 })}{last && ` · ${last}`}</span>
           </>
         )}
@@ -182,18 +186,20 @@ function Counting({ room, state, connection, send }: StateProps) {
   const [tool, setTool] = useState<'dead' | 'seki'>('dead');
   const { config: { size, rules }, marks, accepted, you } = room;
   const result = useMemo(() => score(state, marks), [state, marks]);
+  const names = useNames(room);
+  const both = { c: names[you], o: names[opponent(you)] };
   const ready = connection.status === 'open' && !connection.pending;
   return (
-    <MatchLayout variant="flow" state={state} you={you} names={useNames(room)} title={t('scoringTitle')} board={
+    <MatchLayout variant="flow" state={state} you={you} names={names} title={t('scoringTitle')} board={
       <Board size={size} board={state.board} label={t('scoringTitle')} owner={result.owner} dead={new Set(marks.dead)} seki={new Set(marks.seki)}
         onPoint={(p) => ready && state.board[p.y * size + p.x] !== 0 && send({ type: 'mark', kind: tool, point: p.y * size + p.x })} />
     } actions={<>
-      <button className="btn primary" disabled={!ready || accepted[you]} onClick={() => send({ type: 'accept' })}>{t(accepted[you] ? 'youAccepted' : 'acceptScore')}</button>
+      <button className="btn primary" disabled={!ready || accepted[you]} onClick={() => send({ type: 'accept' })}>{t(accepted[you] ? 'nameAccepted' : 'acceptScore', both)}</button>
       <p className="help">{t('scoringDispute')}</p>
       <button className="btn" disabled={!ready} onClick={() => send({ type: 'resume' })}>{t('resume')}</button>
     </>}>
       <Notices room={room} connection={connection} send={send} />
-      <p className="help" role="status">{t(accepted[opponent(you)] ? 'friendAccepted' : accepted[you] ? 'waitAccept' : 'onlineScoringHelp')}</p>
+      <p className="help" role="status">{t(accepted[opponent(you)] ? 'friendAccepted' : accepted[you] ? 'waitAccept' : 'onlineScoringHelp', both)}</p>
       {rules === 'japanese' && (
         <>
           <div className="row">

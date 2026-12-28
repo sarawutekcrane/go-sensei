@@ -94,6 +94,27 @@ test('a drawn card is turned up by hand too', async ({ page }) => {
   await expect(over(page)).toBeVisible({ timeout: 10_000 });
 });
 
+test('the dealer can be changed in the middle of a round for the next one', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await start(page, { places: 4 });
+  await turn(page);
+  const mark = (seat: number) => page.getByTestId(`seat-${seat}`).getByRole('img', { name: 'เจ้ามือ' });
+  await expect(mark(0)).toBeVisible();
+  await button(page, 'เมนู').click();
+  await button(page, 'เปลี่ยนเจ้ามือ').click();
+  await expect(page.getByText('เจ้ามือตอนนี้: ผู้ทดสอบ')).toBeVisible();
+  await button(page, 'AI 3').click();
+  await expect(page.getByText('เจ้ามือมือต่อไป: AI 3')).toBeVisible();
+  await expect(mark(0)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('เจ้ามือมือต่อไป: AI 3')).toBeVisible();
+  await button(page, 'อยู่').click();
+  await expect(over(page)).toContainText('เจ้ามือ');
+  await button(page, 'เริ่มมือต่อไป').click();
+  await expect(mark(2)).toBeVisible();
+  await expect(page.getByText(/เจ้ามือมือต่อไป/)).toHaveCount(0);
+});
+
 test('a player who is not the dealer has two buttons that stay in place, and the round goes on after staying', async ({ page }) => {
   await start(page, {}, { dealer: 1 });
   await turn(page);
@@ -147,7 +168,10 @@ test('a table whose dealer could not pay everyone is refused, and a time of one�
 });
 
 test('eight at the table fit every phone, during a round and after it', async ({ page }) => {
-  await start(page, { places: 8 }, { stack: 100_000 }); // Long numbers need the most room.
+  await page.goto('');
+  await page.evaluate(() => localStorage.setItem('einsun-nickname', 'WWWWWWWW'));
+  await page.reload();
+  await start(page, { places: 8 }, { stack: 100_000 }); // Long numbers and the widest name need the most room.
   const fits = async (when: string) => {
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height });
@@ -159,7 +183,9 @@ test('eight at the table fit every phone, during a round and after it', async ({
           return r.left < felt.left - 1 || r.right > felt.right + 1 || r.top < felt.top - 1 || r.bottom > felt.bottom + 1;
         }).length;
         const seats = [...document.querySelectorAll('.poker-seat')].map((e) => e.getBoundingClientRect());
-        const overlap = seats.some((a, i) => seats.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
+        const text = document.querySelector('.own .seat-text')!.getBoundingClientRect();
+        const covered = [...document.querySelectorAll('.own .card')].some((c) => c.getBoundingClientRect().left < text.right - 1);
+        const overlap = covered || seats.some((a, i) => seats.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
         return { out, overlap, scroll: document.documentElement.scrollHeight - innerHeight };
       });
       expect(wrong, `${when} at ${width}x${height}`).toEqual({ out: 0, overlap: false, scroll: 0 });

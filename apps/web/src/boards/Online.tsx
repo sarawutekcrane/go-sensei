@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_MATCHES, other, positions, undoLength, type Command, type OfferKind, type RoomView, type Side } from '@go-sensei/board';
 import type { MessageKey } from '../messages.ts';
+import { sideNames, useMyName } from '../nickname.tsx';
 import { go } from '../router.ts';
 import { RoomGone, RoomScreens, WaitingRoom } from '../screens/Rooms.tsx';
 import { useSettings } from '../settings.tsx';
@@ -23,13 +24,14 @@ function OnlineBoard<S, M>({ def, code, token }: { def: BoardDef<S, M>; code: st
   const { t } = useSettings();
   const { send, ...connection } = def.rooms.useRoom(code, token);
   const { room, status } = connection;
+  const me = useMyName();
   const route = `${def.id}/online`;
   if (status === 'gone' || status === 'denied') return <RoomGone route={route} onRemove={() => def.rooms.forget(code)} />;
   if (!room) return <Page back={route} title={t('playFriend')}><p className="help" role="status">{t('connecting')}</p></Page>;
   const { time } = room.settings;
   if (!room.seated) {
     return <WaitingRoom game={def.id} code={code} online={status === 'open'} link={def.rooms.link(code)} route={route}
-      details={`${t(def.name)} · ${time ? t('minutes', { n: time / 60 }) : t('noTimeLimit')} · ${t('youPlay', { c: t(def.sides[room.you]) })}`} />;
+      details={`${t(def.name)} · ${time ? t('minutes', { n: time / 60 }) : t('noTimeLimit')} · ${t('youPlay', { n: room.me ?? me, c: t(def.sides[room.you]) })}`} />;
   }
   return <Live def={def} room={room} send={send} connection={connection} />;
 }
@@ -51,6 +53,7 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
 }) {
   const { t, settings: app, still } = useSettings();
   const { options, change } = useOptions(def.id);
+  const me = useMyName();
   const [message, setMessage] = useState<MessageKey | null>(null);
   const [resigning, setResigning] = useState(false);
   const [turned, setTurned] = useState(false);
@@ -80,7 +83,7 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
     }
   }, [count, !!result, room.match]);
 
-  const names = ([0, 1] as const).map((s) => (s === you ? t('you') : room.rival ? `${room.rival.name}${room.rival.rating ? ` ${room.rival.rating}` : ''}` : t('otherPlayer'))) as [string, string];
+  const names = sideNames(you, room.me ?? me, room.rival ? `${room.rival.name}${room.rival.rating ? ` ${room.rival.rating}` : ''}` : t('otherPlayer'));
   const running = !!clock?.running && !guess;
   const about = `${settings.ranked ? 'Ranked · ' : ''}${t('roomCode')} ${room.code} · ${settings.time ? t('minutes', { n: settings.time / 60 }) : t('noTimeLimit')}`;
   const trouble = status !== 'open' ? <p className="notice" role="alert">{t(clock?.running ? 'reconnectingTimed' : 'reconnecting')}</p>
@@ -126,14 +129,14 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
       {result ? (
         <>
           {request}
-          <ResultPanel def={def} state={state} result={result} you={you} duration={room.duration} />
+          <ResultPanel def={def} state={state} result={result} you={you} names={names} duration={room.duration} />
           {typeof room.change === 'number' && <p className="good">{t('rating')} {room.change > 0 ? '+' : ''}{room.change}</p>}
           {trouble}
         </>
       ) : (
         <>
           <div className="status" role="status">
-            {message || (refused && !pending) ? <p className="alert">{t(message ?? 'moveRefused')}</p> : <><strong><def.Piece side={turn} />{t(pending ? 'sending' : turn === you ? 'yourTurn' : 'otherTurn')}</strong><span>{def.facts(state, t)}</span></>}
+            {message || (refused && !pending) ? <p className="alert">{t(message ?? 'moveRefused')}</p> : <><strong><def.Piece side={turn} />{pending ? t('sending') : t('turnIs', { c: names[turn] })}</strong><span>{def.facts(state, t)}</span></>}
           </div>
           <p className="board-notice" role="status">{def.notice(state, t)}</p>
           {trouble}

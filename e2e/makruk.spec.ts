@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SIZES, drawn } from './helpers.ts';
+import { SIZES, drawn, myTurn } from './helpers.ts';
 import { at, play } from './moves.ts';
 import { MATE, NO_BIA } from './makruk-moves.ts';
 
@@ -52,7 +52,7 @@ test('the AI answers without a network', async ({ page, context }) => {
   await play(page, [43, 35]);
   await expect(at(page, 35).locator('.thai.W')).toBeVisible();
   await expect(page.getByText('ตาของ AI')).toBeVisible();
-  await expect(page.getByText('ตาของคุณ')).toBeVisible();
+  await expect(myTurn(page)).toBeVisible();
   await expect(at(page, 35)).not.toHaveClass(/last/);
 });
 

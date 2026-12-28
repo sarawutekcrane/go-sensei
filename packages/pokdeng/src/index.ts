@@ -109,9 +109,10 @@ function round(seats: Seated, from: number, clockwise: boolean) {
 /** A dealer must be able to pay the highest deng to everyone. */
 export const canDeal = (score: number, others: number, options: Pick<Options, 'min'>) => score >= MOST * options.min * others;
 
-/** The next dealer, or null if nobody has enough chips. Someone who cannot pay is passed over. */
-export function dealerOf(options: Options, seats: Seated, last: Pick<Hand, 'dealer'> | null, random: Random): number | null {
+/** The next dealer, or null if nobody has enough chips. Someone who cannot pay is passed over, unless the host named them. */
+export function dealerOf(options: Options, seats: Seated, last: Pick<Hand, 'dealer'> | null, random: Random, named?: number): number | null {
   const able = seats.filter((s) => canDeal(s.score, seats.length - 1, options));
+  if (named !== undefined) return able.some((s) => s.seat === named) ? named : null;
   if (able.length === 0) return null;
   const wanted = last ? last.dealer : options.dealer;
   if (wanted === null) return able[random(able.length)]!.seat;
@@ -208,12 +209,13 @@ export const pokdeng: CardGame<Hand, Options, Action, View> = {
   },
   start: (o) => o.stack,
   canPlay: (score, o) => score >= o.min * MOST,
-  canStart: (seats, options, last) => dealerOf(options, seats, last, () => 0) !== null,
+  canStart: (seats, options, last, named) => dealerOf(options, seats, last, () => 0, named) !== null,
+  namesDealer: true,
   refill: (score, o) => (o.refill && score < o.stack ? o.stack : null),
   finished: (_scores, options, hand) => options.rounds !== null && hand.round >= options.rounds,
 
-  deal(options, seats, last, random) {
-    const dealer = dealerOf(options, seats, last, random)!;
+  deal(options, seats, last, random, named) {
+    const dealer = dealerOf(options, seats, last, random, named)!;
     const same = options.min === options.max;
     const players = round(seats, dealer, options.clockwise).map(({ seat, score }): Player => ({ seat, before: score, amount: same && seat !== dealer ? options.min : null, cards: [], open: false, did: null }));
     return pass({ options, round: (last?.round ?? 0) + 1, dealer, players, deck: shuffled(random), phase: 'amounts', turn: null, result: null });

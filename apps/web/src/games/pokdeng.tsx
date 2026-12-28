@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { TableCommand, TableRefusal, TableView } from '@go-sensei/cards';
 import { KINDS, MOST, pokdeng, type Action, type Hand, type Options, type Value, type View } from '@go-sensei/pokdeng';
 import type { MessageKey } from '../messages.ts';
+import { useMyName } from '../nickname.tsx';
 import { roomsOf } from '../rooms.ts';
 import { useSettings } from '../settings.tsx';
 import { PlayingCard } from '../tables/Card.tsx';
@@ -91,8 +92,8 @@ function Controls(props: Props) {
   const left = players.filter((p) => p.down > 0 && p.seat !== you);
   const line = legal?.open.length ? <><strong>{t('pdTapCards')}</strong>{phase === 'open' && <> <span>{t('pdOpenedOf', { n: players.filter((p) => p.down === 0).length, m: players.length })}</span></>}</>
     : phase === 'open' ? <>{left.length === 1 ? t('pdWaitOne', { c: name(left[0]!.seat) }) : t('pdWaitMany', { n: left.length })}</>
-    : my ? <><strong>{t('yourTurn')}</strong> <span>{t(dealer === you ? 'pdDealerTurn' : 'pdYourTurn')}</span></>
-    : <>{turn !== null && t(phase === 'amounts' ? 'pdPutting' : 'turnIs', { c: name(turn) })}{me?.did === 'pok' && ` · ${t('pdNoDraw')}`}</>;
+    : my ? <><strong>{t('turnIs', { c: name(you) })}</strong> <span>{t(dealer === you ? 'pdDealerTurn' : 'pdYourTurn')}</span></>
+    : <>{turn !== null && t(phase === 'amounts' ? 'pdPutting' : 'turnIs', { c: name(turn) })}{me?.did === 'pok' && ` · ${t('pdNoDraw', { c: name(you) })}`}</>;
   const closed = legal?.reveal ?? [];
   // The buttons keep their places for the whole round; only what is allowed now can be pressed.
   return (
@@ -127,7 +128,7 @@ function Reveal({ seats, name, onReveal, onClose }: { seats: readonly number[]; 
 }
 
 /** Chips for this round, before any card is dealt. */
-function Amount({ view: { hand, options }, act }: Props) {
+function Amount({ view: { hand, options, you }, name, act }: Props) {
   const { t } = useSettings();
   const { min, max } = hand!.legal!.amount!;
   const [amount, setAmount] = useState(min);
@@ -135,7 +136,7 @@ function Amount({ view: { hand, options }, act }: Props) {
   const set = (n: number) => setAmount(Math.min(max, Math.max(min, Math.round(n))));
   return (
     <div className="poker-actions">
-      <p className="turn-line" role="status"><strong>{t('yourTurn')}</strong> <span>{t('pdAmountHelp', { n: chips(amount * MOST) })}</span></p>
+      <p className="turn-line" role="status"><strong>{t('turnIs', { c: name(you) })}</strong> <span>{t('pdAmountHelp', { n: chips(amount * MOST) })}</span></p>
       <div className="raise-row">
         <button className="btn" aria-label={`−${step}`} disabled={amount <= min} onClick={() => set(amount - step)}>−</button>
         <input type="range" aria-label={t('pdAmount')} min={min} max={max} value={amount} disabled={min === max} onChange={(e) => set(Number(e.target.value))} />
@@ -178,6 +179,7 @@ const ROUNDS = [1, 5, 10];
 
 function OptionsForm({ value, onChange, places }: { value: Options; onChange: (o: Options) => void; places: number }) {
   const { t } = useSettings();
+  const me = useMyName();
   const [ownStack, setOwnStack] = useState(!STACKS.includes(value.stack));
   const [ownAmount, setOwnAmount] = useState(!AMOUNTS.includes(value.min));
   const [ownRounds, setOwnRounds] = useState(value.rounds !== null && !ROUNDS.includes(value.rounds));
@@ -206,7 +208,7 @@ function OptionsForm({ value, onChange, places }: { value: Options; onChange: (o
       <label className="field"><span>{t('pdFirstDealer')}</span>
         <select value={value.dealer !== null && value.dealer < places ? value.dealer : -1} onChange={(e) => change({ dealer: Number(e.target.value) < 0 ? null : Number(e.target.value) })}>
           <option value={-1}>{t('randomColor')}</option>
-          {Array.from({ length: places }, (_, i) => <option key={i} value={i}>{i === 0 ? t('you') : t('chair', { n: i + 1 })}</option>)}
+          {Array.from({ length: places }, (_, i) => <option key={i} value={i}>{i === 0 ? me : t('chair', { n: i + 1 })}</option>)}
         </select>
       </label>
       <Choice<'stay' | 'move'> label={t('pdDealerWay')} value={value.rotate ? 'move' : 'stay'} onChange={(v) => change({ rotate: v === 'move' })} options={[{ value: 'move', text: t('pdMoves') }, { value: 'stay', text: t('pdStays') }]} />
@@ -238,6 +240,7 @@ const def: TableDef<Hand, Options, Action, View> = {
   Controls,
   Result,
   turnOf: (hand) => hand.turn,
+  dealerOf: (hand) => hand.dealer,
   mayAct: (hand) => hand.legal !== null,
   won: (hand, seat) => (hand.result?.find((r) => r.seat === seat)?.change ?? 0) > 0,
 };

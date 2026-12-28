@@ -25,10 +25,22 @@ function keep(name: string) {
   } catch { /* Private mode: the name lasts for this visit only. */ }
   listeners.forEach((l) => l());
 }
-const useNickname = () => useSyncExternalStore((l) => {
+export const useNickname = () => useSyncExternalStore((l) => {
   listeners.add(l);
   return () => void listeners.delete(l);
 }, readName);
+
+/** What to call the person at this device, wherever the game names its players. The nickname is asked for before any game. */
+export function useMyName(): string {
+  const { t } = useSettings();
+  return useNickname() ?? t('you');
+}
+
+/** The names of two players by their sides. Two people may choose the same nickname; a number then tells them apart, the same on both devices. */
+export function sideNames(you: 0 | 1, mine: string, theirs: string): [string, string] {
+  const names: [string, string] = you === 0 ? [mine, theirs] : [theirs, mine];
+  return mine === theirs ? [`${names[0]} 1`, `${names[1]} 2`] : names;
+}
 
 const PROBLEM: Record<NicknameProblem, MessageKey> = { empty: 'nickEmpty', long: 'nickLong', characters: 'nickCharacters' };
 

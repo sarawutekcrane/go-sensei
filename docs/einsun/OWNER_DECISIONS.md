@@ -468,3 +468,11 @@ House choices (not owner decisions):
 - An own card is not sent to its owner's device before it is turned up.
 - Everyone's time for the first two cards runs together from the deal. When it is over, the cards are turned up for the player. This is not counted among the three missed turns after which a player leaves the table.
 - At a table without a time limit someone who is present but does nothing is waited for, as for any other action.
+
+## PRE-BG — Two corrections before Bingo, 28 December 2026
+- **PRE-BG.1** The host of a Thai Pok Deng table (offline: the player) can name another seated player or computer player as the dealer at any time, without a new table. During a round the choice waits for the next one; the running round is settled with its own dealer. The choice comes before the fixed or changing dealer that the table is set to, which then goes on from the named dealer. The dealer must be able to pay (PD rules unchanged). When the named dealer has left or cannot pay, the host is told and must choose again before the next deal; nobody is put in their place in silence.
+- **PRE-BG.2** All games show the nickname of the person at the device instead of "คุณ" / "You": at the seats, in turns, notices and results. Instructions in general words stay. AI players keep their own names, two people at one device the names of their sides. A name never decides who someone is.
+
+House choices (not owner decisions):
+- Two people with the same nickname at one table or board get a number after it, the same on every device.
+- A room keeps the name its player had on joining; a changed nickname is for later rooms.

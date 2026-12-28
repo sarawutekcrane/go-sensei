@@ -336,6 +336,60 @@ describe('at the table', () => {
     expect(back.seats[1]).toMatchObject({ score: 1000 });
     expect(rules.view(back, 0, 'X', () => true, 0).seats[1]!.net).toBe(0);
   });
+  describe('PRE-BG.1 the host names the next dealer', () => {
+    const dealer = (seat: number | null) => ({ type: 'dealer', seat }) as const;
+    const begin = { type: 'start' } as const;
+    test('while a round is played it waits for the next one, and the round is settled with its own dealer', () => {
+      let t = ok(table(3, [3]), 0, begin, 0, seeded(4));
+      const { step, hand } = t;
+      t = ok(t, 0, dealer(2));
+      expect([t.step, t.hand]).toEqual([step, hand]); // Nothing about the running round changes.
+      expect(rules.view(t, 1, 'X', () => true, 0).dealer).toEqual({ seat: 2, ok: true });
+      t = ok(t, 0, dealer(3)); // A computer player can be the dealer as well.
+      t = rules.setAway(rules.setAway(t, 0, 5), 0, null); // Coming back keeps the choice.
+      t = pass(t);
+      expect(t.hand!.dealer).toBe(0);
+      expect(t.hand!.result!.at(-1)).toMatchObject({ seat: 0, times: 0 });
+      expect(t.hand!.result!.reduce((sum, r) => sum + r.change, 0)).toBe(0);
+      t = ok(t, 0, begin);
+      expect(t.hand!.dealer).toBe(3);
+      expect(t.dealer).toBeNull();
+      t = ok(pass(t), 0, begin);
+      expect(t.hand!.dealer).toBe(3); // A fixed dealer stays,
+    });
+    test('changing dealers go on from the named one', () => {
+      let t = ok(table(4, [], { rotate: true }), 0, dealer(2));
+      for (const seat of [2, 3, 0]) {
+        t = ok(t, 0, begin);
+        expect(t.hand!.dealer).toBe(seat);
+        t = pass(t);
+      }
+    });
+    test('only the host may, and only for someone who can', () => {
+      const t = table(3, []);
+      expect(send(t, 1, dealer(1)).refused).toBe('not-host');
+      expect(send(t, 0, dealer(7)).refused).toBe('not-now');
+      const poor: T = { ...t, seats: t.seats.map((s, i) => (i === 1 ? { ...s!, score: 99 } : s)) }; // Two players could win 50 each.
+      expect(send(poor, 0, dealer(1)).refused).toBe('not-now');
+      expect(ok(poor, 0, dealer(2)).dealer).toMatchObject({ seat: 2 });
+      expect(rules.readMessage(JSON.stringify({ type: 'command', id: 'abcdefgh', version: 1, command: dealer(-1) }))).toBeNull();
+    });
+    test('someone who left or lost too much is not replaced in silence', () => {
+      let t = ok(ok(table(3, []), 0, begin, 0, seeded(4)), 0, dealer(2));
+      t = pass(ok(t, 2, { type: 'leave' }));
+      expect(rules.view(t, 0, 'X', () => true, 0)).toMatchObject({ dealer: { seat: null, ok: false }, ready: false });
+      expect(send(t, 0, begin).refused).toBe('not-now');
+      t = rules.sit(t, 'someone-else', 'P9')!.table; // Not the one who was named.
+      expect(send(t, 0, begin).refused).toBe('not-now');
+      expect(ok(ok(t, 0, dealer(null)), 0, begin).hand!.dealer).toBe(0);
+
+      let u = pass(ok(ok(table(3, []), 0, begin, 0, seeded(4)), 0, dealer(1)));
+      u = { ...u, seats: u.seats.map((s, i) => (i === 1 ? { ...s!, score: 60 } : s)) };
+      expect(rules.view(u, 0, 'X', () => true, 0)).toMatchObject({ dealer: { seat: 1, ok: false }, ready: false });
+      expect(ok(ok(u, 1, { type: 'refill' }), 0, begin).hand!.dealer).toBe(1); // With new chips they can.
+    });
+  });
+
   test('T24 rounds start by hand, and end after the number that was set', () => {
     let t = table(1, [1, 2], { rounds: 2, rotate: true });
     expect(rules.due(t)).toBeNull();

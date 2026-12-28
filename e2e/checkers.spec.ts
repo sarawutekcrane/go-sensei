@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SIZES, drawn } from './helpers.ts';
+import { SIZES, drawn, myTurn } from './helpers.ts';
 import { GAME, at, play } from './moves.ts';
 
 async function start(page: Page) {
@@ -67,11 +67,11 @@ test('the AI answers without a network', async ({ page, context }) => {
   await page.getByText('เร็ว', { exact: true }).click();
   await page.getByText('ดำ', { exact: true }).click();
   await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
-  await expect(page.getByText('ตาของคุณ')).toBeVisible();
+  await expect(myTurn(page)).toBeVisible();
   await expect(page.locator('.square.last')).toHaveCount(2);
   await play(page, [12, 19]);
   await expect(at(page, 19).locator('.man.B')).toBeVisible();
-  await expect(page.getByText('ตาของคุณ')).toBeVisible();
+  await expect(myTurn(page)).toBeVisible();
 });
 
 test('the board fills the screen without scrolling on every phone size', async ({ page }) => {

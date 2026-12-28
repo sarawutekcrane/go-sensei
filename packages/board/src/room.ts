@@ -72,6 +72,8 @@ export interface RoomView<M> {
   clock: { left: readonly [number, number]; spent: number; running: boolean } | null;
   /** Milliseconds from the start to the end of a finished game. */
   duration: number | null;
+  /** This player's own name in the room; it stays when the nickname is changed later. */
+  me?: string | null;
   /** The other player, if they gave a name. */
   rival?: Person | null;
   /** How this player's rating changed, once a ranked game is recorded. */

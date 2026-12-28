@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SIZES, drawn } from './helpers.ts';
+import { SIZES, drawn, myTurn } from './helpers.ts';
 import { at, line, play } from './moves.ts';
 
 async function start(page: Page) {
@@ -52,11 +52,11 @@ test('Stockfish answers without a network', async ({ page, context }) => {
   await page.getByText('ดำ', { exact: true }).click();
   await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
   await expect(page.locator('.square.last')).toHaveCount(2);
-  await expect(page.getByText('ตาของคุณ')).toBeVisible();
+  await expect(myTurn(page)).toBeVisible();
   await play(page, line('a7a6')[0]!);
   await expect(at(page, 16).locator('.staunton.B')).toBeVisible();
   await expect(at(page, 16)).not.toHaveClass(/last/);
-  await expect(page.getByText('ตาของคุณ')).toBeVisible();
+  await expect(myTurn(page)).toBeVisible();
   await page.getByRole('button', { name: 'เมนู' }).click();
   await expect(page.getByText(/Stockfish 19 Lite · ระดับ 5/)).toBeVisible();
 });

@@ -1,6 +1,6 @@
 import { expect, test, type Browser } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { stone, tap } from './helpers.ts';
+import { stone, tap, myTurn } from './helpers.ts';
 
 test.skip(!!process.env.E2E_URL, 'Uses the local test server and its stand-in for sign-in');
 const IDENTITY = 'http://localhost:8788';
@@ -159,7 +159,7 @@ test('members play ranked Go, and an open Go room is found by a stranger', async
   await guest.goto('#/online');
   await guest.getByRole('button', { name: /Go One.*9×9/ }).click();
   await guest.getByRole('button', { name: 'เข้าร่วมเกม' }).click();
-  await expect(a.page.getByText('ตาของคุณ')).toBeVisible();
+  await expect(myTurn(a.page)).toBeVisible();
 });
 
 test('only the owner sees the administration page, handles reports, pauses a game and saves a backup', async ({ browser }) => {

@@ -63,7 +63,7 @@ function Controls(props: Props) {
 }
 
 /** What the player can do on their turn. Only what the rules allow is offered. */
-function Decide({ view: { hand, options }, act }: Props) {
+function Decide({ view: { hand, options, you: seat }, name, act }: Props) {
   const { t } = useSettings();
   const { legal, bet, pot, players, you } = hand!;
   const { call, raise } = legal!;
@@ -92,7 +92,7 @@ function Decide({ view: { hand, options }, act }: Props) {
   }
   return (
     <div className="poker-actions">
-      <p className="turn-line" role="status"><strong>{t('yourTurn')}</strong></p>
+      <p className="turn-line" role="status"><strong>{t('turnIs', { c: name(seat) })}</strong></p>
       <div className="tools">
         {call > 0 && button(t('fold'), 'foldTh', { type: 'fold' })}
         {call > 0 ? button(t('call', { n: chips(call) }), call === me.stack ? 'allInTh' : 'callTh', { type: 'call' }, 'primary') : button(t('check'), 'checkTh', { type: 'check' }, 'primary')}

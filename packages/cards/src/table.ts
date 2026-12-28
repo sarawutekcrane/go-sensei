@@ -18,13 +18,15 @@ export interface CardGame<H, O, A, V> {
   start(options: O): number;
   canPlay(score: number, options: O): boolean;
   /** Whether these players can start a hand, if having enough of them is not all it takes. */
-  canStart?(players: readonly { seat: number; score: number }[], options: O, last: H | null): boolean;
+  canStart?(players: readonly { seat: number; score: number }[], options: O, last: H | null, dealer?: number): boolean;
+  /** Whether the host may name the dealer of the next hand. `deal` and `canStart` are then told the seat. */
+  namesDealer?: true;
   /** The score after a free refill, or null if none is due. */
   refill?(score: number, options: O): number | null;
   /** Whether the match is over after this hand, by the scores of those who played it. Without this the table goes on until it is closed. */
   finished?(scores: readonly number[], options: O, hand: H): boolean;
   /** Deals to these seats, given clockwise. `last` is the hand before, if there was one. */
-  deal(options: O, players: readonly { seat: number; score: number }[], last: H | null, random: Random): H;
+  deal(options: O, players: readonly { seat: number; score: number }[], last: H | null, random: Random, dealer?: number): H;
   /** The seat to act, or null when the hand is over. */
   turn(hand: H): number | null;
   /** While several seats act at the same time: those still to act, and how much each has done already. Otherwise null. `turn` is then one of them. */
@@ -98,6 +100,8 @@ export interface Table<H, O> {
   closed: boolean;
   /** No hand is dealt from this step on, or null for no limit. The server raises it while it has capacity left. */
   limit: number | null;
+  /** Whom the host has named as the dealer of the next hand. The id tells whether they are still in that chair. */
+  dealer?: { seat: number; id: string } | null;
   recent: readonly string[];
 }
 
@@ -106,6 +110,8 @@ export type TableCommand<A> =
   /** For the host. Deals the first hand, the next one, or the first of a new match. No hand is ever dealt by itself. */
   | { type: 'start' }
   | { type: 'bot'; seat: number; level: Level | null }
+  /** For the host. Names the dealer of the next hand, also while one is played; null leaves it to the options again. */
+  | { type: 'dealer'; seat: number | null }
   | { type: 'close' }
   | { type: 'refill' }
   | { type: 'leave' }
@@ -136,6 +142,8 @@ export interface TableView<V, O> {
   closed: boolean;
   /** The server has no capacity left for more hands today. */
   full: boolean;
+  /** The dealer the host has named for the next hand; the seat is null when they have left. Without `ok` the host must choose again before a hand can start. */
+  dealer?: { seat: number | null; ok: boolean } | null;
 }
 
 const BOT_PAUSE = { fast: 500, normal: 1200, slow: 2400 } as const;
@@ -159,8 +167,15 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
   const people = (t: T) => t.seats.flatMap((s, i) => (s && s.bot === null && !s.leaving ? [i] : []));
 
   const full = (t: T) => t.limit !== null && t.step >= t.limit;
+  /** Whether this seat can be the next dealer as things stand. */
+  const canDeal = (t: T, seat: number) => ready(t).some((s) => s.seat === seat) && (game.canStart?.(ready(t), t.options, t.hand, seat) ?? true);
+  const named = (t: T) => t.dealer && t.seats[t.dealer.seat]?.id === t.dealer.id ? t.dealer.seat : null;
+  /** Nobody else is made the dealer in silence when the one the host named cannot be it. */
+  const dealerReady = (t: T) => (t.dealer ? named(t) !== null && canDeal(t, named(t)!) : game.canStart?.(ready(t), t.options, t.hand) ?? true);
+  /** The table as the next hand finds it: a new match starts with new scores. */
+  const upcoming = (t: T): T => (t.finished ? { ...t, seats: t.seats.map((s) => s && { ...s, score: game.start(t.options), net: 0 }), hand: null, finished: false } : t);
   /** Whether a hand can be dealt. Computer players do not go on among themselves. */
-  const playable = (t: T) => !full(t) && ready(t).length >= game.minSeats && (game.canStart?.(ready(t), t.options, t.hand) ?? true) && ready(t).some(({ seat }) => t.seats[seat]!.bot === null);
+  const playable = (t: T) => !full(t) && ready(t).length >= game.minSeats && dealerReady(t) && ready(t).some(({ seat }) => t.seats[seat]!.bot === null);
 
   /** Empties chairs, passes the host on and closes a table without people. Only between hands. */
   function tidy(t: T): T {
@@ -178,8 +193,8 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
   }
 
   function deal(t: T, now: number, random: Random): T {
-    const hand = game.deal(t.options, ready(t), t.hand, random);
-    return settle({ ...t, hand, playing: true, hands: t.hands + 1, step: t.step + 1, since: now });
+    const hand = game.deal(t.options, ready(t), t.hand, random, named(t) ?? undefined);
+    return settle({ ...t, hand, dealer: null, playing: true, hands: t.hands + 1, step: t.step + 1, since: now });
   }
 
   /** After each step: if the hand is over, scores are written back once and chairs are tidied. */
@@ -293,7 +308,7 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
     if (seat !== t.host) return 'not-host';
     switch (command.type) {
       case 'start': {
-        const fresh: T = t.finished ? { ...t, seats: t.seats.map((s) => s && { ...s, score: game.start(t.options), net: 0 }), hand: null, finished: false } : t;
+        const fresh = upcoming(t);
         if (t.playing || !playable(fresh)) return 'not-now';
         return deal(fresh, now, random);
       }
@@ -303,6 +318,14 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
         const { seat: place, level } = command;
         const bot: Seat | null = level === null ? null : there ? { ...there, bot: level } : { id: `bot-${t.step}-${t.hands}-${place}-${now}`, name: null, bot: level, score: game.start(t.options), leaving: false, auto: false, away: null, missed: 0 };
         return supply({ ...t, seats: t.seats.map((s, i) => (i === place ? bot : s)) });
+      }
+      case 'dealer': {
+        if (!game.namesDealer) return 'not-now';
+        if (command.seat === null) return { ...t, dealer: null };
+        const s = t.seats[command.seat];
+        // During a hand nobody knows yet what the next dealer will have left; that is looked at when it is over.
+        if (!s || s.leaving || (!t.playing && !canDeal(upcoming(t), command.seat))) return 'not-now';
+        return { ...t, dealer: { seat: command.seat, id: s.id } };
       }
       case 'close': return { ...t, closed: true, playing: false, hand: t.playing ? null : t.hand }; // An unfinished hand counts for nobody.
     }
@@ -328,6 +351,7 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
       hand: hand && game.view(hand, seat),
       spent: playing ? Math.max(0, now - since) : 0,
       ready: !playing && !closed && playable(t),
+      ...(t.dealer && { dealer: { seat: named(t), ok: named(t) !== null && !t.seats[named(t)!]!.leaving && (playing || canDeal(upcoming(t), named(t)!)) } }),
     };
   }
 
@@ -340,6 +364,7 @@ export function tableRules<H, O, A, V>(game: CardGame<H, O, A, V>) {
       }
       case 'start': case 'close': case 'refill': case 'leave': case 'stay': return { type: v.type };
       case 'bot': return Number.isInteger(v.seat) && (v.seat as number) >= 0 && (v.level === null || isLevel(v.level)) ? { type: 'bot', seat: v.seat as number, level: v.level } : null;
+      case 'dealer': return v.seat === null || (Number.isInteger(v.seat) && (v.seat as number) >= 0) ? { type: 'dealer', seat: v.seat as number | null } : null;
       default: return null;
     }
   }

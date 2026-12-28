@@ -211,3 +211,4 @@ PD.15 (immediate natural Pok disclosure) and PD.19 (dealer selective reveal) are
 | T32 | Two people turn up cards at the same moment; reconnect or reload | Both count; what is open stays open. |
 | T33 | Time runs out, or someone is gone, while cards are turned up | Cards are turned up for them and the round goes on. |
 | T34 | Computer players while cards are turned up | One card after another at the AI speed. |
+| T35 | The host names a dealer during a round, between rounds, or for someone who then leaves or cannot pay | The running round keeps its dealer; the next deal uses the named one; otherwise the host must choose again (PRE-BG.1). |
