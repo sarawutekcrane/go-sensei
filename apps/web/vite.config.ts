@@ -104,14 +104,14 @@ function offlineShell(): Plugin {
       for (const f of files) hash.update(f).update(readFileSync(`${outDir}/${f}`));
 
       // Workers and other files a game loads later appear by name in its code.
-      const scripts = files.filter((f) => /\.(js|wasm)$/.test(f));
+      const scripts = files.filter((f) => /\.(js|wasm|bin)$/.test(f));
       const reach = (from: string) => {
         const seen = new Set<string>();
         const queue = [from];
         for (let f = queue.pop(); f; f = queue.pop()) {
           if (seen.has(f) || shell.has(f)) continue;
           seen.add(f);
-          if (f.endsWith('.wasm')) continue;
+          if (!f.endsWith('.js')) continue;
           const code = readFileSync(`${outDir}/${f}`, 'utf8');
           queue.push(...scripts.filter((s) => code.includes(s.slice(s.lastIndexOf('/') + 1))));
         }

@@ -23,6 +23,19 @@ Two files of the npm package `stockfish` 19.0.2 (package SHA-256 `0b56a53aac1f99
 - **How it is used:** as a separate program in its own thread, spoken to in text by the UCI protocol. No code of this project is part of it or linked with it, and this project's own licence is not changed by it.
 - **Provenance limit:** compiled by the package's author; not rebuilt here.
 
+## The voices of Bingo
+
+`apps/web/src/voice/bingo-th.bin` and `bingo-en.bin` hold 75 short MP3 recordings each, one for each number. They were made for this project with free speech software on 28 December 2026. That software and its models are not shipped.
+
+| File | SHA-256 |
+|---|---|
+| `bingo-th.bin` | `7f105c2011c16d6e7b1b83af8ebe825fb025cb52903117d9199db5988f804884` |
+| `bingo-en.bin` | `46a1f2b37d0d26e3d63075570e58367d7583e5ddfaa4c7efcbf65fefda0ced05` |
+
+- **Thai:** MakHamTTS, voice "Paradee", from the PyPI package `pythaitts` 1.0.0 (wheel SHA-256 `3dfb6fe8363792c16418d4f5b83f9eeb8b7c9febd164662d4b6d46ee63292452`, model `paradee_thai_int8.onnx` SHA-256 `ad179a2c11b54b1185e84d9c0b759a57058588405620f12163084aaad250813d`). Apache License 2.0. Source: https://github.com/wannaphong/MakHamTTS and https://github.com/PyThaiNLP/PyThaiTTS
+- **Open question about the Thai voice:** its authors trained it on speech made with OmniVoice, whose model is reported to be for non-commercial use only. Whether that reaches this voice was asked in the project's first issue and not answered. This site is free and earns nothing; look at it again, or replace the recordings, before any commercial use.
+- **English:** Piper voice `en_US-kristin-medium` (model SHA-256 `f9a5c375c70ddc33ccdb3969c76a4d7cc5255ac08119a312b0034a1d07041be6`), trained from the start on LibriVox recordings in the public domain. Source: https://brycebeattie.com/files/tts/ and https://github.com/k2-fsa/sherpa-onnx (release `tts-models`)
+
 ## KataGo engine
 
 Loaded in the browser when the player chooses AI, and kept on the device. Served unchanged from the npm package `xiaokuihua-engine-go` 1.0.0, pinned in `package-lock.json`.

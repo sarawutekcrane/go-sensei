@@ -108,7 +108,7 @@ The fixtures T01 to T30 are in [GAME_RULES.md](GAME_RULES.md), section 9.6.
 | T12 | Unit test; `bingo.spec.ts`: a warning and two seconds without the button |
 | T15–T20 | Unit tests of stages, ball 75, joint winners and the end of the time; `bingo.spec.ts`: two stages with eight seats; `bingo-online.spec.ts`: two winners |
 | T21, T28 | Unit tests; `bingo.spec.ts`: nothing starts by itself, winning card, last ball and rounds won |
-| T22 | `bingo.spec.ts`: pause alone, each number spoken once, voice off, animation off; `bingo-online.spec.ts`: a refused and an agreed pause, none at an open table |
+| T22 | `bingo.spec.ts`: pause alone, each number played once and in the right language, none repeated after turning or reloading, voice off, without internet, the button to try it, all 75 recordings, animation off; `bingo-online.spec.ts`: a refused and an agreed pause, everyone hears each number once, none at an open table |
 | T23 | Unit tests: computer players have as many cards and act on balls that are out |
 | T24, T25 | Unit tests of joining, coming back, staying away and a leaving host or caller; `bingo-online.spec.ts`: a reload keeps marks, a latecomer waits |
 | T26, T27 | `bingo.spec.ts`: one to four cards on eight phone sizes and a desktop, before and during a round; patterns pictured before the round only |

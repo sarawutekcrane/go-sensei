@@ -30,6 +30,7 @@ export function PlayToggles<H, O, A, V>({ def, options, change }: { def: TableDe
       {def.toggles.map(({ key, label }) => (
         <label key={key} className="toggle"><span>{t(label)}</span><input type="checkbox" role="switch" checked={options[key]} onChange={(e) => change({ [key]: e.target.checked })} /></label>
       ))}
+      {def.AfterToggles && <def.AfterToggles />}
     </div>
   );
 }

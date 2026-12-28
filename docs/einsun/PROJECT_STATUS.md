@@ -20,7 +20,8 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | 14 Pok Deng: cards turned up by hand | Completed and live | Ready for owner testing |
 | 15 Naming the dealer, nicknames in every game (PRE-BG) | Completed and live | Ready for owner testing |
 | 16 Bingo, the ninth game (BG) | Completed and live | Ready for owner testing |
-| 17 Name and link previews (P6) | Completed | Ready for owner testing |
+| 17 Name and link previews (P6) | Completed and live | Ready for owner testing |
+| 18 Bingo's announcements can be heard (P7) | Completed | Ready for owner testing |
 
 The owner's first list of eleven improvements (28 December 2026, P2) is built; see [FEEDBACK.md](FEEDBACK.md). Owner acceptance is completed for no new game yet. All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
 
@@ -78,9 +79,9 @@ The owner's rules 1.2; 2 to 8 seats, one of them the dealer, with people and com
 Known limits: levels have no rating, and since there is little to decide in this game they are close together: level 5 is hardly stronger than level 4. The AI was written for this project. Not tried on a real iPhone or iPad.
 
 ## Bingo: what is included
-The owner's rules 1.0, 75 balls; alone, or 2 to 8 seats with people and computer players; 1 to 4 cards each, with or without the free square; balls every 8, 5, 3 or 2 to 60 seconds, or drawn by hand by the host or whoever the host names; one line, two lines, corners, X, plus and full card, chosen or by lot, any, all or in stages; marking and calling by hand or by itself, the same for the whole table; 3 to 30 seconds for others to confirm; joint winners; a pause that everyone at a private table agrees to; the numbers spoken in Thai or English with the device's own voice; three looks of the cards and three levels of ball animation in the settings; private tables with code and link, and open ones; saved rounds; offline play.
+The owner's rules 1.0, 75 balls; alone, or 2 to 8 seats with people and computer players; 1 to 4 cards each, with or without the free square; balls every 8, 5, 3 or 2 to 60 seconds, or drawn by hand by the host or whoever the host names; one line, two lines, corners, X, plus and full card, chosen or by lot, any, all or in stages; marking and calling by hand or by itself, the same for the whole table; 3 to 30 seconds for others to confirm; joint winners; a pause that everyone at a private table agrees to; the numbers spoken in Thai or English with recordings that are part of the site, with a button to try them; three looks of the cards and three levels of ball animation in the settings; private tables with code and link, and open ones; saved rounds; offline play.
 
-Known limits: whether numbers can be spoken depends on the voices of the device; without one for the chosen language the game says so and shows the number only. With four cards on the smallest phones the squares are about 5 mm, so cards can be enlarged one at a time. Not tried on a real iPhone or iPad.
+Known limits: a phone plays sounds only after a tap on the page, so after a reload the numbers are silent until the first tap. The recordings were made with computer voices; see `THIRD_PARTY_NOTICES.md` for the open question about the Thai one before any commercial use. With four cards on the smallest phones the squares are about 5 mm, so cards can be enlarged one at a time. Not tried on a real iPhone or iPad.
 
 ## Final integration: what is included
 Hands at card tables in the members' statistics and in this device's results against the AI; finding a card table, for members also by skill; Go with matchmaking, ranked play, open rooms and a leaderboard; the owner's administration page; warnings and limits before the day's budget is used up; a backup that is tested to restore; a mark on the home page for games with something unfinished. See [../ACCOUNTS.md](../ACCOUNTS.md).
@@ -136,6 +137,10 @@ Known limits: the member parts were only tested with a stand-in on a local serve
 | 28 Dec 2026 | Bingo, before the release: unit tests of all games; all browser tests at phone and desktop size and online on a local server | 299 and 240 passed |
 | 28 Dec 2026 | Bingo on the live site, version `12c355b`, with the home page, Pok Deng, poker and Othello online | 18 passed; one of them after a correction to the test, which had looked for the open table before the server had listed it |
 | 28 Dec 2026 | Name and link previews (P6), before the release: unit tests, and all browser tests | 299 and 244 passed |
+| 28 Dec 2026 | Name and link previews on the live site, version `5f6ef39` | 5 passed |
+| 28 Dec 2026 | Bingo's 75 numbers in each language, transcribed from the files by speech recognition | Every Thai number recognised, each with three different pauses around it; every English one except B 4, heard as "before" |
+| 28 Dec 2026 | The announcements (P7), before the release: unit tests, and all browser tests | 299 and 250 passed |
+| 28 Dec 2026 | Bingo's sound output recorded while Chromium played: by hand and by itself, Thai and English, computer and phone size, turned, without internet | 24 numbers and 4 tries of the button: each heard once, on time and without overlap |
 
 ## Rollback
 Revert the merge commit. Before the release of 28 December (P2) this holds for the board games and settings, but a poker or Dummy table left open by the newer version may not open in the older one; a new table does. Tables of the older version open in the newer one (tried in both directions). The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms. For Pok Deng these are the binding `POKDENG_ROOMS`, the class `PokDengRoom` and migration `v9`. A Pok Deng round that is waiting for cards to be turned up cannot go on in a version from before P5; close such a table and open a new one.

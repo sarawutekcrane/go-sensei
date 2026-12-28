@@ -62,6 +62,7 @@
 .bg-tools .bg-pause { flex: 0 0 54px; min-height: 54px; }
 .bg-pause svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
 .bg-tools .bg-bingo { flex: 2 1 0; min-height: 54px; font-size: 1.25rem; }
+.bg-voice { display: grid; gap: 6px; padding: 8px 0; }
 .bg-asked { display: flex; align-items: center; gap: 6px; font-size: 0.875rem; }
 .bg-asked p { flex: 1; line-height: 1.35; }
 .bg-result { display: grid; gap: 10px; }

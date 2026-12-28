@@ -24,3 +24,4 @@ The decisions are P2.1 to P2.11 and P4 in [OWNER_DECISIONS.md](OWNER_DECISIONS.m
 | 14 | Thai Pok Deng | The host can change the dealer while the table goes on | rule change | fixed |
 | 15 | All | The nickname instead of "คุณ" / "You" | usability | fixed |
 | 16 | All | Link previews called the whole site a Go game; invitations did not name the game | branding | fixed |
+| 17 | Bingo | No spoken numbers could be heard | bug | fixed: own recordings, sound started correctly on phones, a button to try it |

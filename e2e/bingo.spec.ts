@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { drawn, pageScroll, SIZES } from './helpers.ts';
+import { drawn, listen, pageScroll, SIZES } from './helpers.ts';
 
 const RULES = { cards: 1, free: true, draw: 'manual', every: 5, marking: 'auto', claim: 'manual', confirm: 5, rounds: null, targets: ['line'], random: null, combine: 'any' };
 /** Starts a table on this device with these choices, up to the first look at the cards. */
@@ -117,33 +118,120 @@ test('one to four cards fit every phone, enlarge and return, and turning the pho
   }
 });
 
-test('numbers are spoken once each, the newest ends the one before, and the voice can be switched off', async ({ page }) => {
-  await page.addInitScript(() => {
-    const said: string[] = [];
-    Object.assign(window, { said });
-    Object.defineProperty(window, 'speechSynthesis', { value: {
-      getVoices: () => [{ lang: 'th-TH', name: 'T', localService: true, default: true, voiceURI: 'T' }], addEventListener: () => undefined, removeEventListener: () => undefined, resume: () => undefined, speaking: false, pending: false,
-      speak: (u: SpeechSynthesisUtterance) => void (u.text.trim() && said.push(u.text)), cancel: () => void said.push('-'),
-    } });
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { voice = null; lang = ''; rate = 1; constructor(readonly text: string) {} } });
-  });
-  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
-  const words = async () => (await said()).filter((s) => s !== '-');
+test('numbers are spoken once each, the newest ends the one before, turning and reloading repeat nothing, and the voice can be switched off', async ({ page }) => {
+  const { raw, said } = await listen(page);
+  const balls: string[] = [];
+  const next = async () => {
+    await draw(page).click();
+    await expect(page.getByRole('button', { name: `${balls.length + 1}/75` })).toBeVisible();
+    balls.push(`th ${await page.locator('.bg-latest b').textContent()}`);
+    await expect.poll(async () => (await said()).at(-1)).toBe(balls.at(-1));
+  };
   await start(page);
   await begin(page);
-  await draw(page).click();
-  await draw(page).click();
-  await expect.poll(async () => (await words()).length).toBe(2);
-  const all = await said();
-  expect(all.slice(all.findIndex((s) => s !== '-') + 1)).toContain('-');
-  expect((await words())[1]).toContain((await page.locator('.bg-latest b').textContent())!);
-  await page.getByRole('button', { name: 'เมนู' }).click();
-  await page.getByRole('switch', { name: 'เสียงขานเลข' }).click();
-  await page.getByRole('button', { name: 'เสร็จ', exact: true }).click();
-  await draw(page).click();
+  await next();
+  await next();
+  await expect.poll(async () => (await raw())[0]!.ended).not.toBeNull();
+  const [first, second] = await raw();
+  expect(first!.ended! - second!.at).toBeLessThan(200);
+  await next();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(400);
+  expect(await said()).toEqual(balls);
+
+  await page.reload();
   await expect(page.getByRole('button', { name: '3/75' })).toBeVisible();
-  await page.waitForTimeout(300);
-  expect(await words()).toHaveLength(2);
+  await page.locator('.bg-targets, .bg-latest').first().click();
+  await page.waitForTimeout(400);
+  expect(await said()).toEqual([]);
+  const voice = async () => {
+    await page.getByRole('button', { name: 'เมนู' }).click();
+    await page.getByRole('switch', { name: 'เสียงขานเลข' }).click();
+    await page.getByRole('button', { name: 'เสร็จ', exact: true }).click();
+  };
+  await voice();
+  await draw(page).click();
+  await expect(page.getByRole('button', { name: '4/75' })).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(await said()).toEqual([]);
+  await voice();
+  await draw(page).click();
+  await expect.poll(async () => (await said()).length).toBe(1);
+});
+
+test('numbers that come by themselves are spoken, in the language of the app and without internet', async ({ page, context }) => {
+  const { said } = await listen(page);
+  await page.goto('');
+  await page.evaluate(() => localStorage.setItem('go-sensei-settings', JSON.stringify({ lang: 'en' })));
+  await page.goto('#/bingo/ai');
+  await page.reload();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(async () => {
+    for (const name of await caches.keys()) for (const { url } of await (await caches.open(name)).keys()) if (/bingo-en.*bin$/.test(url)) return true;
+    return false;
+  }), { timeout: 20_000 }).toBe(true);
+  await page.evaluate((rules) => localStorage.setItem('einsun-bingo-options', JSON.stringify({ places: 2, rules })), { ...RULES, draw: 'auto', every: 3, targets: ['full'] });
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await page.getByRole('button', { name: 'Start drawing' }).click();
+  await page.getByRole('button', { name: '3/75' }).click();
+  const balls = (await page.locator('.bg-history b').allTextContents()).map((n) => `en ${n}`);
+  await expect.poll(said).toEqual(balls);
+});
+
+test('the announcement can be tried out before and during a round, and says why nothing can be heard', async ({ page }) => {
+  const { said } = await listen(page);
+  const test = page.getByRole('button', { name: 'ทดสอบเสียงขานเลข' });
+  await page.addInitScript(() => {
+    const { fetch } = window;
+    // Without internet, until the test says otherwise.
+    window.fetch = (what, how) => (/bingo-th/.test(String(what)) && !('online' in window && window.online) ? Promise.reject(new TypeError('offline')) : fetch(what, how));
+  });
+  await page.goto('#/bingo/ai');
+  await test.click();
+  await expect(page.getByText('เล่นเสียงไม่ได้')).toBeVisible();
+  await page.evaluate(() => Object.assign(window, { online: true }));
+  await test.click();
+  await expect(page.getByText('กำลังขาน')).toBeVisible();
+  expect(await said()).toHaveLength(1);
+  await start(page);
+  await page.evaluate(() => Object.assign(window, { online: true }));
+  await page.getByRole('button', { name: 'เมนู' }).click();
+  await test.click();
+  await expect.poll(async () => (await said()).length).toBe(1);
+
+  await page.goto('#/settings');
+  await page.getByRole('switch', { name: 'เสียง', exact: true }).click();
+  await page.goto('#/bingo/ai');
+  await expect(test).toBeDisabled();
+  await expect(page.getByText('เสียงของแอปปิดอยู่')).toBeVisible();
+});
+
+test('all 75 numbers can be heard in both languages', async ({ page }) => {
+  await page.goto('');
+  for (const lang of ['th', 'en']) {
+    const file = readFileSync(new URL(`../apps/web/src/voice/bingo-${lang}.bin`, import.meta.url)).toString('base64');
+    const clips = await page.evaluate(async (text) => {
+      const { buffer } = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+      const audio = new OfflineAudioContext(1, 1, 24000);
+      let from = 300;
+      const found = [];
+      for (let i = 0; i < 75; i++) {
+        const clip = await audio.decodeAudioData(buffer.slice(from, from += new DataView(buffer).getUint32(i * 4, true)));
+        found.push({ long: clip.duration, first: clip.getChannelData(0).findIndex((v) => Math.abs(v) > 0.03) / clip.sampleRate, peak: Math.max(...clip.getChannelData(0).map(Math.abs)) });
+      }
+      return { found, whole: from === buffer.byteLength };
+    }, file);
+    expect(clips.whole).toBe(true);
+    for (const { long, first, peak } of clips.found) {
+      expect(long).toBeGreaterThan(0.4);
+      expect(long).toBeLessThan(2.5);
+      expect(first).toBeLessThan(0.3);
+      expect(peak).toBeGreaterThan(0.2);
+    }
+  }
 });
 
 test('the look of the cards and the animation are chosen in the settings, and the animation can be off', async ({ page }) => {
