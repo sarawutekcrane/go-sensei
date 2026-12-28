@@ -359,3 +359,84 @@ Two instructions of the same day: the master prompt "Nickname Only 1.1", and the
 - **P3.6** Results, scores, chips on the table, saved games, Go's history and SGF files stay. Matching with anyone, open and private rooms, codes and links stay.
 - **P3.7** Quality, stability and ease of use of the eight games come first. The eighth is Thai Pok Deng, by the owner's rules 1.1.
 - **P3.8** Released without approval one by one, as in P1.2.
+
+## PD — EinsUn Thai Pok Deng Rules v1.1, 28 December 2026 (64)
+The eighth game (P3.7). These 64 decisions are added to the 269 of the baseline, which stay as they are. For Pok Deng they win over older general requirements. The letter is the option the owner chose. How the rules work together: [GAME_RULES.md](GAME_RULES.md), section 8.
+
+- **PD.1** (A) One Thai Pok Deng rules profile.
+- **PD.2** (C) 2–8 participants total, including exactly one dealer.
+- **PD.3** (C) AI, online human, mixed human/AI play.
+- **PD.4** (B) Host adds/removes AI seats before a round.
+- **PD.5** (C) Choose or randomize the initial dealer.
+- **PD.6** (C) Host selects fixed dealer or rotation before the table begins.
+- **PD.7** (C) Host selects clockwise or counterclockwise dealing and play.
+- **PD.8** (A) One 52-card deck, no jokers.
+- **PD.9** (A) Shuffle a fresh full deck each round.
+- **PD.10** (D) Single round, fixed round count, or continuous play until host closes.
+- **PD.11** (A) Deal two cards individually to each seat, dealer last in each pass.
+- **PD.12** (B) Exactly two initial cards, at most one additional card.
+- **PD.13** (A) Dealer natural Pok: reveal and compare all initial hands immediately; no draws.
+- **PD.14** (A) A player with natural Pok cannot draw.
+- **PD.15** (A) Reveal a player's natural Pok immediately on completion of the initial deal.
+- **PD.16** (B) Non-Pok players freely choose draw or stay.
+- **PD.17** (B) Sequential decisions in dealing order; dealer last.
+- **PD.18** (A) Non-Pok dealer freely chooses draw or stay.
+- **PD.19** (A) After all non-dealer draw/stay decisions, dealer may selectively reveal other hands before deciding whether to draw. All comparisons use the dealer’s final hand; no early settlement (I1-A confirmed).
+- **PD.20** (A) A=1; 2–9 face value; 10/J/Q/K=0; sum modulo 10.
+- **PD.21** (A) Pok 8/9 only from the initial two cards.
+- **PD.22** (C) In a three-card straight A may be low (A-2-3) or high (Q-K-A); K-A-2 is invalid.
+- **PD.23** (B) Three J/Q/K cards (including repeated ranks) are เซียน/Sian unless a higher category applies.
+- **PD.24** (A) Two cards of identical rank OR identical suit: ×2.
+- **PD.25** (A) Natural Pok can be ×2 under PD.24.
+- **PD.26** (A) Three same-suit cards: ×3 unless higher category applies.
+- **PD.27** (A) Sian ×3.
+- **PD.28** (A) Straight of mixed suits ×3.
+- **PD.29** (B) Straight flush ×5.
+- **PD.30** (B) Three of a kind ×5.
+- **PD.31** (A) Use highest applicable hand category and its multiplier once; no stacking.
+- **PD.32** (A) Each non-dealer compares only against the dealer.
+- **PD.33** (A) Pok 9 > Pok 8 > three of a kind > straight flush > straight > Sian > ordinary 9–0.
+- **PD.34** (A) Ordinary hands compare by points; deng is a settlement multiplier, not a strength tiebreaker.
+- **PD.35** (A) Identical natural Pok category ties regardless of deng.
+- **PD.36** (A) Ordinary equal-point hands tie regardless of deng.
+- **PD.37** (A) Trips compare by rank, A high, then K down to 2.
+- **PD.38** (A) Same straight category compares highest card; same high rank ties.
+- **PD.39** (A) Sian versus Sian ties.
+- **PD.40** (A) No suit ranking.
+- **PD.41** (B) Default 1,000 simulated chips per seat; host can set equal starting stacks.
+- **PD.42** (C) Host chooses uniform per-round amount or individual amounts within table limits.
+- **PD.43** (A) Confirm amounts before cards are dealt; no changes after seeing cards.
+- **PD.44** (A) Transfer the confirmed amount multiplied by the winner's deng; ties transfer zero.
+- **PD.45** (A) Pre-deal solvency limits cover maximum liability for each seat, including dealer's aggregate exposure; no negative balances.
+- **PD.46** (C) Host chooses whether free simulated refills are allowed between rounds.
+- **PD.47** (A) Chips expire on departure; new table starts at its own settings.
+- **PD.48** (A) Table overall result is net chip gain, excluding free refills.
+- **PD.49** (B) Host manually starts next round after result review.
+- **PD.50** (B) Join/leave only between rounds without disrupting an active round.
+- **PD.51** (B) Preset/custom/no decision timer.
+- **PD.52** (A) On timeout, automatically stay when legal.
+- **PD.53** (A) Host-defined reconnect window, then AI or basic legal actions until round ends.
+- **PD.54** (A) Disconnected/departing dealer is replaced by AI until round ends; select dealer for next round under table rules.
+- **PD.55** (A) Own private cards only during play; reveal all hands at round end, subject to PD.15/19 exceptions and dealer natural Pok.
+- **PD.56** (B) Five AI levels, configurable per seat.
+- **PD.57** (A) Suitable free/open-source algorithm or custom engine; lawful license. Bots see only data their seat may access.
+- **PD.58** (B) Fixed action button positions, enable only legal actions.
+- **PD.59** (A) Display own points, hand category and multiplier automatically.
+- **PD.60** (A) Shared 2D cards and green/blue/red table themes.
+- **PD.61** (A) Round result shows all hands, points, hand types, multipliers, outcomes and chip changes.
+- **PD.62** (C) No persistent game history or player statistics.
+- **PD.63** (C) No Elo, ranking or statistics system for Pok Deng.
+- **PD.64** (A) No coaching, interactive training or exercises; focus on gameplay.
+
+Approved with them:
+- Play chips are strictly simulated. They cannot be bought, redeemed or carried away from the table.
+- Release without approval one by one, as in P1.2.
+
+House choices where the rules leave room (not owner decisions; they can be changed):
+- The dealer is one of the seats, and may be a person or a computer player.
+- Amounts are confirmed one after the other in the order of play, so the dealer's chips can never be promised twice. While someone chooses, the minimum is kept back for everyone still to come.
+- A dealer who cannot cover five times the minimum for every other player is passed over, and the next one who can takes the place.
+- A match has at most 100 rounds, or goes on until the host closes the table.
+- When amounts are individual, the most is five times the least unless the host sets another.
+- A person who stays away longer than the host allows is played by a computer player of level 3 until the round ends (PD.53 allows either).
+- Equal net gain means a shared place (I2 of the rules).

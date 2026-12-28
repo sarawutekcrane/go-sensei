@@ -14,7 +14,8 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | 8 Thai Dummy | Completed and live | Ready for owner testing |
 | 9 Final integration | Completed; its member parts are on hold (P3) | Ready for owner testing |
 | 10 Owner feedback of 28 December | Feedback corrections completed | Ready for owner testing, above all turning the phone |
-| 11 Nickname only | Completed | Ready for owner testing |
+| 11 Nickname only | Completed and live | Ready for owner testing |
+| 12 Thai Pok Deng | Completed | Ready for owner testing |
 
 The owner's first list of eleven improvements (28 December 2026, P2) is built; see [FEEDBACK.md](FEEDBACK.md). Owner acceptance is completed for no new game yet. All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
 
@@ -26,7 +27,7 @@ The owner's first list of eleven improvements (28 December 2026, P2) is built; s
 - `swipe.ts` leads from a game's first screens back to all games.
 - `apps/web/src/boards` holds the screens every two-player board game shares: setup, play, result, online room, options. A game adds its rules, board, AI worker and texts.
 - `packages/board` holds the room rules for those games. On the server each game has its own Durable Object class and storage, and all of them together may open 200 rooms a day (`ROOM_BUDGET`), an estimate that keeps most of the free plan for Go.
-- `packages/cards` holds cards and the table for several people and computer players; `apps/web/src/tables` the screens. Poker and Thai Dummy use both. On this device and on the server the same table code runs. The server deals and sends each person only what their seat may see.
+- `packages/cards` holds cards and the table for several people and computer players; `apps/web/src/tables` the screens. Poker, Thai Dummy and Thai Pok Deng use them. On this device and on the server the same table code runs. The server deals and sends each person only what their seat may see.
 - Card tables may make 40,000 steps a day together (`STEP_BUDGET`). A step stores about one of the free plan's 100,000 rows; this is an estimate, not a measurement. When the steps are used up, tables stop between hands until 00:00 UTC.
 - Board games save in their own database, `einsun-boards`, card tables in `einsun-tables`. Go's saved games are not touched.
 
@@ -65,6 +66,11 @@ Known limits: levels have no rating. The AI was written for this project, becaus
 The owner's rules 1.0; 2 to 4 seats with people and computer players of five levels in any mix; one round, to a target (500 unless changed) or until the host closes the table; the same turn times, tables by link, open tables, starting hands, joining and leaving as poker; the hand sorted by rank or suit or moved by dragging; discards in order with those that can be taken marked, and the head marked; only allowed actions can be pressed; ways to take, to add and to knock are offered as cards; public penalties shown as they happen; an account for each player after the round with points on the table, head, speto, knock, multiplier, hand and penalties; offline play against computer players.
 
 Known limits: as for poker. Level 5 looks ahead by playing out possible deals, which can take up to about a quarter of a second on a fast computer and longer on an old phone.
+
+## Thai Pok Deng: what is included
+The owner's rules 1.1; 2 to 8 seats, one of them the dealer, with people and computer players of five levels in any mix; first dealer chosen or random, fixed or changing each round, either direction; one round, a number of rounds or until the host closes the table; equal or individual amounts, always within what a player and the dealer can pay; free refills if the host allows them; no clock, usual times or 5 to 600 seconds; Pok shown at once; the dealer may turn up other hands before choosing; everyone's hand, points, deng and chips after each round, with the net gain at this table; offline play against computer players.
+
+Known limits: levels have no rating, and since there is little to decide in this game they are close together: level 5 is hardly stronger than level 4. The AI was written for this project. Not tried on a real iPhone or iPad.
 
 ## Final integration: what is included
 Hands at card tables in the members' statistics and in this device's results against the AI; finding a card table, for members also by skill; Go with matchmaking, ranked play, open rooms and a leaderboard; the owner's administration page; warnings and limits before the day's budget is used up; a backup that is tested to restore; a mark on the home page for games with something unfinished. See [../ACCOUNTS.md](../ACCOUNTS.md).
@@ -107,16 +113,20 @@ Known limits: the member parts were only tested with a stand-in on a local serve
 | 28 Dec 2026 | Owner feedback on the live site, version `bcf88f4`: 28 checks at phone size and 8 with online rooms | 36 passed |
 | 28 Dec 2026 | Nickname: the rule itself (1 and 8 characters, Thai spelling, what is refused), the page that asks, two people with one name, an invitation without a name, matching, the server's own check and closed member addresses | Passed on a local server |
 | 28 Dec 2026 | The members' code that is on hold, switched on locally | 11 passed |
+| 28 Dec 2026 | Nickname on the live site, version `3d73099`: asking, keeping and changing the name, two people with one name, no way into accounts, matching with anyone, open rooms, a card table | 8 passed |
+| 28 Dec 2026 | Thai Pok Deng rules: the owner's fixtures and whole rounds with 2 to 8 players at every level | 30 passed |
+| 28 Dec 2026 | Thai Pok Deng AI, gain in amounts a round against the level below, as player and as dealer | L2 +0.08 and +0.25, L3 +0.04 and +0.10, L4 +0.01 and +0.10, L5 none and +0.01 |
+| 28 Dec 2026 | All games before the release of Thai Pok Deng: unit tests; browser tests at phone and desktop size and online on a local server | 263 and 191 passed |
 
 ## Rollback
-Revert the merge commit. Before the release of 28 December (P2) this holds for the board games and settings, but a poker or Dummy table left open by the newer version may not open in the older one; a new table does. Tables of the older version open in the newer one (tried in both directions). The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms.
+Revert the merge commit. Before the release of 28 December (P2) this holds for the board games and settings, but a poker or Dummy table left open by the newer version may not open in the older one; a new table does. Tables of the older version open in the newer one (tried in both directions). The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms. For Pok Deng these are the binding `POKDENG_ROOMS`, the class `PokDengRoom` and migration `v9`.
 
 ## Open owner decisions
 - Whether and when membership returns, after the eight games work satisfactorily (P3.4). Nothing is needed from the owner for it now.
 - Asked before each game starts: the Thai checkers move limit for a draw (asked), Dummy DR-I1 to DR-I7 (asked).
 
 ## Next
-Thai Pok Deng, the eighth game (P3.7).
+Board games in landscape: the board in the middle, with a panel on each side.
 
 ---
 
