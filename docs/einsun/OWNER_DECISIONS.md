@@ -375,11 +375,11 @@ The eighth game (P3.7). These 64 decisions are added to the 269 of the baseline,
 - **PD.10** (D) Single round, fixed round count, or continuous play until host closes.
 - **PD.11** (A) Deal two cards individually to each seat, dealer last in each pass.
 - **PD.12** (B) Exactly two initial cards, at most one additional card.
-- **PD.13** (A) Dealer natural Pok: reveal and compare all initial hands immediately; no draws.
-- **PD.14** (A) A player with natural Pok cannot draw.
-- **PD.15** (A) Reveal a player's natural Pok immediately on completion of the initial deal.
+- **PD.13** (A) Dealer natural Pok: reveal and compare all initial hands immediately; no draws. *(Timing changed by P5.)*
+- **PD.14** (A) A player with natural Pok cannot draw. *(Timing changed by P5.)*
+- **PD.15** (A) Reveal a player's natural Pok immediately on completion of the initial deal. *(Timing changed by P5.)*
 - **PD.16** (B) Non-Pok players freely choose draw or stay.
-- **PD.17** (B) Sequential decisions in dealing order; dealer last.
+- **PD.17** (B) Sequential decisions in dealing order; dealer last. *(Timing changed by P5.)*
 - **PD.18** (A) Non-Pok dealer freely chooses draw or stay.
 - **PD.19** (A) After all non-dealer draw/stay decisions, dealer may selectively reveal other hands before deciding whether to draw. All comparisons use the dealer’s final hand; no early settlement (I1-A confirmed).
 - **PD.20** (A) A=1; 2–9 face value; 10/J/Q/K=0; sum modulo 10.
@@ -417,7 +417,7 @@ The eighth game (P3.7). These 64 decisions are added to the 269 of the baseline,
 - **PD.52** (A) On timeout, automatically stay when legal.
 - **PD.53** (A) Host-defined reconnect window, then AI or basic legal actions until round ends.
 - **PD.54** (A) Disconnected/departing dealer is replaced by AI until round ends; select dealer for next round under table rules.
-- **PD.55** (A) Own private cards only during play; reveal all hands at round end, subject to PD.15/19 exceptions and dealer natural Pok.
+- **PD.55** (A) Own private cards only during play; reveal all hands at round end, subject to PD.15/19 exceptions and dealer natural Pok. *(Timing changed by P5.)*
 - **PD.56** (B) Five AI levels, configurable per seat.
 - **PD.57** (A) Suitable free/open-source algorithm or custom engine; lawful license. Bots see only data their seat may access.
 - **PD.58** (B) Fixed action button positions, enable only legal actions.
@@ -452,3 +452,19 @@ The owner's feedback on Go, Othello, Thai checkers, Makruk and chess. It wins ov
 - **P4.6** Tested on phones in both directions, on tablets and on desktop sizes, and released at once as in P1.2.
 
 How it is done (house choice): with two people on one device, Black in Go and Othello and White in the other games, the side that starts, is on the left.
+
+## P5 — Thai Pok Deng: cards are turned up by hand, 28 December 2026
+A rule update by the owner (rules v1.2). It changes when cards are shown under PD.13, PD.14, PD.15, PD.17 and PD.55. Hand ranks, points, deng, settlement, the choice of dealer and PD.19 stay.
+
+- **P5.1** All dealt cards lie face down at first. People turn up their own cards one by one by tapping, in the order they like. A drawn third card starts face down as well and is turned up by its owner.
+- **P5.2** Computer players turn up theirs by themselves, at the chosen AI speed.
+- **P5.3** Turning up an own card shows it to its owner only, unless the rules let others see it.
+- **P5.4** After the deal the table waits until everyone in the round, the dealer included, has turned up both cards. Before that there is no draw, no Pok shown, no settlement and no result, also when the dealer has a Pok.
+- **P5.5** Then the rules go on as before: a dealer's Pok leads straight to the showdown without draws, otherwise draw or stay in turn.
+- **P5.6** The server keeps who has turned up what. Everyone sees who is still turning up cards, never which cards. A sign says whom the table waits for.
+- **P5.7** The time limit and the rules for coming back apply, so nobody can hold up the table for good. Turning the phone or coming back keeps what is open.
+
+House choices (not owner decisions):
+- An own card is not sent to its owner's device before it is turned up.
+- Everyone's time for the first two cards runs together from the deal. When it is over, the cards are turned up for the player. This is not counted among the three missed turns after which a player leaves the table.
+- At a table without a time limit someone who is present but does nothing is waited for, as for any other action.

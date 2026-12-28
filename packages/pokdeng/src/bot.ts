@@ -27,7 +27,7 @@ const usual = (cards: readonly Card[]) => byPoints(evaluate(cards), [4, 3]);
 
 /** Chips that drawing brings on average, less what staying brings, over ways the closed cards may lie. */
 function gain({ players, you, dealer }: View, trials: number, random: Random): number {
-  const mine = players.find((p) => p.seat === you)!.cards!;
+  const mine = players.find((p) => p.seat === you)!.cards! as readonly Card[]; // All of them are turned up before the choice.
   const seen = new Set(players.flatMap((p) => p.cards ?? []));
   const rest = Array.from({ length: 52 }, (_, c) => c).filter((c) => !seen.has(c));
   let sum = 0;
@@ -74,6 +74,7 @@ export function think(view: View, level: Level, random: Random): Action {
     const { min, max } = legal!.amount;
     return { type: 'amount', amount: Math.min(max, min * (1 + random(3))) };
   }
+  if (legal!.open.length > 0) return { type: 'open', cards: legal!.open.slice(0, 1) };
   const { reveal } = legal!;
   if (reveal.length > 0 && chance(plan.look)) return { type: 'reveal', seats: reveal };
   const right = plan.trials > 0 ? gain(view, plan.trials, random) > 0 : byPoints(players.find((p) => p.seat === you)!.value!, plan.draw);

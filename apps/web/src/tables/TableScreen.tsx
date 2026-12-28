@@ -84,7 +84,7 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
     if (settings.vibrate && turn === you) vibrate();
   }, [version]);
 
-  const props = { view, name, options, at, picked, pick, act: send && turn === you && !mine.auto ? (action: A) => send({ type: 'act', action }) : null };
+  const props = { view, name, options, at, picked, pick, act: send && playing && (def.mayAct?.(hand!) ?? turn === you) && !mine.auto ? (action: A) => send({ type: 'act', action }) : null };
   const ask = (c: TableCommand<A>) => send?.(c);
   const refill = def.game.refill?.(mine.score, view.options) != null;
   const refillButton = <button className="btn" disabled={!send} onClick={() => { close(); ask({ type: 'refill' }); }}>{t('refill')}</button>;

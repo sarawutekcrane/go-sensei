@@ -90,4 +90,4 @@ The rules are the owner's: EinsUn Thai Dummy Rules 1.0, decisions 4.6 and D.1 to
 - When the stock is empty and the next player has no way to knock, the round ends at once.
 
 # Thai Pok Deng
-The rules are the owner's: EinsUn Thai Pok Deng Rules 1.1, decisions PD.1 to PD.64, written out in [einsun/GAME_RULES.md](einsun/GAME_RULES.md), section 8. What the project chose where they leave room is listed under PD in [einsun/OWNER_DECISIONS.md](einsun/OWNER_DECISIONS.md).
+The rules are the owner's: EinsUn Thai Pok Deng Rules 1.2, decisions PD.1 to PD.64 and P5, written out in [einsun/GAME_RULES.md](einsun/GAME_RULES.md), section 8. What the project chose where they leave room is listed under PD in [einsun/OWNER_DECISIONS.md](einsun/OWNER_DECISIONS.md).

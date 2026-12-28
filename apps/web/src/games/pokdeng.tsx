@@ -25,18 +25,26 @@ function useValueText() {
   return ({ kind, points, times }: Value, short = false) => `${kind === 'points' ? t('pdPoints', { n: points }) : t(`pd-${kind}`)}${times > 1 ? ` ${short ? `×${times}` : t('pdTimes', { n: times })}` : ''}`;
 }
 
-function Felt({ view, name, at }: Props) {
+function Felt({ view, name, at, act }: Props) {
   const { t } = useSettings();
   const valueText = useValueText();
   const { seats, you, hand, playing, hands, settings, spent } = view;
+  // A second card can be tapped while the first is still on its way to the server.
+  const [tapped, setTapped] = useState<readonly string[]>([]);
+  const closed = hand?.legal?.open ?? [];
+  const next = closed.find((n) => tapped.includes(`${hands}-${n}`));
+  useEffect(() => {
+    if (act && next !== undefined) act({ type: 'open', cards: [next] });
+  }, [!!act, next]);
   const time = settings.time === null ? null : settings.time * 1000 - spent;
   const seat = (i: number, area: string) => {
     const s = seats[i];
     const p = s || playing ? hand?.players.find((x) => x.seat === i) : undefined; // A chair given up after the round is free at once.
-    const active = playing && hand?.turn === i;
+    const opening = playing && hand?.phase === 'open';
+    const active = playing && (opening ? !!p?.down : hand?.turn === i);
     const own = i === you;
     const result = hand?.result?.find((r) => r.seat === i);
-    const state = result ? signed(result.change) : p?.did === 'draw' ? t('pdDrew') : p?.did === 'stay' ? t('pdStayed') : '';
+    const state = result ? signed(result.change) : opening && p ? t(p.down ? 'pdOpening' : 'pdOpened') : p?.did === 'draw' ? t('pdDrew') : p?.did === 'stay' ? t('pdStayed') : '';
     return (
       <div key={i} className={`poker-seat ${own ? 'own' : ''} ${active ? 'active' : ''} ${!playing && (result?.change ?? 0) > 0 ? 'won' : ''} ${s ? '' : 'free'}`} style={{ gridArea: area }} data-testid={`seat-${i}`}>
         <div className="seat-text">
@@ -46,7 +54,13 @@ function Felt({ view, name, at }: Props) {
         </div>
         {!!p?.count && (
           <div className="pd-hand">
-            <div className="hole">{Array.from({ length: p.count }, (_, n) => <PlayingCard key={`${hands}-${n}-${!p.cards}`} card={p.cards?.[n] ?? null} small={!own} />)}</div>
+            <div className="hole">{Array.from({ length: p.count }, (_, n) => {
+              const card = p.cards?.[n] ?? null;
+              const face = <PlayingCard key={`${hands}-${n}-${card === null}`} card={card} small={!own} />;
+              if (!own || card !== null || !closed.includes(n) || seats[you]?.auto) return face;
+              const id = `${hands}-${n}`;
+              return <button key={`${id}-open`} className="turn-card" aria-label={t('pdOpenCard', { n: n + 1 })} aria-busy={tapped.includes(id)} onClick={() => setTapped([...tapped.slice(-2), id])}>{face}</button>;
+            })}</div>
             <b className="pd-value" data-testid={`value-${i}`}>{p.value ? valueText(p.value, !own) : ''}</b>
           </div>
         )}
@@ -74,7 +88,10 @@ function Controls(props: Props) {
   const my = turn === you;
   const me = players.find((p) => p.seat === you);
   if (phase === 'amounts' && my && legal?.amount) return <Amount key={version} {...props} />;
-  const line = my ? <><strong>{t('yourTurn')}</strong> <span>{t(dealer === you ? 'pdDealerTurn' : 'pdYourTurn')}</span></>
+  const left = players.filter((p) => p.down > 0 && p.seat !== you);
+  const line = legal?.open.length ? <><strong>{t('pdTapCards')}</strong>{phase === 'open' && <> <span>{t('pdOpenedOf', { n: players.filter((p) => p.down === 0).length, m: players.length })}</span></>}</>
+    : phase === 'open' ? <>{left.length === 1 ? t('pdWaitOne', { c: name(left[0]!.seat) }) : t('pdWaitMany', { n: left.length })}</>
+    : my ? <><strong>{t('yourTurn')}</strong> <span>{t(dealer === you ? 'pdDealerTurn' : 'pdYourTurn')}</span></>
     : <>{turn !== null && t(phase === 'amounts' ? 'pdPutting' : 'turnIs', { c: name(turn) })}{me?.did === 'pok' && ` · ${t('pdNoDraw')}`}</>;
   const closed = legal?.reveal ?? [];
   // The buttons keep their places for the whole round; only what is allowed now can be pressed.
@@ -221,6 +238,7 @@ const def: TableDef<Hand, Options, Action, View> = {
   Controls,
   Result,
   turnOf: (hand) => hand.turn,
+  mayAct: (hand) => hand.legal !== null,
   won: (hand, seat) => (hand.result?.find((r) => r.seat === seat)?.change ?? 0) > 0,
 };
 

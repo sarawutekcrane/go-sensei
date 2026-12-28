@@ -29,6 +29,8 @@ export interface Player {
   /** The confirmed amount; null until then, and always null for the dealer. */
   amount: number | null;
   cards: readonly Card[];
+  /** Which of the cards still lie face down before their owner. Tables from before 28 December 2026 do not have it. */
+  down?: readonly number[];
   /** Everyone may see the cards. */
   open: boolean;
   did: 'draw' | 'stay' | 'pok' | null;
@@ -46,14 +48,16 @@ export interface Hand {
   players: readonly Player[];
   /** The next card is last. */
   deck: readonly Card[];
-  /** Putting in chips comes before any card is dealt. */
-  phase: 'amounts' | 'play';
+  /** Putting in chips comes before any card is dealt. Then everyone turns up their own two cards, all at the same time, before anything else happens. */
+  phase: 'amounts' | 'open' | 'play';
   turn: number | null;
   result: readonly Outcome[] | null;
 }
 
 export type Action =
   | { type: 'amount'; amount: number }
+  /** Turns up own cards, by their places in the hand. Nobody else sees them by that. */
+  | { type: 'open'; cards: readonly number[] }
   | { type: 'draw' }
   | { type: 'stay' }
   /** The dealer turns up other hands before their own choice. Nothing is settled by that. */
@@ -63,14 +67,18 @@ export interface PlayerView {
   seat: number;
   before: number;
   amount: number | null;
-  /** How many cards they have, and which, if this seat may see them. */
+  /** How many cards they have, and how many of those their owner has not turned up yet. */
   count: number;
-  cards: readonly Card[] | null;
+  down: number;
+  /** The cards, if this seat may see them. An own card that still lies face down is null: not even its owner is told what it is. */
+  cards: readonly (Card | null)[] | null;
   value: Value | null;
   did: Player['did'];
 }
 export interface Legal {
   amount: { min: number; max: number } | null;
+  /** Own cards that can be turned up now. */
+  open: readonly number[];
   /** Drawing and staying are always allowed together. */
   draw: boolean;
   /** Seats whose hands the dealer may still turn up. */
@@ -83,6 +91,7 @@ export interface View {
   dealer: number;
   phase: Hand['phase'];
   players: readonly PlayerView[];
+  /** Null while everyone turns up cards. */
   turn: number | null;
   legal: Legal | null;
   result: Hand['result'];
@@ -112,6 +121,7 @@ export function dealerOf(options: Options, seats: Seated, last: Pick<Hand, 'deal
 
 const at = (h: Hand, seat: number) => h.players.find((p) => p.seat === seat);
 const others = (h: Hand) => h.players.slice(0, -1);
+const down = (p: Player) => p.down ?? [];
 
 /** What this player may put in: they must be able to pay the highest deng, and so must the dealer for everyone, with at least the minimum kept for those still to choose. */
 function range(h: Hand, p: Player): { min: number; max: number } {
@@ -123,9 +133,13 @@ function range(h: Hand, p: Player): { min: number; max: number } {
 
 export function legal(h: Hand, seat: number | null): Legal | null {
   const p = seat === null ? undefined : at(h, seat);
-  if (!p || h.turn !== seat) return null;
-  if (h.phase === 'amounts') return { amount: range(h, p), draw: false, reveal: [] };
-  return { amount: null, draw: true, reveal: seat === h.dealer ? others(h).filter((o) => !o.open).map((o) => o.seat) : [] };
+  if (!p || h.turn === null) return null;
+  const none = { amount: null, open: down(p), draw: false, reveal: [] };
+  if (h.phase === 'open') return down(p).length > 0 ? none : null;
+  if (h.turn !== seat) return null;
+  if (h.phase === 'amounts') return { ...none, amount: range(h, p) };
+  if (down(p).length > 0) return none; // The drawn card.
+  return { ...none, draw: true, reveal: seat === h.dealer ? others(h).filter((o) => !o.open).map((o) => o.seat) : [] };
 }
 
 /** Opens every hand and settles each player against the dealer's final cards, once. */
@@ -144,18 +158,22 @@ function dealCards(h: Hand): Hand {
   const n = h.players.length;
   const top = (i: number) => h.deck[h.deck.length - 1 - i]!;
   const players = h.players.map((p, i): Player => {
-    const cards = [top(i), top(n + i)];
-    return isPok(cards) ? { ...p, cards, open: true, did: 'pok' } : { ...p, cards };
+    return { ...p, cards: [top(i), top(n + i)], down: [0, 1] };
   });
-  const next: Hand = { ...h, phase: 'play', players, deck: h.deck.slice(0, -2 * n) };
-  return players.at(-1)!.did === 'pok' ? finish(next) : pass(next);
+  return { ...h, phase: 'open', players, deck: h.deck.slice(0, -2 * n), turn: players[0]!.seat };
+}
+
+/** Once everyone has seen their own two cards, each Pok is shown. The dealer's ends the round, otherwise the first player decides. */
+function begin(h: Hand): Hand {
+  const next: Hand = { ...h, phase: 'play', players: h.players.map((p) => (isPok(p.cards) ? { ...p, open: true, did: 'pok' } : p)) };
+  return next.players.at(-1)!.did === 'pok' ? finish(next) : pass(next);
 }
 
 /** Gives the turn to the next player who has something to decide. */
 function pass(h: Hand): Hand {
-  const next = h.players.find((p) => (h.phase === 'amounts' ? p.amount === null && p.seat !== h.dealer : p.did === null));
+  const next = h.players.find((p) => (h.phase === 'amounts' ? p.amount === null && p.seat !== h.dealer : h.phase === 'open' ? down(p).length > 0 : p.did === null || down(p).length > 0));
   if (next) return { ...h, turn: next.seat };
-  return h.phase === 'amounts' ? dealCards(h) : finish(h);
+  return h.phase === 'amounts' ? dealCards(h) : h.phase === 'open' ? begin(h) : finish(h);
 }
 
 const change = (h: Hand, seat: number, part: Partial<Player>): Hand => ({ ...h, players: h.players.map((p) => (p.seat === seat ? { ...p, ...part } : p)) });
@@ -182,6 +200,7 @@ export const pokdeng: CardGame<Hand, Options, Action, View> = {
     if (!isObject(v)) return null;
     switch (v.type) {
       case 'draw': case 'stay': return { type: v.type };
+      case 'open': return Array.isArray(v.cards) && v.cards.length > 0 && v.cards.length < 3 && v.cards.every((c: unknown) => whole(c, 0, 2)) && new Set(v.cards).size === v.cards.length ? { type: 'open', cards: v.cards as number[] } : null;
       case 'amount': return whole(v.amount, 1, 100_000) ? { type: 'amount', amount: v.amount } : null;
       case 'reveal': return Array.isArray(v.seats) && v.seats.length > 0 && v.seats.length < SEATS && v.seats.every((s: unknown) => whole(s, 0, SEATS - 1)) && new Set(v.seats).size === v.seats.length ? { type: 'reveal', seats: v.seats as number[] } : null;
       default: return null;
@@ -200,27 +219,38 @@ export const pokdeng: CardGame<Hand, Options, Action, View> = {
     return pass({ options, round: (last?.round ?? 0) + 1, dealer, players, deck: shuffled(random), phase: 'amounts', turn: null, result: null });
   },
   turn: (h) => h.turn,
+  together: (h) => (h.phase === 'open' && h.turn !== null ? h.players.filter((p) => down(p).length > 0).map((p) => ({ seat: p.seat, done: p.cards.length - down(p).length })) : null),
+  /** A card can be turned up whatever the others have done in the meantime. */
+  anytime: (action) => action.type === 'open',
   act(h, seat, action) {
     const can = legal(h, seat);
     if (!can) return null;
     switch (action.type) {
       case 'amount':
         return can.amount && action.amount >= can.amount.min && action.amount <= can.amount.max ? pass(change(h, seat, { amount: action.amount })) : null;
+      case 'open':
+        return action.cards.every((c) => can.open.includes(c)) ? pass(change(h, seat, { down: can.open.filter((c) => !action.cards.includes(c)) })) : null;
       case 'draw':
-        return can.draw ? pass({ ...change(h, seat, { cards: [...at(h, seat)!.cards, h.deck.at(-1)!], did: 'draw' }), deck: h.deck.slice(0, -1) }) : null;
+        return can.draw ? pass({ ...change(h, seat, { cards: [...at(h, seat)!.cards, h.deck.at(-1)!], down: [2], did: 'draw' }), deck: h.deck.slice(0, -1) }) : null;
       case 'stay':
         return can.draw ? pass(change(h, seat, { did: 'stay' })) : null;
       case 'reveal':
         return action.seats.every((s) => can.reveal.includes(s)) ? { ...h, players: h.players.map((p) => (action.seats.includes(p.seat) ? { ...p, open: true } : p)) } : null;
     }
   },
-  basic: (h) => (h.phase === 'amounts' ? { type: 'amount', amount: h.options.min } : { type: 'stay' }),
+  basic(h, seat) {
+    const closed = down(at(h, seat)!);
+    return h.phase === 'amounts' ? { type: 'amount', amount: h.options.min } : closed.length > 0 ? { type: 'open', cards: closed } : { type: 'stay' };
+  },
   view(h, seat) {
     return {
-      options: h.options, you: seat, round: h.round, dealer: h.dealer, phase: h.phase, turn: h.turn, result: h.result, legal: legal(h, seat),
-      players: h.players.map(({ seat: s, before, amount, cards, open, did }) => {
+      options: h.options, you: seat, round: h.round, dealer: h.dealer, phase: h.phase, turn: h.phase === 'open' ? null : h.turn, result: h.result, legal: legal(h, seat),
+      players: h.players.map((p) => {
+        const { seat: s, before, amount, cards, open, did } = p;
+        const closed = down(p);
+        // What the dealer has turned up for everyone is seen by everyone; a hand's owner sees what they have turned up.
         const seen = (open || s === seat) && cards.length > 0;
-        return { seat: s, before, amount, count: cards.length, cards: seen ? cards : null, value: seen ? evaluate(cards) : null, did };
+        return { seat: s, before, amount, count: cards.length, down: closed.length, cards: seen ? cards.map((c, i) => (closed.includes(i) ? null : c)) : null, value: seen && closed.length === 0 ? evaluate(cards) : null, did };
       }),
     };
   },

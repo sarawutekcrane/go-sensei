@@ -45,5 +45,7 @@ export interface TableDef<H, O, A, V> {
   toggles?: readonly { key: 'rank'; label: MessageKey }[];
   /** Whether it is this seat's turn, and whether it did well in the finished hand. */
   turnOf: (hand: V) => number | null;
+  /** Whether this seat may act now, where that is not the same as having the turn. */
+  mayAct?: (hand: V) => boolean;
   won: (hand: V, seat: number) => boolean;
 }

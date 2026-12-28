@@ -117,6 +117,10 @@
 .pokdeng-felt .poker-seat:not(.own) .seat-text small { position: absolute; left: -2px; bottom: -9px; z-index: 1; min-height: 0; padding: 0 7px; border-radius: 10px; background: #f2f7f3; color: #16211f; font: 600 0.75rem/18px inherit; font-variant-numeric: tabular-nums; }
 .pokdeng-felt .poker-seat:not(.own) .seat-text small:empty { display: none; }
 .pokdeng-felt .urgent { color: #b3261e; }
+/* An own card that waits to be turned up. */
+.turn-card { flex: none; width: var(--card); padding: 0; border: 0; border-radius: 8px; background: none; line-height: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.turn-card .card { box-shadow: 0 0 0 2px var(--gold); border-radius: calc(var(--card) * 0.1); }
+.turn-card[aria-busy='true'] { opacity: 0.7; }
 .pd-hand { display: grid; justify-items: center; gap: 1px; min-width: 0; }
 .pd-hand .hole { justify-content: center; min-height: calc(var(--hole) * 1.4); }
 .pokdeng-felt .hole .back + .back { margin-left: calc(var(--hole) * -0.18); }
