@@ -91,3 +91,6 @@ The rules are the owner's: EinsUn Thai Dummy Rules 1.0, decisions 4.6 and D.1 to
 
 # Thai Pok Deng
 The rules are the owner's: EinsUn Thai Pok Deng Rules 1.2, decisions PD.1 to PD.64 and P5, written out in [einsun/GAME_RULES.md](einsun/GAME_RULES.md), section 8. What the project chose where they leave room is listed under PD in [einsun/OWNER_DECISIONS.md](einsun/OWNER_DECISIONS.md).
+
+# Bingo
+The rules are the owner's: EinsUn Bingo Rules 1.0, decisions BG.1 to BG.50, written out in [einsun/GAME_RULES.md](einsun/GAME_RULES.md), section 9. What the project chose where they leave room is listed under BG in [einsun/OWNER_DECISIONS.md](einsun/OWNER_DECISIONS.md).

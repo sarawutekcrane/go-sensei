@@ -1,0 +1,92 @@
+/* Bingo. Its cards are sized from --cell, which the screen works out so that they are as large as they can be. */
+.bingo-felt { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.bg-cards { --caption: 30px; grid-row: 2; display: grid; gap: 6px; min-width: 0; min-height: 0; place-content: center; overflow: hidden; }
+.bg-wait { grid-row: 2; place-self: center; }
+
+.bg-card { padding: 3px; border-radius: 10px; background: var(--bg-frame); color: var(--bg-ink); }
+.bg-caption { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: calc(var(--cell) * 5); height: var(--caption); padding-left: 4px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; color: var(--bg-caption); }
+.bg-caption .icon { width: 38px; min-width: 38px; height: var(--caption); min-height: 0; padding: 0; color: inherit; }
+.bg-caption .icon svg { width: 18px; height: 18px; }
+.bg-tabs { display: flex; gap: 3px; }
+.bg-tabs .btn { min-width: 30px; min-height: 0; height: calc(var(--caption) - 2px); padding: 0 6px; font-size: 0.8125rem; }
+.bg-grid { display: grid; grid-template-columns: repeat(5, var(--cell)); grid-template-rows: calc(var(--cell) * 0.68) repeat(5, var(--cell)); border-radius: 7px; overflow: hidden; background: var(--bg-line); }
+.bg-grid .letter { display: grid; place-items: center; font-size: calc(var(--cell) * 0.5); line-height: 1; background: var(--bg-head); color: #fff; }
+.bg-grid .cell { position: relative; display: grid; place-items: center; min-width: 0; padding: 0; border: 0; border-radius: 0; box-shadow: inset 0 0 0 0.5px var(--bg-line); background: var(--bg-paper); color: var(--bg-ink); font-family: inherit; font-size: calc(var(--cell) * 0.5); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; touch-action: manipulation; }
+.bg-grid button.cell { cursor: pointer; }
+.bg-grid .cell span { display: grid; place-items: center; width: 84%; height: 84%; border-radius: 50%; }
+/* A mark is a filled disc with a ring, so it does not depend on its colour. */
+.bg-grid .cell.on span { background: var(--bg-mark); color: var(--bg-on-mark); box-shadow: inset 0 0 0 2px var(--bg-ring); }
+.bg-grid .cell.free span { font-size: 1.1em; }
+.bg-grid .cell.win { background: var(--bg-win); box-shadow: inset 0 0 0 2px var(--bg-ring); }
+.bg-grid .cell:focus-visible { outline: 3px solid var(--accent-strong); outline-offset: -3px; z-index: 1; }
+
+.bg-card, .bg-ball { --bg-frame: #fdfaf0; --bg-caption: #3a3427; --bg-ink: #221f18; --bg-paper: #fffdf6; --bg-line: #b9ac8c; --bg-head: #a3282b; --bg-mark: #a3282b; --bg-on-mark: #fff; --bg-ring: #5d1013; --bg-win: #f5d77a; }
+[data-card='modern'] .bg-card { --bg-frame: #17233a; --bg-caption: #e8eefb; --bg-ink: #17233a; --bg-paper: #f4f7fd; --bg-line: #b7c3dc; --bg-head: #2c4a86; --bg-mark: #2c4a86; --bg-ring: #0e1c3b; --bg-win: #a9e0d2; }
+[data-card='colorful'] .bg-card { --bg-frame: #fff; --bg-line: #d8c6ea; --bg-mark: #6b2fa0; --bg-ring: #3b1260; --bg-win: #ffe27a; }
+[data-card='colorful'] .letter.B, .bg-ball.B { --bg-head: #1f63b8; }
+[data-card='colorful'] .letter.I, .bg-ball.I { --bg-head: #b3202c; }
+[data-card='colorful'] .letter.N, .bg-ball.N { --bg-head: #6b6f76; }
+[data-card='colorful'] .letter.G, .bg-ball.G { --bg-head: #1d7a45; }
+[data-card='colorful'] .letter.O, .bg-ball.O { --bg-head: #b35309; }
+:root[data-theme='dark'] .bg-card { --bg-frame: #1b2322; --bg-caption: #e6efec; --bg-ink: #eef4f1; --bg-paper: #26312f; --bg-line: #4a5a56; --bg-win: #6d5a16; }
+
+.bg-ball { display: inline-grid; place-content: center; justify-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--bg-head); background: #fffdf6; color: #221f18; line-height: 1; }
+.bg-ball i { font-style: normal; font-size: 0.5625rem; font-weight: 700; }
+.bg-ball b { font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.bg-ball.big { width: 58px; height: 58px; border-width: 6px; }
+.bg-ball.big i { font-size: 0.8125rem; }
+.bg-ball.big b { font-size: 1.375rem; }
+.bg-calls { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 0 4px; }
+.bg-latest { flex: none; width: 58px; height: 58px; }
+.bg-recent .bg-ball { width: clamp(32px, 10vw, 40px); height: clamp(32px, 10vw, 40px); }
+.bg-recent { flex: 1; display: flex; gap: 5px; min-width: 0; overflow: hidden; }
+.bg-calls > .btn { flex: none; color: var(--text); padding: 0 8px; font-variant-numeric: tabular-nums; }
+.bg-history { display: flex; flex-wrap: wrap; gap: 6px; }
+.bg-calls[data-ball='short'] .big { animation: bg-pop 0.2s ease-out; }
+.bg-calls[data-ball='full'] .big { animation: bg-roll 0.9s cubic-bezier(0.2, 0.8, 0.3, 1.1); }
+@keyframes bg-pop { from { transform: scale(0.5); opacity: 0; } }
+@keyframes bg-roll { from { transform: translateX(min(40vw, 320px)) rotate(540deg); } 70% { transform: translateX(0) rotate(0); } 85% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .bg-calls .big { animation: none !important; } }
+
+.bg-targets { display: grid; gap: 4px; padding: 4px; text-align: center; font-size: 0.8125rem; }
+.bg-targets ul { display: flex; justify-content: center; gap: 4px; list-style: none; }
+.bg-targets li { flex: 0 1 72px; min-width: 0; display: grid; justify-items: center; align-content: start; gap: 2px; font-size: 0.6875rem; line-height: 1.3; }
+.bg-picture { width: 34px; height: 34px; }
+.bg-picture rect { fill: #fff; fill-opacity: 0.25; stroke: currentColor; stroke-opacity: 0.35; stroke-width: 0.3; }
+.bg-picture .on { fill: var(--gold, #d08a1e); fill-opacity: 1; stroke-opacity: 0.8; }
+.bg-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bg-choices .btn { display: grid; justify-items: center; gap: 4px; padding: 8px 2px; font-size: 0.8125rem; line-height: 1.3; white-space: normal; }
+.bg-choices .btn .on { fill: #d08a1e; }
+
+.table-game.bingo .controls { min-height: 116px; }
+.bg-tools .bg-pause { flex: 0 0 54px; min-height: 54px; }
+.bg-pause svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.bg-tools .bg-bingo { flex: 2 1 0; min-height: 54px; font-size: 1.25rem; }
+.bg-asked { display: flex; align-items: center; gap: 6px; font-size: 0.875rem; }
+.bg-asked p { flex: 1; line-height: 1.35; }
+.bg-result { display: grid; gap: 10px; }
+.bg-wins { --cell: 24px; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.bg-wins .bg-caption { height: auto; padding: 2px; white-space: normal; line-height: 1.3; }
+.bingo .accounts li { grid-template-columns: minmax(0, 1fr) auto; }
+@media (min-aspect-ratio: 11/10) { .bg-tools { display: grid; grid-template-columns: minmax(0, 1fr); } .bg-tools .bg-pause { min-height: 44px; } }
+@media (max-height: 600px) { .bg-cards { --caption: 24px; } }
+/* On a phone on its side the numbers stand beside the cards, which then get the whole height. */
+@media (min-aspect-ratio: 11/10) and (max-height: 500px) {
+  .bingo-felt { grid-template-rows: minmax(0, 1fr); grid-template-columns: auto minmax(0, 1fr); }
+  .bg-cards, .bg-wait { grid-row: 1; grid-column: 2; }
+  .bg-cards { --caption: 22px; }
+  .bg-caption { font-size: 0.6875rem; padding-left: 2px; gap: 0; }
+  .bg-caption .icon { width: 28px; min-width: 28px; }
+  .bg-calls { flex-direction: column; width: 56px; padding: 0; }
+  .bg-recent { flex-direction: column; min-height: 0; }
+  .bg-calls > .btn { min-height: 40px; padding: 0 4px; font-size: 0.8125rem; }
+  .bg-targets { width: 116px; align-content: center; text-align: left; font-size: 0.6875rem; }
+  .bg-targets ul { display: grid; }
+  .bg-targets li { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px; }
+  .bg-targets .bg-picture { width: 28px; height: 28px; }
+  .bg-ball.big, .bg-latest { width: 42px; height: 42px; }
+  .bg-ball.big { border-width: 4px; }
+  .bg-ball.big i { font-size: 0.5625rem; }
+  .bg-ball.big b { font-size: 1rem; }
+  .bg-recent .bg-ball { width: 34px; height: 34px; }
+}

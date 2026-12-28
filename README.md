@@ -1,6 +1,6 @@
 # EinsUn Game Center
 
-Board and card games for the browser, Thai first with English, original in its look and free to use. It is a prototype for personal use and friends. Go (หมากล้อม), Othello, Thai checkers, Makruk, chess, poker, Thai Dummy and Thai Pok Deng are playable now. Status: [docs/einsun/PROJECT_STATUS.md](docs/einsun/PROJECT_STATUS.md).
+Board and card games for the browser, Thai first with English, original in its look and free to use. It is a prototype for personal use and friends. Go (หมากล้อม), Othello, Thai checkers, Makruk, chess, poker, Thai Dummy, Thai Pok Deng and Bingo are playable now. Status: [docs/einsun/PROJECT_STATUS.md](docs/einsun/PROJECT_STATUS.md).
 
 **Play:** https://sarawutekcrane.github.io/go-sensei/
 
@@ -12,7 +12,7 @@ Board and card games for the browser, Thai first with English, original in its l
 - Captures, ko, superko, suicide checks, dead-stone and seki marking, agreed scoring
 - Games saved on the device, replay, SGF import and export
 
-The other six games also open and play against the computer without a network once they were opened.
+The other eight games also open and play against the computer without a network once they were opened.
 
 See [docs/STATUS.md](docs/STATUS.md) for what is in progress, how it was tested and what has not been tested. Rule interpretations are in [docs/RULES.md](docs/RULES.md).
 

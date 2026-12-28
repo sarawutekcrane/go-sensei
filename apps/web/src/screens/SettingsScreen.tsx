@@ -42,6 +42,10 @@ export function SettingsScreen() {
           options={[{ value: 'classic', text: t('lookClassic') }, { value: 'wood', text: t('lookWood') }, { value: 'modern', text: t('lookModern') }]} />
         <Choice<Settings['table']> label={t('tableLook')} value={settings.table} onChange={(table) => update({ table })}
           options={[{ value: 'green', text: t('lookGreen') }, { value: 'blue', text: t('lookBlue') }, { value: 'red', text: t('lookRed') }]} />
+        <Choice<Settings['bingoCard']> label={t('bgLook')} value={settings.bingoCard} onChange={(bingoCard) => update({ bingoCard })}
+          options={[{ value: 'classic', text: t('lookClassic') }, { value: 'modern', text: t('lookModern') }, { value: 'colorful', text: t('bgColorful') }]} />
+        <Choice<Settings['ball']> label={t('bgBall')} value={settings.ball} onChange={(ball) => update({ ball })}
+          options={[{ value: 'off', text: t('off') }, { value: 'short', text: t('bgShort') }, { value: 'full', text: t('bgLong') }]} />
         <div className="toggles">
           {toggle('sound', 'sound')}
           {canVibrate && toggle('vibration', 'vibrate')}

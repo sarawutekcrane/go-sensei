@@ -9,7 +9,7 @@ import { TableScreen } from './TableScreen.tsx';
 
 export function OnlineTables<H, O, A, V>({ def, code }: { def: TableDef<H, O, A, V>; code?: string }) {
   const Match = useMemo(() => ({ code: c, token }: { code: string; token: string }) => <OnlineTable def={def} code={c} token={token} />, [def]);
-  return <RoomScreens code={code} place={{ rooms: def.rooms, home: def.id, route: `${def.id}/online`, newRoute: `${def.id}/new-room`, title: 'playOthers', about: 'tablesAbout', create: 'createTable', Match, more: <FindGame game={def.id} take={def.rooms.take} table /> }} />;
+  return <RoomScreens code={code} place={{ rooms: def.rooms, home: def.id, route: `${def.id}/online`, newRoute: `${def.id}/new-room`, title: 'playOthers', about: def.words?.tablesAbout ?? 'tablesAbout', create: 'createTable', Match, more: <FindGame game={def.id} take={def.rooms.take} table /> }} />;
 }
 
 function OnlineTable<H, O, A, V>({ def, code, token }: { def: TableDef<H, O, A, V>; code: string; token: string }) {
@@ -30,7 +30,7 @@ function OnlineTable<H, O, A, V>({ def, code, token }: { def: TableDef<H, O, A, 
   if (!room) return <Page back={route} title={t('playOthers')}><p className="help" role="status">{t('connecting')}</p></Page>;
   return (
     <TableScreen def={def} view={room} at={at} send={status === 'open' && !pending ? send : null} code={code}
-      trouble={status !== 'open' ? <p className="notice" role="alert">{t(room.settings.time ? 'reconnectingTimed' : 'reconnecting')}</p> : refused && !pending && <p className="alert" role="alert">{t('moveRefused')}</p>}
+      trouble={status !== 'open' ? <p className="notice" role="alert">{t(room.settings.time ? 'reconnectingTimed' : 'reconnecting')}</p> : refused && !pending && <p className="alert" role="alert">{t(def.words?.moveRefused ?? 'moveRefused')}</p>}
       onLeave={() => { send({ type: 'leave' }); setLeaving(true); }} />
   );
 }

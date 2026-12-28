@@ -19,6 +19,9 @@ export interface TableProps<O, A, V> {
   pick: (cards: readonly Card[]) => void;
 }
 
+/** Words of the shared screens that do not fit every game. */
+export type Word = 'handNo' | 'start' | 'dealNext' | 'leavingSoon' | 'playedForYou' | 'confirmStandUp' | 'seatsBetween' | 'waitingNext' | 'tablesAbout' | 'waitingHost' | 'moveRefused' | 'leavingNow' | 'inviteTableHelp';
+
 /** One card game for the shared table screens. The rules see every card; these screens get only what one seat may see. */
 export interface TableDef<H, O, A, V> {
   id: GameId;
@@ -42,7 +45,12 @@ export interface TableDef<H, O, A, V> {
   Controls: ComponentType<TableProps<O, A, V>>;
   Result: ComponentType<TableProps<O, A, V>>;
   /** Display choices that only this game has. */
-  toggles?: readonly { key: 'rank'; label: MessageKey }[];
+  toggles?: readonly { key: 'rank' | 'count' | 'voice'; label: MessageKey }[];
+  words?: Partial<Record<Word, MessageKey>>;
+  /** What a seat's score is called, where it is not chips or points. */
+  score?: MessageKey;
+  /** Computer players without levels, and no time limit for an action. */
+  plain?: true;
   /** Whether it is this seat's turn, and whether it did well in the finished hand. */
   turnOf: (hand: V) => number | null;
   /** Whether this seat may act now, where that is not the same as having the turn. */
