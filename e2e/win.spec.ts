@@ -139,8 +139,8 @@ test('dummy: a hand is celebrated exactly when it was won', async ({ page }) => 
     await step(page);
     await page.waitForTimeout(30);
   }
-  const mine = over.getByRole('listitem').filter({ hasText: 'ผู้ทดสอบ' });
-  const [me, all] = [Number((await mine.locator('b').textContent())!.replace(/[+,]/g, '').replace('−', '-')), (await over.locator('b').allTextContents()).map((x) => Number(x.replace(/[+,]/g, '').replace('−', '-')))];
+  // Whoever knocks wins, whatever the points; without a knock the highest score does. The account names both beside the winner.
+  const why = await over.getByRole('listitem').filter({ hasText: 'ผู้ทดสอบ' }).locator('em').textContent();
   await page.waitForTimeout(500);
-  expect(await seen()).toEqual(me === Math.max(...all) ? WON : NOTHING);
+  expect(await seen()).toEqual(why ? WON : NOTHING);
 });
