@@ -9,6 +9,9 @@ export interface Settings {
   /** How the boards and the card tables look. */
   look: 'classic' | 'wood' | 'modern';
   table: 'green' | 'blue' | 'red';
+  /** Bingo: how the cards look, and how a new ball comes in. */
+  bingoCard: 'classic' | 'modern' | 'colorful';
+  ball: 'off' | 'short' | 'full';
   sound: boolean;
   vibrate: boolean;
   animate: boolean;
@@ -24,7 +27,7 @@ const { deviceMemory: memory = 8, hardwareConcurrency: cores = 8 } = navigator a
 const weak = memory <= 3 || cores <= 2;
 
 const DEFAULTS: Settings = {
-  lang: 'th', theme: 'classic', look: 'classic', table: 'green', sound: true, vibrate: true, animate: true, saver: 'auto', confirm: 'auto', profile: memory <= 4 ? 'lite' : 'balanced',
+  lang: 'th', theme: 'classic', look: 'classic', table: 'green', bingoCard: 'classic', ball: 'short', sound: true, vibrate: true, animate: true, saver: 'auto', confirm: 'auto', profile: memory <= 4 ? 'lite' : 'balanced',
 };
 const KEY = 'go-sensei-settings';
 const BOARDS = ['othello', 'checkers', 'makruk', 'chess'];

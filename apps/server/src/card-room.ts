@@ -56,6 +56,8 @@ const CHUNK = 300;
 /** Waits up to this long are timed in memory, which costs no stored row; an alarm follows in case the memory is lost. */
 const SHORT = 10_000;
 const SPARE = 60_000;
+/** Marks on bingo cards wait this long to be stored together, unless the next ball stores them anyway. */
+const LAZY = 5_000;
 /** Waits this long before trying the members' database again. */
 const RETRY = 60_000;
 
@@ -63,7 +65,7 @@ export function readPlan<H, O, A, V>(game: CardGame<H, O, A, V>, body: Record<st
   const settings = readTableSettings(body.settings);
   const options = game.readOptions(body.options);
   const { others, open } = body;
-  if (!settings || !options || !Array.isArray(others) || others.length + 1 < game.minSeats || others.length + 1 > game.maxSeats) return null;
+  if (!settings || !options || !Array.isArray(others) || others.length + 1 < Math.max(2, game.minSeats) || others.length + 1 > game.maxSeats) return null;
   if (!others.every((x: unknown): x is Level | null => x === null || isLevel(x))) return null;
   if (game.fits && !game.fits(options, others.length + 1)) return null;
   return { settings, options, others, open: open === true };
@@ -79,6 +81,7 @@ export function cardRoom<H, O, A, V>(name: string, game: CardGame<H, O, A, V>) {
     stored: Stored<H, O> | undefined;
     traffic = new WeakMap<WebSocket, { from: number; count: number }>();
     timer: ReturnType<typeof setTimeout> | undefined;
+    lazy: ReturnType<typeof setTimeout> | undefined;
     /** When the stored alarm rings, or null if that is not known. */
     alarmAt: number | null = null;
     asking = false;
@@ -97,7 +100,7 @@ export function cardRoom<H, O, A, V>(name: string, game: CardGame<H, O, A, V>) {
       const guest = await this.guest(person);
       if (this.stored) return false;
       const now = Date.now();
-      const empty = { ...newTable<H, O>(plan.options as O, plan.settings, plan.others.length + 1), limit: 0 };
+      const empty = { ...newTable<H, O>(plan.options as O, plan.settings, plan.others.length + 1), limit: 0, ...(plan.open && { open: true }) };
       let { table } = rules.sit(empty, id, person?.name ?? null)!;
       for (const [i, level] of plan.others.entries()) if (level !== null) ({ table } = rules.handle(table, 0, `chair-${i}`, 0, { type: 'bot', seat: i + 1, level }, now, secure));
       this.save({ code, table, open: plan.open, listed: false, updatedAt: 0, ...(guest && { people: { [id]: guest } }) });
@@ -129,6 +132,8 @@ export function cardRoom<H, O, A, V>(name: string, game: CardGame<H, O, A, V>) {
     }
 
     save(next: Stored<H, O>) {
+      clearTimeout(this.lazy ?? null);
+      this.lazy = undefined;
       const present = next.table.seats.some((s) => s && s.bot === null && this.present(s.id));
       const listed = next.open && !next.table.closed && present && next.table.seats.includes(null);
       this.stored = { ...next, listed, updatedAt: Date.now() };
@@ -292,7 +297,11 @@ export function cardRoom<H, O, A, V>(name: string, game: CardGame<H, O, A, V>) {
       const { table } = this.stored;
       const { id, version, command } = message;
       const out = rules.handle(table, seat, id, version, command, now, secure);
-      if (out.table !== table) this.change(out.table);
+      if (out.quiet) {
+        this.stored = { ...this.stored, table: out.table };
+        this.lazy ??= setTimeout(() => this.save(this.stored!), LAZY);
+        this.send(ws, { type: 'room', room: this.view(seat) });
+      } else if (out.table !== table) this.change(out.table);
       else this.send(ws, { type: 'room', room: this.view(seat) }); // The sender may have missed a change.
       this.send(ws, out.refused ? { type: 'refused', id, reason: out.refused } : { type: 'done', id });
     }

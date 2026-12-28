@@ -277,7 +277,7 @@ dialog .row { margin-top: 16px; }
 .game-icon .light { fill: #fbfaf5; stroke: #101817; stroke-width: 0.8; stroke-linejoin: round; }
 .game-icon .red { fill: #c0271f; }
 .game-icon.go { --tile: #c48b3c; } .game-icon.othello { --tile: #1f7a4c; } .game-icon.checkers { --tile: #a4573a; }
-.game-icon.makruk { --tile: #7a5a2e; } .game-icon.chess { --tile: #46698c; } .game-icon.poker { --tile: #20624f; } .game-icon.dummy { --tile: #8c3547; } .game-icon.pokdeng { --tile: #5b4a94; }
+.game-icon.makruk { --tile: #7a5a2e; } .game-icon.chess { --tile: #46698c; } .game-icon.poker { --tile: #20624f; } .game-icon.dummy { --tile: #8c3547; } .game-icon.pokdeng { --tile: #5b4a94; } .game-icon.bingo { --tile: #d08a1e; }
 .offline-game strong, .offline-game small { display: block; }
 .offline-game small { color: var(--muted); }
 .hub { max-width: 760px; }

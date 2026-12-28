@@ -23,6 +23,7 @@ const Chess: GameScreen = lazy(() => import('./games/chess.tsx'));
 const Poker: GameScreen = lazy(() => import('./games/poker.tsx'));
 const Dummy: GameScreen = lazy(() => import('./games/dummy.tsx'));
 const PokDeng: GameScreen = lazy(() => import('./games/pokdeng.tsx'));
+const Bingo: GameScreen = lazy(() => import('./games/bingo.tsx'));
 /** Account, friends and rankings, while they are not on hold. */
 const Members = __MEMBERS__ ? lazy(() => import('./members/index.tsx')) : null;
 const MEMBER_ROUTES = new Set(['account', 'friends', 'player', 'ranking', 'admin']);
@@ -39,6 +40,7 @@ function gameFor(name = ''): { id: GameId; Screen: GameScreen } | null {
   if (name === 'poker') return { id: 'poker', Screen: Poker };
   if (name === 'dummy') return { id: 'dummy', Screen: Dummy };
   if (name === 'pokdeng') return { id: 'pokdeng', Screen: PokDeng };
+  if (name === 'bingo') return { id: 'bingo', Screen: Bingo };
   return null;
 }
 

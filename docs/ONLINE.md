@@ -19,11 +19,12 @@ Two friends play on separate devices through a room link. No account is needed. 
 - All of them together may open `ROOM_BUDGET` rooms a day. When it is used up, new rooms wait until 00:00 UTC and Go's rooms still open.
 
 ## Card tables
-- Addresses `/poker/rooms`, `/dummy/rooms` and `/pokdeng/rooms`. `card-room.ts` runs the table of `packages/cards`: seats, deals, turns, computer players and time.
+- Addresses `/poker/rooms`, `/dummy/rooms`, `/pokdeng/rooms` and `/bingo/rooms`. `card-room.ts` runs the table of `packages/cards`: seats, deals, turns, computer players and time.
 - No hand starts by itself. The host starts the first and each next one; when the host stays away longer than the waiting time, another person becomes the host.
 - A person gets a view made for their seat. The deck and the closed cards of others are never sent.
 - A table stores each step once. Waits under 10 seconds use a timer in memory, with an alarm as a spare.
 - Tables take their steps from a shared daily budget, `STEP_BUDGET`, 300 at a time. From 80% on, no new table with computer players opens. Players are told when 80% of the day's rooms are used.
+- At a bingo table the server draws the balls and keeps the time. Marks go back only to their owner and are stored at most every five seconds; a restart of the server can lose marks of the last seconds, which the player's device sends again.
 - A table without people closes, and is deleted a day after its last change.
 
 ## Privacy and limits

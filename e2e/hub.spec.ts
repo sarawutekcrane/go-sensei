@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { stone, tap } from './helpers.ts';
 
-const NAMES = ['หมากล้อม', 'โอเทลโล', 'หมากฮอสไทย', 'หมากรุกไทย', 'หมากรุกสากล', 'โป๊กเกอร์', 'ไพ่ดัมมี่ไทย', 'ป๊อกเด้ง'];
+const NAMES = ['หมากล้อม', 'โอเทลโล', 'หมากฮอสไทย', 'หมากรุกไทย', 'หมากรุกสากล', 'โป๊กเกอร์', 'ไพ่ดัมมี่ไทย', 'ป๊อกเด้ง', 'บิงโก'];
 const UNFINISHED = 'มีเกมค้างอยู่';
 const tile = (page: Page, name: string) => page.locator('.game-tile', { hasText: name });
 
@@ -12,11 +12,11 @@ const startGo = async (page: Page) => {
   await expect(stone(page, 'B-E5')).toBeVisible();
 };
 
-test('the home page shows eight icons in order, opens a game and marks an unfinished one', async ({ page }) => {
+test('the home page shows nine icons in order, opens a game and marks an unfinished one', async ({ page }) => {
   await page.goto('');
   await expect(page).toHaveTitle('EinsUn Game Center');
   for (const [i, name] of NAMES.entries()) await expect(page.locator('.game-tile').nth(i)).toContainText(name);
-  await expect(page.locator('.game-tile svg')).toHaveCount(8);
+  await expect(page.locator('.game-tile svg')).toHaveCount(9);
   await expect(page.getByLabel(UNFINISHED)).toHaveCount(0);
   await tile(page, 'หมากล้อม').click();
   await expect(page).toHaveURL(/#\/go$/);
@@ -46,7 +46,7 @@ test('an opened game is stored for offline play, but Go is not', async ({ page, 
   await expect(page.getByRole('button', { name: 'เล่นกับ AI' })).toBeVisible();
   await page.goto('#/settings');
   await expect(page.getByText('พร้อมเล่นออฟไลน์')).toHaveCount(1);
-  await expect(page.locator('.offline-game')).toHaveCount(7);
+  await expect(page.locator('.offline-game')).toHaveCount(8);
   expect([await stored('go'), await stored('othello')]).toEqual([0, 1]);
 
   await (await context.newCDPSession(page)).send('Network.clearBrowserCache'); // GitHub Pages lets the browser keep files for ten minutes.

@@ -7,6 +7,8 @@
 > **Updated 28 December 2026 (P3 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** people play with a nickname of 1 to 8 characters. Accounts, friends, statistics, ratings, leaderboards, Ranked and matching by skill are on hold, with their code kept, until the owner approves their return. Requirements and tests about them do not apply meanwhile.
 >
 > **Updated 28 December 2026 (PD in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** Thai Pok Deng is the eighth game, with 64 decisions of its own.
+>
+> **Updated 28 December 2026 (BG in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)):** Bingo with 75 balls is the ninth game, with 50 decisions of its own.
 
 ## Mission
 Extend the existing Go Sensei project into one bilingual, responsive, free-to-operate game center. Keep Go intact; ship six original game implementations one at a time. No paid service, real-money gambling, chat, spectators, tournaments or achievements.

@@ -19,7 +19,7 @@
     "@go-sensei/dummy": "0.1.0",
     "@go-sensei/makruk": "0.1.0",
     "@go-sensei/othello": "0.1.0",
-    "@go-sensei/pokdeng": "0.1.0",
+    "@go-sensei/bingo": "0.1.0", "@go-sensei/pokdeng": "0.1.0",
     "@go-sensei/poker": "0.1.0",
     "@go-sensei/rules": "0.1.0",
     "react": "19.3.1",

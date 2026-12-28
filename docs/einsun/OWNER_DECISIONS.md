@@ -476,3 +476,69 @@ House choices (not owner decisions):
 House choices (not owner decisions):
 - Two people with the same nickname at one table or board get a number after it, the same on every device.
 - A room keeps the name its player had on joining; a changed nickname is for later rooms.
+
+## BG — EinsUn Bingo Rules v1.0, 28 December 2026 (50)
+The ninth game, approved by the owner. The full rules are in [GAME_RULES.md](GAME_RULES.md), section 9.
+
+| ID | Final selection | Approved requirement |
+|---|---|---|
+| BG.1 | A | 75-ball Bingo only, 5×5 card; no 90/80/30-ball variant in this release. |
+| BG.2 | B | 2–8 competitors in competitive rooms; solo mode under BG.3 is the explicit exception. |
+| BG.3 | C | Solo, against AI, online human multiplayer, and mixed human/AI play. |
+| BG.4 | B | Private and public rooms with invitation codes and links. |
+| BG.5 | B | Host can add/remove AI before the round begins. |
+| BG.6 | D | Single round, fixed round count, or continuous play until host closes room. |
+| BG.7 | B | Host manually starts the next round. |
+| BG.8 | B | 1–4 cards per participant. |
+| BG.9 | A | Every participant has the same number of cards set by the room. |
+| BG.10 | C | Host can enable or disable the center FREE square before round start. |
+| BG.11 | A | B: 1–15; I: 16–30; N: 31–45; G: 46–60; O: 61–75. |
+| BG.12 | A | System randomly generates cards. |
+| BG.13 | B | Cards can be changed only before a round begins. |
+| BG.14 | A | No identical complete card layouts in the current round; individual numbers may appear on multiple cards as usual. |
+| BG.15 | C | Before the next round, retain existing cards or generate new ones. |
+| BG.16 | C + amendment | Automatic or manual draws. During play the host may delegate the right to control draws to any eligible player, at any turn, without transferring room ownership. |
+| BG.17 | B | Automatic presets: slow 8s, normal 5s, fast 3s; custom interval supported. |
+| BG.18 | A | Draw without replacement: no repeated ball within a round. |
+| BG.19 | B | Show lettered ball B/I/N/G/O plus its number. |
+| BG.20 | B | Thai/English spoken number calls matching game language; toggle on/off. |
+| BG.21 | C | Show latest draw, recent five draws and access to full draw list for the current round. |
+| BG.22 | B + amendment | Three draw-animation levels: off, short, full; shared display preferences where appropriate. |
+| BG.23 | B | Private-room pause requires unanimous assent of participating human players; solo pause immediately; no private-room pause entitlement in public multiplayer. |
+| BG.24 | B | Six winning pattern types: one line, two lines, four corners, X, plus (+), full card. |
+| BG.25 | A | One line uses any of five rows, five columns or two main diagonals. Two lines must be two distinct lines on the same card. |
+| BG.26 | C | Host selects or randomly chooses the winning pattern(s) before the round begins. Announce the target(s) before draw one; no mid-round changes. |
+| BG.27 | C | Show target pattern explanation/diagram before the round, not continuously during active gameplay. |
+| BG.28 | C + amendment | Manual or automatic marking; host sets one common mode for the entire room before round start. |
+| BG.29 | B | Manual marks may be placed on numbers not yet drawn; authoritative validation when BINGO is claimed excludes uncalled numbers. |
+| BG.30 | A | Players may undo their own manual marks except the active FREE square. |
+| BG.31 | A | Optional count of missing valid squares to satisfy the configured objective. Toggle on/off. |
+| BG.32 | C | Host selects one common manual-claim or automatic-claim mode before round start. |
+| BG.33 | B | Incorrect BINGO claim: warning and 2-second claim-button lock. No elimination. |
+| BG.34 | A | Joint winners allowed, with equal opportunity to confirm in manual mode within the same closing draw window. See BG.46–47. |
+| BG.35 | A | End when valid winner(s) are finalized, or after all balls and final claim window. In staged mode applies to each stage; whole round ends after last selected stage or exhaustion handling. |
+| BG.36 | A | One standard AI level; no artificial luck or difficulty manipulation. |
+| BG.37 | A | AI has the same card count and rules as human players; access only its own cards and already-drawn numbers. |
+| BG.38 | A | New participant waits until next round. |
+| BG.39 | A | Host-defined reconnect wait; preserve cards/marks and resync draws; after expiry participant is out of current round. |
+| BG.40 | A | If host reconnect window expires, transfer ownership to a suitable eligible remaining player while preserving round state. |
+| BG.41 | A | Responsive card grid and tap-to-expand as necessary. |
+| BG.42 | B | Classic, modern, colorful card themes; common light/dark settings. |
+| BG.43 | A | Round summary: winners, winning card(s), completed target, final ball; show room-session-only number of rounds won. |
+| BG.44 | C | 90-ball rules not defined and not implemented at this time. |
+| BG.45 | A | Play only to find winner(s): no chips, real money, redeemable prizes or persistent statistics. |
+| BG.46 | D | Host-configurable equal confirmation window; default 5 seconds. |
+| BG.47 | A | A player who previously completed a valid pattern but did not claim may claim until the round closes and can share victory by confirming within the window. In staged play this applies to the active stage until closure. |
+| BG.48 | B | Host may select multiple winning pattern types for a round. |
+| BG.49 | D | Host can choose any of three modes: ANY selected pattern, ALL selected pattern types on one card, or sequential STAGES. |
+| BG.50 | A | A winner in an earlier stage remains eligible to win later stages of the same round. |
+
+House choices (not owner decisions):
+- A round has two steps for the host: showing the cards with the patterns of the round, and starting the balls. Between the two, everyone may change single cards or all of them. Cards stay for the next round unless their owner changes them or the number of cards or the free square changes.
+- The time between balls can be 2 to 60 seconds, the time to confirm 3 to 30 seconds. The first ball comes 2 seconds after the start. The time to confirm ends early only when nobody is left who could confirm.
+- Computer players mark and call 1.5 seconds after a ball, all alike.
+- Patterns drawn by lot are drawn anew each round; the host sets how many.
+- Marks on numbers that are not out are shown as marks but never count, and do not spoil a complete pattern.
+- After a pause any player may go on. Only the draw phase can be paused, so a pause never lengthens the time to confirm.
+- Winning several stages of a round counts as one round won. The count belongs to the table and ends with it.
+- When someone calls bingo in the last chance after ball 75, the others get the full time to confirm again.

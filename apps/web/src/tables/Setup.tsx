@@ -19,9 +19,13 @@ export function TableSetup<H, O, A, V>({ def, online }: { def: TableDef<H, O, A,
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<MessageKey | null>(null);
-  const { places, time, grace, speed } = options;
-  const { game } = def;
-  const levels: readonly (Level | null)[] = online ? options.online : options.local;
+  const { grace, speed } = options;
+  const { game, plain } = def;
+  const time = plain ? null : options.time;
+  /** One person can play alone only on this device. */
+  const least = online ? Math.max(2, game.minSeats) : game.minSeats;
+  const places = Math.max(least, options.places);
+  const levels: readonly (Level | null)[] = online ? options.online : plain ? options.local.map(() => 1 as const) : options.local;
   const others = levels.slice(0, places - 1);
   const [mixing, setMixing] = useState(() => new Set(options.local.slice(0, places - 1)).size > 1);
   const mixed = mixing || new Set(others).size > 1;
@@ -60,27 +64,27 @@ export function TableSetup<H, O, A, V>({ def, online }: { def: TableDef<H, O, A,
       <div className="form">
         {online && !connected && <p className="alert" role="alert">{t('onlineNeedsNet')}</p>}
         <Choice<number> label={t('places')} value={places} onChange={(n) => change({ places: n })}
-          options={Array.from({ length: game.maxSeats - game.minSeats + 1 }, (_, i) => ({ value: game.minSeats + i, text: String(game.minSeats + i) }))} />
-        {!online && <LevelChoice<'mixed'> value={mixed ? 'mixed' : others[0]!} other={{ value: 'mixed', text: t('levelMixed') }}
+          options={Array.from({ length: game.maxSeats - least + 1 }, (_, i) => ({ value: least + i, text: least + i === 1 ? t('bgAlone') : String(least + i) }))} />
+        {!online && !plain && <LevelChoice<'mixed'> value={mixed ? 'mixed' : others[0]!} other={{ value: 'mixed', text: t('levelMixed') }}
           onChange={(v) => { setMixing(v === 'mixed'); if (v !== 'mixed') change({ local: options.local.map(() => v) }); }} />}
-        {(online || mixed) && (
+        {(online || (mixed && !plain)) && (
           <div className="chairs">
             {others.map((level, i) => (
               <label key={i} className="field"><span>{t('chair', { n: i + 2 })}</span>
                 <select value={level ?? 0} onChange={(e) => setLevel(i, (Number(e.target.value) || null) as Level | null)}>
                   {online && <option value={0}>{t('forPerson')}</option>}
-                  {LEVELS.map((l) => <option key={l} value={l}>AI · {l} {t(`level${l}`)}</option>)}
+                  {plain ? <option value={1}>AI</option> : LEVELS.map((l) => <option key={l} value={l}>AI · {l} {t(`level${l}`)}</option>)}
                 </select>
               </label>
             ))}
-            {online && <p className="help">{t('levelPlain')}</p>}
+            {online && !plain && <p className="help">{t('levelPlain')}</p>}
           </div>
         )}
-        <SpeedChoice value={speed} onChange={(v) => change({ speed: v })} />
+        {!plain && <><SpeedChoice value={speed} onChange={(v) => change({ speed: v })} />
         <Choice<number> label={t('actionTime')} value={ownTime ? -1 : time ?? 0} onChange={(v) => { setOwnTime(v < 0); change({ time: v < 0 ? time ?? 45 : v || null }); }}
           options={[...TIMES.map((n) => ({ value: n, text: n === 0 ? t('noTimeLimit') : t('seconds', { n }) })), { value: -1, text: t('customTime') }]} />
         {ownTime && <label className="field"><span>{t('ownSeconds')}</span><input className="number" type="number" inputMode="numeric" min={5} max={600} value={time || ''} onChange={(e) => change({ time: Math.min(600, Math.floor(Number(e.target.value))) })} /></label>}
-        {time !== null && <p className="help">{t('actionTimeHelp')}</p>}
+        {time !== null && <p className="help">{t('actionTimeHelp')}</p>}</>}
         {online && (
           <>
             <label className="field"><span>{t('chairGrace')}</span>

@@ -31,7 +31,7 @@ export function TableHome<H, O, A, V>({ def }: { def: TableDef<H, O, A, V> }) {
           <ul className="games">
             {tables.map((g) => (
               <li key={g.id}>
-                <button className="game-link" onClick={() => go(`${def.id}/game/${g.id}`)}><strong>{t('tableOf', { n: g.table.seats.filter(Boolean).length })}</strong><small>{t('handNo', { n: Math.max(1, g.table.hands) })} · {date.format(g.updatedAt)}</small></button>
+                <button className="game-link" onClick={() => go(`${def.id}/game/${g.id}`)}><strong>{t('tableOf', { n: g.table.seats.filter(Boolean).length })}</strong><small>{t(def.words?.handNo ?? 'handNo', { n: Math.max(1, g.table.hands) })} · {date.format(g.updatedAt)}</small></button>
                 <button className="btn quiet" onClick={() => setDeleting(g.id)}>{t('delete')}</button>
               </li>
             ))}

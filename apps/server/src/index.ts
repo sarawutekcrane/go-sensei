@@ -10,6 +10,7 @@ import { chess } from '@go-sensei/chess';
 import { dummy } from '@go-sensei/dummy';
 import { makruk } from '@go-sensei/makruk';
 import { othello } from '@go-sensei/othello';
+import { bingo } from '@go-sensei/bingo';
 import { pokdeng } from '@go-sensei/pokdeng';
 import { poker } from '@go-sensei/poker';
 import type { Color, GameConfig } from '@go-sensei/rules';
@@ -28,11 +29,12 @@ export class DummyRoom extends cardRoom('dummy', dummy) {}
 export class MakrukRoom extends boardRoom('makruk', makruk) {}
 export class OthelloRoom extends boardRoom('othello', othello) {}
 export class PokDengRoom extends cardRoom('pokdeng', pokdeng) {}
+export class BingoRoom extends cardRoom('bingo', bingo) {}
 export class PokerRoom extends cardRoom('poker', poker) {}
 
 /** The rooms of a game other than Go, by the game's name in addresses. */
 const roomsOf = (env: Env, game: string) => (game === 'othello' ? env.OTHELLO_ROOMS : game === 'checkers' ? env.CHECKERS_ROOMS : game === 'makruk' ? env.MAKRUK_ROOMS : game === 'chess' ? env.CHESS_ROOMS : null);
-const tablesOf = (env: Env, name: string): CardTables | null => (name === 'poker' ? cardTables(poker, env.POKER_ROOMS) : name === 'dummy' ? cardTables(dummy, env.DUMMY_ROOMS) : name === 'pokdeng' ? cardTables(pokdeng, env.POKDENG_ROOMS) : null);
+const tablesOf = (env: Env, name: string): CardTables | null => (name === 'poker' ? cardTables(poker, env.POKER_ROOMS) : name === 'dummy' ? cardTables(dummy, env.DUMMY_ROOMS) : name === 'pokdeng' ? cardTables(pokdeng, env.POKDENG_ROOMS) : name === 'bingo' ? cardTables(bingo, env.BINGO_ROOMS) : null);
 const budget = (env: Env) => env.BUDGET.getByName('rooms');
 /** Someone with only a nickname. Without one, as in a page from before nicknames, the others see a general word. */
 const guest = (name: unknown): Person | null => {
@@ -67,6 +69,7 @@ interface Env extends ApiEnv {
   OTHELLO_ROOMS: DurableObjectNamespace<OthelloRoom>;
   DUMMY_ROOMS: DurableObjectNamespace<DummyRoom>;
   POKDENG_ROOMS: DurableObjectNamespace<PokDengRoom>;
+  BINGO_ROOMS: DurableObjectNamespace<BingoRoom>;
   POKER_ROOMS: DurableObjectNamespace<PokerRoom>;
   LOUNGE: DurableObjectNamespace<Lounge>;
   API_LIMIT: RateLimit;

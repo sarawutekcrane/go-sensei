@@ -5,6 +5,7 @@ import { playSound, vibrate } from '../effects.ts';
 import { Fullscreen } from '../Fullscreen.tsx';
 import { invite } from '../account/lounge.ts';
 import { InviteFriends } from '../members/Friends.tsx';
+import type { MessageKey } from '../messages.ts';
 import { useMyName } from '../nickname.tsx';
 import { go } from '../router.ts';
 import { InviteLink } from '../screens/Rooms.tsx';
@@ -12,7 +13,7 @@ import { useSettings } from '../settings.tsx';
 import { MatchScreen } from '../MatchScreen.tsx';
 import { Confirm, Sheet } from '../ui.tsx';
 import { LEVELS } from '../play-options.tsx';
-import type { TableDef } from './def.ts';
+import type { TableDef, Word } from './def.ts';
 import { useTableOptions, type TableOptions } from './options.ts';
 
 export function Rules<H, O, A, V>({ def }: { def: TableDef<H, O, A, V> }) {
@@ -29,6 +30,20 @@ export function PlayToggles<H, O, A, V>({ def, options, change }: { def: TableDe
       {def.toggles.map(({ key, label }) => (
         <label key={key} className="toggle"><span>{t(label)}</span><input type="checkbox" role="switch" checked={options[key]} onChange={(e) => change({ [key]: e.target.checked })} /></label>
       ))}
+    </div>
+  );
+}
+
+/** Other options for the next hands of a running table. */
+function NewOptions<H, O, A, V>({ def, view, onSave }: { def: TableDef<H, O, A, V>; view: TableView<V, O>; onSave: ((o: O) => void) | null }) {
+  const { t } = useSettings();
+  const [options, setOptions] = useState(view.options);
+  const good = def.game.readOptions(options);
+  return (
+    <div className="form">
+      <def.OptionsForm value={options} onChange={setOptions} places={view.seats.length} />
+      {!good && <p className="alert" role="alert">{t('badOptions')}</p>}
+      <button className="btn primary big" disabled={!good || !onSave} onClick={() => good && onSave?.(good)}>{t('bgSave')}</button>
     </div>
   );
 }
@@ -60,10 +75,12 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
 }) {
   const { t, settings, plain, still } = useSettings();
   const { options, change } = useTableOptions(def);
-  const [sheet, setSheet] = useState<'menu' | 'players' | 'invite' | 'dealer' | null>(null);
+  const [sheet, setSheet] = useState<'menu' | 'players' | 'invite' | 'dealer' | 'caller' | 'options' | null>(null);
   const [asking, setAsking] = useState<'back' | 'leave' | 'close' | null>(null);
   const { you, host, hand, playing, hands, seats, closed, finished, ready, version } = view;
   const mine = seats[you]!;
+  const w = (word: Word, vars?: Record<string, string | number>) => t(def.words?.[word] ?? word as MessageKey, vars);
+  const live = !!def.game.live;
   const hosting = host === you;
   const turn = playing && hand ? def.turnOf(hand) : null;
   const me = useMyName();
@@ -77,6 +94,7 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
   const close = () => setSheet(null);
   const { dealer: next } = view;
   const dealerButton = def.game.namesDealer && hosting && !closed && <button className="btn" onClick={() => setSheet('dealer')}>{t('pdChangeDealer')}</button>;
+  const optionsButton = live && hosting && !closed && <button className="btn" onClick={() => setSheet('options')}>{t('bgOptions')}</button>;
   /** Who can be the next dealer. While a hand is played nobody knows yet what they will have left, so everyone can be named. */
   const canDeal = (seat: number) => {
     const able = seats.flatMap((s, i) => (s && !s.leaving ? [{ seat: i, score: finished ? def.game.start(view.options) : s.score }] : [])).filter((s) => def.game.canPlay(s.score, view.options));
@@ -94,7 +112,7 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
     if (settings.vibrate && turn === you) vibrate();
   }, [version]);
 
-  const props = { view, name, options, at, picked, pick, act: send && playing && (def.mayAct?.(hand!) ?? turn === you) && !mine.auto ? (action: A) => send({ type: 'act', action }) : null };
+  const props = { view, name, options, at, picked, pick, act: send && playing && (def.mayAct?.(hand!) ?? turn === you) && (live || !mine.auto) ? (action: A) => send({ type: 'act', action }) : null };
   const ask = (c: TableCommand<A>) => send?.(c);
   const refill = def.game.refill?.(mine.score, view.options) != null;
   const refillButton = <button className="btn" disabled={!send} onClick={() => { close(); ask({ type: 'refill' }); }}>{t('refill')}</button>;
@@ -106,15 +124,16 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
       <>
         {view.full && <p className="alert" role="alert">{t('tableFull')}</p>}
         {broke && !finished && <p role="status">{t(refill ? 'brokeRefill' : 'broke')}</p>}
-        {!hosting && <p role="status">{t(hands === 0 || finished ? 'waitingHost' : 'waitingNext')}</p>}
+        {!hosting && <p role="status">{w(hands === 0 || finished ? 'waitingHost' : 'waitingNext')}</p>}
         {hosting && hands === 0 && code && <p className="help">{t('seatsHelp')}</p>}
         {hands > 0 && !finished && !view.full && !broke && !ready && !(next && !next.ok) && <p role="status">{t(def.needs ?? 'needPlayers')}</p>}
         {nextDealer}
         <div className="tools">
           {broke && refill && refillButton}
-          {hosting && <button className="btn primary next-hand" disabled={!send || (!ready && !finished)} onClick={() => ask({ type: 'start' })}>{t(finished ? 'newMatch' : hands === 0 ? 'start' : 'dealNext')}</button>}
+          {hosting && <button className="btn primary next-hand" disabled={!send || (!ready && !finished)} onClick={() => ask({ type: 'start' })}>{finished ? t('newMatch') : w(hands === 0 ? 'start' : 'dealNext')}</button>}
           {hosting && <button className="btn" onClick={() => setSheet('players')}>{t('manageSeats')}</button>}
           {dealerButton}
+          {optionsButton}
           {code && seats.includes(null) && <button className="btn" onClick={() => setSheet('invite')}>{t('inviteFriends')}</button>}
         </div>
       </>
@@ -124,20 +143,22 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
   return (
     <MatchScreen className={`fixed table-game ${def.id} ${playing ? '' : 'between'} ${plain ? 'plain' : ''} ${still ? 'still' : ''}`} stage={<def.Felt {...props} />} bar={<>
         <button className="btn quiet icon" aria-label={t('back')} onClick={() => (closed ? go(def.id) : setAsking('back'))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-        <h1>{hands > 0 ? t('handNo', { n: hands }) : t(def.name)}</h1>
+        <h1>{hands > 0 ? w('handNo', { n: hands }) : t(def.name)}</h1>
         <button className="btn quiet icon" aria-label={t('menu')} aria-haspopup="dialog" onClick={() => setSheet('menu')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="4" /></svg></button>
       </>}
       dialogs={<>
       {asking === 'back' && <Confirm text={t(code ? 'backOnline' : 'backLocal', { t: t('minutes', { n: view.settings.grace / 60 }) })} action={t('leave')} onClose={() => setAsking(null)} onConfirm={() => go(def.id)} />}
-      {asking === 'leave' && <Confirm text={t('confirmStandUp')} action={t('standUp')} onClose={() => setAsking(null)} onConfirm={() => { setAsking(null); onLeave(); }} />}
+      {asking === 'leave' && <Confirm text={w('confirmStandUp')} action={t('standUp')} onClose={() => setAsking(null)} onConfirm={() => { setAsking(null); onLeave(); }} />}
       {asking === 'close' && <Confirm text={t('confirmCloseTable')} action={t('closeTable')} onClose={() => setAsking(null)} onConfirm={() => { setAsking(null); if (code) ask({ type: 'close' }); else onLeave(); }} />}
       {sheet === 'menu' && (
         <Sheet title={t('menu')} onClose={close}>
-          <p className="help">{[code && `${t('roomCode')} ${code}`, def.summary(view.options, t), view.settings.time ? t('seconds', { n: view.settings.time }) : t('noTimeLimit')].filter(Boolean).join(' · ')}</p>
+          <p className="help">{[code && `${t('roomCode')} ${code}`, def.summary(view.options, t), def.plain ? '' : view.settings.time ? t('seconds', { n: view.settings.time }) : t('noTimeLimit')].filter(Boolean).join(' · ')}</p>
           {!closed && (
             <>
               <button className="btn" onClick={() => setSheet('players')}>{t('manageSeats')}</button>
               {dealerButton}
+              {!playing && optionsButton}
+              {live && hosting && seats.length > 1 && <button className="btn" onClick={() => setSheet('caller')}>{t('bgCallerTitle')}</button>}
               {code && seats.includes(null) && <button className="btn" onClick={() => setSheet('invite')}>{t('inviteFriends')}</button>}
               {!playing && !broke && refill && refillButton}
               {code && <button className="btn danger" disabled={!send} onClick={() => { close(); setAsking('leave'); }}>{t('standUp')}</button>}
@@ -162,35 +183,48 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
           <p className="help">{t('pdDealerHelp')}</p>
         </Sheet>
       )}
+      {sheet === 'caller' && hosting && (
+        <Sheet title={t('bgCallerTitle')} onClose={close}>
+          <div className="dealer-list">
+            {seats.map((s, i) => s && s.bot === null && !s.leaving && (
+              <button key={i} className="btn" aria-pressed={view.caller === i} disabled={!send} onClick={() => { close(); ask({ type: 'caller', seat: i }); }}>{name(i)}</button>
+            ))}
+          </div>
+          <p className="help">{t('bgCallerHelp')}</p>
+        </Sheet>
+      )}
+      {sheet === 'options' && hosting && !playing && (
+        <Sheet title={t('bgOptions')} onClose={close}><NewOptions def={def} view={view} onSave={send ? (options: O) => { close(); ask({ type: 'options', options }); } : null} /></Sheet>
+      )}
       {sheet === 'players' && (
         <Sheet title={t('manageSeats')} onClose={close}>
           <ul className="seat-list">
             {seats.map((s, i) => (
               <li key={i}>
-                <span><strong>{s ? name(i) : t('freeSeat')}</strong>{s && <small>{[s.score.toLocaleString('en-US'), i === host && t('hostOf'), !s.present && t('awayNow'), s.leaving && t('leavingNow')].filter(Boolean).join(' · ')}</small>}</span>
+                <span><strong>{s ? name(i) : t('freeSeat')}</strong>{s && <small>{[def.score ? t(def.score, { n: s.score }) : s.score.toLocaleString('en-US'), i === host && t('hostOf'), !s.present && t('awayNow'), s.leaving && w('leavingNow')].filter(Boolean).join(' · ')}</small>}</span>
                 {hosting && (!s || s.bot !== null) ? (
                   <select aria-label={t('chair', { n: i + 1 })} disabled={playing || !send} value={s?.bot ?? 0} onChange={(e) => ask({ type: 'bot', seat: i, level: (Number(e.target.value) || null) as Level | null })}>
                     <option value={0}>{t(code ? 'forPerson' : 'emptySeat')}</option>
-                    {LEVELS.map((l) => <option key={l} value={l}>AI · {l} {t(`level${l}`)}</option>)}
+                    {def.plain ? <option value={1}>AI</option> : LEVELS.map((l) => <option key={l} value={l}>AI · {l} {t(`level${l}`)}</option>)}
                   </select>
-                ) : s?.bot != null && <span>{t('level')} {s.bot}</span>}
+                ) : s?.bot != null && !def.plain && <span>{t('level')} {s.bot}</span>}
               </li>
             ))}
           </ul>
-          {hosting && playing && <p className="help">{t('seatsBetween')}</p>}
+          {hosting && playing && <p className="help">{w('seatsBetween')}</p>}
         </Sheet>
       )}
       {sheet === 'invite' && code && (
         <Sheet title={t('inviteFriends')} onClose={close}>
           <InviteLink code={code} link={def.rooms.link(code)} />
           {MEMBERS && <InviteFriends onInvite={(friend) => invite(friend, def.id, code)} />}
-          <p className="help">{t('inviteTableHelp')}</p>
+          <p className="help">{w('inviteTableHelp')}</p>
         </Sheet>
       )}
       </>}>
         {trouble}
-        {mine.leaving ? <div className="notice" role="alert"><p>{t('leavingSoon', { c: name(you) })}</p><button className="btn" disabled={!send} onClick={() => ask({ type: 'stay' })}>{t('stay')}</button></div>
-          : mine.auto && <p className="notice" role="status">{t('playedForYou', { c: name(you) })}</p>}
+        {mine.leaving ? <div className="notice" role="alert"><p>{w('leavingSoon', { c: name(you) })}</p><button className="btn" disabled={!send} onClick={() => ask({ type: 'stay' })}>{t('stay')}</button></div>
+          : mine.auto && <p className="notice" role="status">{w('playedForYou', { c: name(you) })}</p>}
         {playing ? <><def.Controls {...props} />{nextDealer}{broke && refill && refillButton}</> : <>{hand && <div className="result-scroll"><def.Result {...props} /></div>}<div className="between-tools">{between()}</div></>}
     </MatchScreen>
   );

@@ -97,6 +97,25 @@ The fixtures T01 to T35 are in [GAME_RULES.md](GAME_RULES.md), section 8.5.
 | T35 (PRE-BG.1) | Unit tests: during a round, coming back, fixed and changing dealers, others than the host, leaving, too few chips. `pokdeng.spec.ts`: from the menu, with a reload |
 | PRE-BG.2 | Browser tests of all eight games look for the nickname; `nickname-online.spec.ts`: two people with one name; `board-layout.spec.ts`, `pokdeng.spec.ts`: the widest name on every phone size |
 
+## Bingo (BG)
+The fixtures T01 to T30 are in [GAME_RULES.md](GAME_RULES.md), section 9.6.
+
+| Fixtures | Checked by |
+|---|---|
+| T01–T05 | `packages/bingo/test/bingo.test.ts`; `bingo-online.spec.ts`: the server refuses a room for one or nine, five cards and unknown patterns |
+| T06, T07 | Unit tests of the times, repeated requests and the caller; `bingo-online.spec.ts`: the drawing is handed over during a round |
+| T08–T11, T13, T14 | Unit tests of every pattern, wrong marks, missing squares and shared ones |
+| T12 | Unit test; `bingo.spec.ts`: a warning and two seconds without the button |
+| T15–T20 | Unit tests of stages, ball 75, joint winners and the end of the time; `bingo.spec.ts`: two stages with eight seats; `bingo-online.spec.ts`: two winners |
+| T21, T28 | Unit tests; `bingo.spec.ts`: nothing starts by itself, winning card, last ball and rounds won |
+| T22 | `bingo.spec.ts`: pause alone, each number spoken once, voice off, animation off; `bingo-online.spec.ts`: a refused and an agreed pause, none at an open table |
+| T23 | Unit tests: computer players have as many cards and act on balls that are out |
+| T24, T25 | Unit tests of joining, coming back, staying away and a leaving host or caller; `bingo-online.spec.ts`: a reload keeps marks, a latecomer waits |
+| T26, T27 | `bingo.spec.ts`: one to four cards on eight phone sizes and a desktop, before and during a round; patterns pictured before the round only |
+| T29 | All browser tests of the other eight games; `hub.spec.ts` |
+| T30 | The tests of Bingo again on the live site |
+| Secrecy | `bingo-online.spec.ts` reads every message from the server: no coming balls, no cards of others |
+
 ## Board games in landscape (P4)
 | Group | Trace | Checks |
 |---|---|---|

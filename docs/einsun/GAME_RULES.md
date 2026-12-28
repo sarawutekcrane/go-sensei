@@ -212,3 +212,96 @@ PD.15 (immediate natural Pok disclosure) and PD.19 (dealer selective reveal) are
 | T33 | Time runs out, or someone is gone, while cards are turned up | Cards are turned up for them and the round goes on. |
 | T34 | Computer players while cards are turned up | One card after another at the AI speed. |
 | T35 | The host names a dealer during a round, between rounds, or for someone who then leaves or cannot pay | The running round keeps its dealer; the next deal uses the named one; otherwise the host must choose again (PRE-BG.1). |
+
+## 9 EinsUn Bingo Rules v1.0 — Owner confirmed
+Decisions BG.1 to BG.50 are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md). House choices are listed there too.
+
+### 9.1 Card generation and round configuration
+
+Configure before round start: room seats and card count (all equal), FREE flag, draw mode and speed, active authorized caller, marking mode, claim mode, confirmation duration, round count, one or more pattern types, combination mode, and ordered stage list if STAGES is chosen. Random target selection must be known and finalized before first draw. Host can select a nonempty subset of the six supported pattern types and select how these are combined. In random mode propose randomizing the requested number of distinct types from the six, and order if staged; allow host to choose that number. Do not add unapproved pattern types.
+
+Each column selects distinct numbers from its fixed 15-number pool. FREE on: N has four numbers and a permanently valid center (row 3/column 3 in 1-based coordinates); 24 numbered cells. FREE off: N has five distinct numbers, including an ordinary N-column center; 25 numbered cells. There are no empty spaces otherwise. Column positions are randomly assigned; uniqueness is by the entire ordered 25-cell layout including FREE flag. Prevent identical cards across all participating humans and AI within one round. Rerolls allowed only before first draw, with uniqueness maintained. Retain or replace cards between rounds; if FREE configuration changes, incompatible retained cards must be regenerated before start. Reset drawn and marked state every round; carry only FREE when enabled. No purchase or cost per card.
+
+Generate one common randomized permutation of 1–75 per round securely/unpredictably on authoritative server for online play; use appropriate local randomness offline. Do not distribute undrawn sequence or private opponent cards to clients. A host or delegated caller can request the next ball, not select it. Use unique round/ball sequence IDs and idempotent actions so concurrent draws, retries and reconnect do not draw twice. Each number maps to its letter by BG.11. A maximum of 75 valid draws. Display history for current round only; define recent five as up to five most recent calls, including latest if displayed separately.
+
+### 9.2 Pattern evaluation (zero-based row/column)
+
+Define a square as validly covered exactly when it is either the active FREE center or a numbered cell that is marked AND whose number has appeared in the authoritative drawn set. In automatic marking mode, drawn numbers are marked by the system. In manual mode, erroneous marks are visible to the player but cannot contribute to winning. A wrong mark elsewhere on a card does not invalidate a fully valid target; this is a proposed implementation interpretation of BG.29 (do not count false marks toward the pattern). If a different material behavior is required, record and clarify rather than silently changing it.
+
+| Type | Exact required geometry |
+|---|---|
+| One line | Any one complete mask from 5 rows, 5 columns, main diagonal (r=c), opposite diagonal (r+c=4). |
+| Two lines | Any 2 different complete masks from the same 12 masks; intersections allowed; one card only. |
+| Four corners | (0,0), (0,4), (4,0), (4,4). |
+| X | Union of both main diagonals (9 unique cells). |
+| Plus (+) | Union of center row and center column (9 unique cells). |
+| Full card | All 25 positions, including FREE if active. |
+
+No cross-card aggregation, duplicate-line counting, diagonal fragments or wraparound. A player qualifies by at least one eligible card. In ALL mode each selected type must be satisfied on the SAME single card (a qualifying X may also meet two-line and one-line requirements). Overlapping cells may legitimately satisfy multiple pattern types, with no requirement to use different cells. No separate winner credits for multiple cards or several masks in the same stage.
+
+Optional missing-square count: ANY = minimum additional validly covered cells to complete any selected target on that card; ALL = minimum additional cells to complete the union of one valid mask for every selected type on that card, counting shared cells once; STAGES = minimum for active type. Two lines uses union of 2 distinct candidate line masks. Do not treat a false mark as valid. Counter is an optional numeric status only, not the hidden pattern diagram.
+
+### 9.3 Combination modes and round/stage transitions
+
+#### ANY (OR)
+Choose one or more pattern types. The first valid claim or automatic validation satisfying at least one selected type opens the common confirmation process; close round when winners are finalized. If a player qualifies under multiple types/cards, list qualifying details in result but count as one winner. More inclusive patterns may be redundant (e.g. full card necessarily contains one line); show a pre-round explanatory note, not a forced restriction.
+
+#### ALL (AND)
+Select 1–6 distinct types. A player qualifies only when the selected types are all satisfied on one individual card. Do not combine successes across a player's cards. Conclude round after common confirmation. If full card is selected, it necessarily meets all other patterns; explain, but do not prevent configuration.
+
+#### STAGES
+Host selects an ordered, nonempty list of distinct target types before round. Each stage has exactly one active type. Announce the entire ordered list before first draw; at a stage transition, a short pre-stage announcement may identify the next target (interpretation of BG.27; do not show continuous pattern diagram during play). Keep the original cards, marks, drawn numbers, remaining-ball sequence and eligibility of past winners. Finalize winners of the current stage, record stage results in transient round state, then advance to next stage. No new cards, no clearing marks, no reshuffle and no new ball number until the previous stage is finalized.
+
+If the next stage is already achievable using existing valid marks and drawn set (e.g. full card before another target, arbitrary order or same ball completes multiple objectives), allow a claim with the existing cutoff immediately, or auto-evaluate; do not force an extra draw. Early winners remain eligible under BG.50. Do not carry a claim itself into the next stage; check eligibility anew. Do not eliminate previous winners. Stage wins are separate within round; room's round-wins statistic counts a participant at most once per round if they won at least one stage, while result shows each stage's winners. This last counting rule is a suggested session-summary implementation detail to avoid misleading round counts, not a separately approved business rule.
+
+At ball 75, no additional ball exists. Allow final claims for the active stage. If staged, evaluate any remaining targets using the same final drawn set and existing cards, with a final equal window per unresolved stage if needed; mark a stage with no validated winner as no winner rather than drawing more or inventing a winner. Then end round. This explicitly reconciles BG.35 with BG.49. Single-round room closes gameplay after result; fixed-count room advances counter by a completed ROUND, not by stages.
+
+### 9.4 Claim, joint winners and timing
+
+Room uses a single claim mode (manual or automatic), separate from marking mode. Automatic claims trigger only when a validly covered pattern is achieved. Manual claims may be made at any time before the active stage/round closes, including if the card was completed on an earlier ball (BG.47). Validate server-side using owned card, authoritative draw set, current target and valid marks. Reject premature or invalid claims, warn and lock manual claim button for two seconds; rate-limit authoritative endpoint and ensure no effect on other players.
+
+When the first correct claim is received (or first correct automatic claim is generated), atomically freeze ball sequence/call timer for current stage or round, capture cutoff draw set/sequence and open equal confirmation window (host-configurable, default 5 s). Don't accept manual or automatic next draws during the window, including from delegated callers. Accept valid claims using the frozen draw set until deadline; allow players to finish manual marking of numbers in that set during the window. In automatic-claim mode detect eligible participants as their marks become valid in that same window; evaluate all simultaneous qualifying players, including AI. Use server deadlines and publish remaining time consistently; do not let network request order determine sole winner. A participant qualifies at most once per stage, including across several cards; preserve winning card details. Claims under BG.47 may have become objectively eligible earlier, but are co-winners if successfully confirmed within the same closing window, not necessarily first completed on the exact latest ball. Late claims after closure are rejected. This reconciles BG.34 and BG.47.
+
+If all 75 balls have been called and no valid claim yet, open the final confirmation window. If no correct claim by its deadline, finalize as no winner (and handle subsequent stages as §4). At deadline finalize exactly once, preserve winner(s), and stop or advance as configured. No forced automatic win in manual mode merely because all numbers were called. Manual pause must not arbitrarily extend another player's claim deadline; suggested policy: allow private-room pause only during ordinary draw phase (not final confirmation), with timer resumption preserving remaining time. Validate settings and choose safe finite custom limits; default confirmation 5 s, no zero or unbounded interval. Document limits and use sufficient time for typical mobile interactions; no paid services.
+
+### 9.5 Permissions, online room and lifecycle
+
+- Public/private rooms reuse existing invitation codes/links, nickname-only sessions (1–8 visible letters/digits under existing policy), random Guest matching if the platform supports it. No member account, skill matching, Ranking, Firebase, Elo, persistent stats or chat/spectators/tournaments.
+- In a multiplayer round, host can delegate draw-control permission to one active eligible human player at any valid moment and revoke or transfer it again, including between calls. Ownership and permission to configure the room are separate. Delegation allows only requesting next legal random draw in manual mode; in automatic mode system keeps cadence (delegate may become active caller if mode changed before next round). Avoid any change to fixed round mode/target mid-round. Secure permissions by opaque session/seat token, never display nickname. Apply authority immediately to subsequent requests and publish current caller. Unauthorized or stale concurrent requests must fail without extra ball.
+- Host and caller disconnection: maintain selected reconnect deadline; on expiration remove participant from active round. If caller unavailable, host/eligible replacement must take control; allow safe immediate reclaim/transfer by host. Transfer departed host role according to stable eligible-seat order using existing convention; if none remains, close cleanly under existing room timeout policy. Preserve state and avoid orphaned timers. Do not expose future ball order on reconnect.
+- New joins and changes to cards/AI/round config occur between rounds only. In multiplayer require 2–8 seats before start. Solo exception: one human can play without AI; the local player controls draw/next round, pause and card choice. Add AI only within max eight seats. AI one standard level, no privileged information, equal draw sequence and equal chance given equal card count. If marking manual, AI performs legal marks at a reasonable consistent pace without fabricated knowledge; use the common claim mode. Neither AI speed nor a power-up can manipulate randomness.
+- Private-room pause consensus per BG.23 (AI automatically accepts by default; no human approval invented); solo immediate. Public rooms do not offer such pause. Screen rotation and reconnect preserve state, ball count, stage, markers and pending deadline. No duplicate cards, calls or payouts. Existing room rate limits/free-tier safeguards continue.
+
+### 9.6 Acceptance fixtures
+| Test | Expected evidence |
+|---|---|
+| T01 75 only and solo/multiplayer bounds | One-player solo; competitive 2–8; reject out-of-range seats; no other ball variant. |
+| T02 FREE on/off | 24/25 numbered cells, center free only if enabled, valid ranges and distinct numbers per column. |
+| T03 8 participants × 4 cards | 32 valid distinct whole layouts; equal card counts; overlapping numbers okay. |
+| T04 Reroll/retain/reset | Only pre-round changes, no stale marks/calls; change FREE requires compatible new cards. |
+| T05 75 draws | Every number 1–75 exactly once; correct B/I/N/G/O letter; 76th draw rejected. |
+| T06 Presets and manual/auto caller | 8/5/3, valid custom intervals; authority cannot choose number; no repeated calls on request retry. |
+| T07 Delegate/revoke during round | Only authorized human caller can request next ball, host rights independent, race safely serialized. |
+| T08 Pattern fixtures | All 12 line masks, two distinct lines on one card, corners, X, plus, full; reject fragments. |
+| T09 FREE and two-line overlap | FREE counts in central lines/diagonals, no duplicate counting of a line; FREE off needs center called and marked. |
+| T10 False manual marks | Uncalled marks cannot qualify; manually unmark works, immutable FREE. |
+| T11 Manual/auto marking × claim modes | Host-wide settings, correct claims only, optional count accurate. |
+| T12 Wrong claim | Warning and 2-second lock, no elimination or pause of others. |
+| T13 ANY | Selected target OR; one qualifying card/player enough; multi-card/type details don't double count. |
+| T14 ALL | All selected types on ONE card; deny cross-card combination; shared cells count only once. |
+| T15 STAGES | Ordered targets, same deck/cards/marks, earlier winners remain eligible, stage results separated, round count unaffected until final stage. |
+| T16 Stage already satisfied | Evaluate existing draws before advancing; permit valid claim without forcing next ball. |
+| T17 Final draw during stage | No more draws; finalize current and remaining stages under final-window rule, deterministic no-winner handling. |
+| T18 Joint winners and late claim | Freeze on first valid claim; default 5s/configured equal window; earlier eligible person can share under BG.47; reject after deadline. |
+| T19 Race/reconnect on deadline | No extra calls at freeze, server deadline, one finalization per stage; duplicate claims idempotent. |
+| T20 All 75 and no claim | Final window, then no winner if no valid claims, no infinite wait. |
+| T21 Round modes | Single/fixed/continuous; manual start only, stage count not round count. |
+| T22 Pause and audio | Unanimous private pause/solo immediate, no public pause; TH/EN calls toggle, animation off/short/full without altering timing. |
+| T23 AI fairness | Same cards count, no future data, correct mark/claim behavior; no persistent stats. |
+| T24 Joined mid-round | Wait next round, no retroactive card; reconnect restores known markers and calls, expiry removes from round. |
+| T25 Host/caller disconnect | Timed host transfer, caller reclaimed/reassigned, no privilege escalation or state loss. |
+| T26 Responsive UI | 1–4 cards on portrait/landscape/desktop, enlarge and return, controls visible, orientation doesn't restart round. |
+| T27 Target visibility | Announce before round/stage, no ongoing pattern diagram; optional counter and result compliant. |
+| T28 Room results | Stage outcomes, winner cards, closing ball, room-only round wins; no Ranking, chips, accounts or persistent results/statistics. |
+| T29 Regression | Existing 8 games' navigation, relevant shared functionality, game data preserved; targeted tests for actual touched components. |
+| T30 Release | Existing unified website shows original Bingo icon in ninth slot; verified playable and free-tier guardrails; rollback available. |

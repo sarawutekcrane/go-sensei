@@ -6,6 +6,9 @@ import type { GameId } from '../games.ts';
 export interface TableOptions<O> {
   /** Name the own hand while playing. */
   rank: boolean;
+  /** Bingo: count the squares still missing, and say the numbers aloud. */
+  count: boolean;
+  voice: boolean;
   places: number;
   /** The other chairs of a new table: a computer player's level, or null for a person. */
   local: readonly Level[];
@@ -23,7 +26,7 @@ const key = (game: GameId) => `einsun-${game}-options`;
 export function useTableOptions<O>({ id, first, places }: { id: GameId; first: O; places: number }) {
   const [options, set] = useState<TableOptions<O>>(() => {
     const start: TableOptions<O> = {
-      rank: true, places,
+      rank: true, count: true, voice: true, places,
       local: LOCAL, online: Array<null>(LOCAL.length).fill(null), time: null, grace: 180, speed: 'normal', rules: first,
     };
     try {
