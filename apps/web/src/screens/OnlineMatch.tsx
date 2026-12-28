@@ -3,6 +3,7 @@ import { opponent, replay, score, whyIllegal, type Color, type Point } from '@go
 import { ANSWER, AWAY, undoFor, type Command, type OfferKind, type RoomView } from '@go-sensei/online';
 import { Board } from '../Board.tsx';
 import { playSound, vibrate } from '../effects.ts';
+import { useWin } from '../win.ts';
 import { clockFaces, useTimeText } from '../Clock.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
 import type { MessageKey } from '../messages.ts';
@@ -36,6 +37,7 @@ export function OnlineMatch({ code, token }: { code: string; token: string }) {
   const { send, ...connection } = rooms.useRoom(code, token);
   const { room, status } = connection;
   const { settings } = useSettings();
+  const win = useWin();
   const seen = useRef<{ moves: number; over: boolean } | null>(null);
   const [moves, over] = [room?.actions.length, !!room?.result];
   useEffect(() => {
@@ -43,7 +45,8 @@ export function OnlineMatch({ code, token }: { code: string; token: string }) {
     const before = seen.current;
     seen.current = { moves, over };
     if (!before || (moves <= before.moves && over === before.over)) return;
-    if (settings.sound) playSound(over ? 'end' : 'move');
+    if (over && room!.result!.winner === room!.you) win();
+    else if (settings.sound) playSound(over ? 'end' : 'move');
     if (settings.vibrate) vibrate();
   }, [moves, over]);
   if (status === 'gone' || status === 'denied') return <RoomGone route="online" onRemove={() => rooms.forget(code)} />;

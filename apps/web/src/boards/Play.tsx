@@ -8,6 +8,7 @@ import { useSettings } from '../settings.tsx';
 import { Confirm, Page } from '../ui.tsx';
 import type { BoardDef, Opponent, Think, Thought } from './def.ts';
 import { playSound, vibrate } from '../effects.ts';
+import { useWin } from '../win.ts';
 import { Frame, ResultPanel } from './Frame.tsx';
 import { adapt, readOptions, useOptions, writeOptions, type Options } from './options.ts';
 import { boardGames, createBoardRecord, spend, timed, type BoardRecord } from './records.ts';
@@ -117,6 +118,7 @@ function useThinker<S, M>(def: BoardDef<S, M>, onStuck: () => void) {
 function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecord }) {
   const { t, settings, still } = useSettings();
   const { options, change } = useOptions(def.id);
+  const win = useWin();
   const me = useMyName();
   const { record, states, since, failed, commit, current } = useRecord(def, initial);
   const [message, setMessage] = useState<MessageKey | null>(null);
@@ -132,7 +134,8 @@ function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecor
   const running = since !== null && timed(record, turn);
 
   const finish = (end: Result): Partial<BoardRecord> => {
-    if (settings.sound) playSound('end');
+    if (end.winner !== null && (!ai || end.winner === ai.human)) win(ai ? undefined : names[end.winner]);
+    else if (settings.sound) playSound('end');
     // The level follows results once per game; a reload cannot count a game twice, because it is saved as finished.
     if (ai?.adaptive) writeOptions(def.id, { auto: adapt(readOptions(def.id).auto, end.winner === null ? null : end.winner === ai.human) });
     if (ai) countAiGame(def.id, end.winner === null ? null : end.winner === ai.human);

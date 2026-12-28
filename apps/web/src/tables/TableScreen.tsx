@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Card, Level, TableCommand, TableView } from '@go-sensei/cards';
 import { MEMBERS } from '../env.ts';
 import { playSound, vibrate } from '../effects.ts';
+import { useWin } from '../win.ts';
 import { Fullscreen } from '../Fullscreen.tsx';
 import { invite } from '../account/lounge.ts';
 import { InviteFriends } from '../members/Friends.tsx';
@@ -104,12 +105,14 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
   const nextDealer = next && (next.ok ? <p className="next-dealer" role="status">{t('pdDealerNext', { c: name(next.seat!) })}</p> : <p className="alert" role="alert">{t('pdDealerLost')}</p>);
   const [picked, pick] = useState<readonly Card[]>([]);
 
+  const win = useWin();
   const seen = useRef({ version, playing });
   useEffect(() => {
     const before = seen.current;
     seen.current = { version, playing };
     if (version === before.version || !hand) return;
-    if (settings.sound) playSound(!playing ? (def.won(hand, you) ? 'end' : 'move') : turn === you ? 'notice' : 'move');
+    if (!playing && before.playing && def.won(hand, you)) win(undefined, def.winAfter);
+    else if (settings.sound) playSound(!playing ? 'move' : turn === you ? 'notice' : 'move');
     if (settings.vibrate && turn === you) vibrate();
   }, [version]);
 

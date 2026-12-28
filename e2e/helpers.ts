@@ -64,3 +64,20 @@ export async function listen(page: Page) {
   const raw = () => page.evaluate(() => (window as unknown as { played: { id: number; at: number; long: number; ended: number | null; state: string }[] }).played);
   return { raw, said: async () => (await raw()).filter((p) => p.state === 'running').map((p) => SPOKEN[p.id]) };
 }
+
+/** Notes every winner's effect: the words it shows and how often its sound was played. Call it before the page is opened. */
+export async function cheers(page: Page) {
+  await page.addInitScript(() => {
+    const seen = { words: [] as string[], sounds: 0 };
+    Object.assign(window, { seen });
+    new MutationObserver((all) => {
+      for (const { addedNodes } of all) for (const n of addedNodes) if (n instanceof HTMLElement && n.dataset.testid === 'win') seen.words.push(n.dataset.text!);
+    }).observe(document, { childList: true, subtree: true });
+    const { start } = OscillatorNode.prototype;
+    OscillatorNode.prototype.start = function (at) {
+      if (this.frequency.value === 2637) seen.sounds++; // The highest note belongs to this sound alone.
+      start.call(this, at);
+    };
+  });
+  return () => page.evaluate(() => (window as unknown as { seen: { words: string[]; sounds: number } }).seen);
+}

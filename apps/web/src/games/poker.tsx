@@ -102,15 +102,20 @@ function Decide({ view: { hand, options, you: seat }, name, act }: Props) {
   );
 }
 
+/** What every player got in the finished hand and what that leaves after the chips they put in. */
+function accounts(hand: View) {
+  const called = hand.players.map((p) => p.total).sort((a, b) => b - a)[1]!; // Chips that nobody called went straight back.
+  return hand.players.map((p) => {
+    const got = hand.result?.won.find((w) => w.seat === p.seat)?.amount ?? 0;
+    return { ...p, got, net: got - Math.min(p.total, called) };
+  });
+}
+
 /** What the finished hand brought every player: who won, the hands that were shown, and the change in chips. */
 function Result({ view: { hand }, name }: Props) {
   const { t } = useSettings();
-  const { won, showdown } = hand!.result!;
-  const called = hand!.players.map((p) => p.total).sort((a, b) => b - a)[1]!; // Chips that nobody called went straight back.
-  const rows = hand!.players.map((p) => {
-    const got = won.find((w) => w.seat === p.seat)?.amount ?? 0;
-    return { ...p, got, net: got - Math.min(p.total, called) };
-  }).sort((a, b) => b.got - a.got || b.net - a.net);
+  const { showdown } = hand!.result!;
+  const rows = accounts(hand!).sort((a, b) => b.got - a.got || b.net - a.net);
   return (
     <ul className="accounts" role="status" data-testid="hand-result">
       {rows.map(({ seat, got, net, stack, folded, category }) => (
@@ -171,7 +176,7 @@ const def: TableDef<Hand, Options, Action, View> = {
   Result,
   toggles: [{ key: 'rank', label: 'showRank' }],
   turnOf: (hand) => hand.turn,
-  won: (hand, seat) => !!hand.result?.won.some((w) => w.seat === seat),
+  won: (hand, seat) => accounts(hand).some((p) => p.seat === seat && p.net > 0),
 };
 
 export default function PokerGame({ route }: { route: string[] }) {

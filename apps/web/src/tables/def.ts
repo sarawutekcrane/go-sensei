@@ -60,4 +60,6 @@ export interface TableDef<H, O, A, V> {
   /** The dealer of this hand, in games where the host may name the next one. */
   dealerOf?: (hand: V) => number;
   won: (hand: V, seat: number) => boolean;
+  /** Milliseconds from the end of a hand to the winner's sound, where something else is still heard. */
+  winAfter?: number;
 }

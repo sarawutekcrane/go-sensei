@@ -21,7 +21,8 @@ Central status of EinsUn Game Center. Go's own evidence and limits are in [../ST
 | 15 Naming the dealer, nicknames in every game (PRE-BG) | Completed and live | Ready for owner testing |
 | 16 Bingo, the ninth game (BG) | Completed and live | Ready for owner testing |
 | 17 Name and link previews (P6) | Completed and live | Ready for owner testing |
-| 18 Bingo's announcements can be heard (P7) | Completed | Ready for owner testing |
+| 18 Bingo's announcements can be heard (P7) | Completed and live | Ready for owner testing |
+| 19 Winner's effect and sound in every game (P8) | Completed | Ready for owner testing |
 
 The owner's first list of eleven improvements (28 December 2026, P2) is built; see [FEEDBACK.md](FEEDBACK.md). Owner acceptance is completed for no new game yet. All games are on https://sarawutekcrane.github.io/go-sensei/ (P1.1).
 
@@ -141,6 +142,8 @@ Known limits: the member parts were only tested with a stand-in on a local serve
 | 28 Dec 2026 | Bingo's 75 numbers in each language, transcribed from the files by speech recognition | Every Thai number recognised, each with three different pauses around it; every English one except B 4, heard as "before" |
 | 28 Dec 2026 | The announcements (P7), before the release: unit tests, and all browser tests | 299 and 250 passed |
 | 28 Dec 2026 | Bingo's sound output recorded while Chromium played: by hand and by itself, Thai and English, computer and phone size, turned, without internet | 24 numbers and 4 tries of the button: each heard once, on time and without overlap |
+| 28 Dec 2026 | The announcements on the live site, version `54818af`: Bingo, the home page and Pok Deng online; and the sound output recorded again, one of three times at an online table | 20 passed; 21 of 21 heard |
+| 28 Dec 2026 | Winner's effect and sound (P8), before the release: unit tests, and all browser tests | 299 and 273 passed |
 
 ## Rollback
 Revert the merge commit. Before the release of 28 December (P2) this holds for the board games and settings, but a poker or Dummy table left open by the newer version may not open in the older one; a new table does. Tables of the older version open in the newer one (tried in both directions). The site then returns to the version before. Leave the `migrations` and Durable Object bindings in `apps/server/wrangler.jsonc` when reverting: Cloudflare refuses to deploy without a class that holds rooms. For Pok Deng these are the binding `POKDENG_ROOMS`, the class `PokDengRoom` and migration `v9`. A Pok Deng round that is waiting for cards to be turned up cannot go on in a version from before P5; close such a table and open a new one.

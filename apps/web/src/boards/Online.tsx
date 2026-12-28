@@ -9,6 +9,7 @@ import { clockText } from '../time-text.ts';
 import { Confirm, Page } from '../ui.tsx';
 import type { BoardDef } from './def.ts';
 import { playSound, vibrate } from '../effects.ts';
+import { useWin } from '../win.ts';
 import { FindGame } from '../screens/FindGame.tsx';
 import { Frame, ResultPanel } from './Frame.tsx';
 import { useOptions } from './options.ts';
@@ -54,6 +55,7 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
   const { t, settings: app, still } = useSettings();
   const { options, change } = useOptions(def.id);
   const me = useMyName();
+  const win = useWin();
   const [message, setMessage] = useState<MessageKey | null>(null);
   const [resigning, setResigning] = useState(false);
   const [turned, setTurned] = useState(false);
@@ -76,7 +78,8 @@ function Live<S, M>({ def, room, send, connection: { status, pending, refused, a
     const before = seen.current;
     seen.current = { count, over: !!result };
     if (result && !before.over) {
-      if (app.sound) playSound('end');
+      if (result.winner === you) win();
+      else if (app.sound) playSound('end');
     } else if (count > before.count) {
       if (app.sound) playSound(def.notice(state, t) ? 'notice' : 'move');
       if (app.vibrate) vibrate();

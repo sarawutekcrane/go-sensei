@@ -561,3 +561,11 @@ House choices (not owner decisions):
 House choices (not owner decisions):
 - A number that comes while the one before is still being said replaces it. After a gap in the connection only the newest number is said. One that cannot start within two seconds is left out.
 - While announcements are on, an iPhone is asked to play them although its ringer is off, which stops music of other apps. With announcements off, that music goes on.
+
+## P8 — Winning, 28 December 2026
+- **P8.1** Every game shows an effect and plays a sound when it is won.
+
+House choices (not owner decisions):
+- Against the computer and online only the player who won sees it. Where two people share a device, it names the side that won. A draw or a loss keeps its plain sound.
+- At card tables it comes after every hand or round that was won: in poker and Pok Deng when it brought chips. In Bingo it waits until the last number has been spoken.
+- It follows the settings "sound" and "animation", takes no touches, lasts under three seconds and is not repeated after a reload.

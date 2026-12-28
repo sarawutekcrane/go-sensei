@@ -388,6 +388,7 @@ export const MESSAGES = {
   'side-black': ['ดำ', 'Black'],
   'side-white': ['ขาว', 'White'],
   winsSide: ['{c}ชนะ', '{c} wins'],
+  youWin: ['ชนะแล้ว!', 'You win!'],
   nameWins: ['{c} ชนะ', '{c} wins'],
   nameLoses: ['{c} แพ้', '{c} loses'],
   'reason-discs': ['นับหมากเมื่อไม่มีใครเดินได้แล้ว', 'Discs counted when neither side could move'],
