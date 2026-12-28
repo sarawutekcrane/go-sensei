@@ -78,7 +78,7 @@ Applicable common groups also required. Verify references/source/edition, engine
 | AC-NK-4 | P3.6 | `guests-online.spec.ts`: matching with anyone, open rooms, card tables; every game's own tests |
 
 ## Thai Pok Deng (PD)
-The fixtures T01 to T34 are in [GAME_RULES.md](GAME_RULES.md), section 8.5.
+The fixtures T01 to T35 are in [GAME_RULES.md](GAME_RULES.md), section 8.5.
 
 | Fixtures | Checked by |
 |---|---|
@@ -94,6 +94,8 @@ The fixtures T01 to T34 are in [GAME_RULES.md](GAME_RULES.md), section 8.5.
 | T29–T31 (P5.1, P5.3–P5.5) | Unit tests of the phase and of what each seat sees. `pokdeng.spec.ts`: ten closed cards, second card first, the table waits, turning the phone and starting the app again; the third card |
 | T32 (P5.6, P5.7) | Unit test with an older state and a stored table. `pokdeng-online.spec.ts`: two quick taps, the waiting sign, a reload half-way, and every message from the server read for closed cards |
 | T33, T34 (P5.2, P5.7) | Unit tests with the clock, without a clock after leaving, and with seven computer players |
+| T35 (PRE-BG.1) | Unit tests: during a round, coming back, fixed and changing dealers, others than the host, leaving, too few chips. `pokdeng.spec.ts`: from the menu, with a reload |
+| PRE-BG.2 | Browser tests of all eight games look for the nickname; `nickname-online.spec.ts`: two people with one name; `board-layout.spec.ts`, `pokdeng.spec.ts`: the widest name on every phone size |
 
 ## Board games in landscape (P4)
 | Group | Trace | Checks |

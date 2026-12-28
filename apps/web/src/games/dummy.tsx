@@ -16,7 +16,7 @@ const byRank = (a: Card, b: Card) => rankOf(a) - rankOf(b) || a - b;
 const number = (n: number) => (n < 0 ? `−${-n}` : String(n));
 
 /** The player's cards. They can be marked by tapping and moved by dragging; their order is this device's own. */
-function OwnHand({ cards, picked, pick }: { cards: readonly Card[]; picked: readonly Card[]; pick: Props['pick'] }) {
+function OwnHand({ owner, cards, picked, pick }: { owner: string; cards: readonly Card[]; picked: readonly Card[]; pick: Props['pick'] }) {
   const { t } = useSettings();
   const [order, setOrder] = useState<readonly Card[]>(() => [...cards].sort(byRank));
   // Cards that left the hand go away, new ones come to the end.
@@ -72,7 +72,7 @@ function OwnHand({ cards, picked, pick }: { cards: readonly Card[]; picked: read
   return (
     <div className="own-hand">
       <div className="hand-tools">
-        <span>{t('yourHand')}</span>
+        <span>{t('yourHand', { c: owner })}</span>
         <button className="btn quiet" onClick={() => setOrder([...cards].sort(byRank))}>{t('sortRank')}</button>
         <button className="btn quiet" onClick={() => setOrder([...cards].sort((a, b) => a - b))}>{t('sortSuit')}</button>
       </div>
@@ -151,7 +151,7 @@ function Felt({ view, name, at, act, picked, pick }: Props) {
           ))}
         </div>
       </div>
-      <OwnHand key={view.hands} cards={mine} picked={picked} pick={pick} />
+      <OwnHand key={view.hands} owner={name(you)} cards={mine} picked={picked} pick={pick} />
       {taking !== null && canTake && ways.get(taking) && (
         <Sheet title={t('takeTitle', { n: hand.pile.length - hand.pile.indexOf(taking) })} onClose={() => setTaking(null)}>
           <p className="help">{t('takeHelp')}</p>
@@ -192,7 +192,7 @@ function Controls({ view: { hand, version, you }, name, act, picked, pick }: Pro
   const text: MessageKey = phase === 'draw' ? (opening ? 'drawFirst' : 'drawOrTake') : phase === 'last' ? 'lastChance' : asking === 'where' ? 'layWhere' : mine.length === 1 ? 'mustKnock' : me.born ? 'layOrThrow' : 'notBorn';
   return (
     <>
-      <p className="turn-line" role="status"><strong>{t('yourTurn')}</strong> <span>{t(text)}</span></p>
+      <p className="turn-line" role="status"><strong>{t('turnIs', { c: name(you) })}</strong> <span>{t(text)}</span></p>
       <div className="tools">
         {phase === 'draw' && <button className="btn primary" disabled={!act} onClick={() => send({ type: 'draw' })}>{t('drawCard')}</button>}
         {phase === 'last' && <>{knock}<button className="btn" disabled={!act} onClick={() => send({ type: 'pass' })}>{t('noKnock')}</button></>}

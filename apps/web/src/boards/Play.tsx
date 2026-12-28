@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { other, outOfTime, positions, undoLength, type Result, type Side } from '@go-sensei/board';
 import { countAiGame } from '../account/ai-stats.ts';
 import type { MessageKey } from '../messages.ts';
+import { useMyName } from '../nickname.tsx';
 import { go } from '../router.ts';
 import { useSettings } from '../settings.tsx';
 import { Confirm, Page } from '../ui.tsx';
@@ -116,6 +117,7 @@ function useThinker<S, M>(def: BoardDef<S, M>, onStuck: () => void) {
 function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecord }) {
   const { t, settings, still } = useSettings();
   const { options, change } = useOptions(def.id);
+  const me = useMyName();
   const { record, states, since, failed, commit, current } = useRecord(def, initial);
   const [message, setMessage] = useState<MessageKey | null>(null);
   const [resigning, setResigning] = useState(false);
@@ -173,7 +175,7 @@ function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecor
     await boardGames.save(next).then(() => go(`${def.id}/game/${next.id}`), () => undefined);
   };
 
-  const names = ([0, 1] as const).map((s) => (ai ? t(ai.human === s ? 'you' : 'aiName') : t(def.sides[s]))) as [string, string];
+  const names = ([0, 1] as const).map((s) => (ai ? (ai.human === s ? me : t('aiName')) : t(def.sides[s]))) as [string, string];
   const notice = def.notice(state, t);
   const about = [ai ? `${def.engine ?? 'AI'} · ${t('level')} ${ai.level}` : t('localTwo'), record.time ? t('minutes', { n: record.time / 60 }) : t('noTimeLimit'), t('autosaved')].join(' · ');
   return (
@@ -193,11 +195,11 @@ function Play<S, M>({ def, initial }: { def: BoardDef<S, M>; initial: BoardRecor
       ) : <div className="tools">{mine && def.calls?.(state).map((c) => <button key={c.label} className="btn" onClick={() => move(c.move)}>{t(c.label)}</button>)}<button className="btn" disabled={back === null} onClick={undo}>{t('undo')}</button></div>}>
       {failed && <p className="alert" role="alert">{t('saveFailed')}</p>}
       {result ? (
-        <ResultPanel def={def} state={state} result={result} you={ai?.human ?? null} duration={record.played} />
+        <ResultPanel def={def} state={state} result={result} you={ai?.human ?? null} names={names} duration={record.played} />
       ) : (
         <>
           <div className="status" role="status">
-            {message ? <p className="alert">{t(message)}</p> : <><strong><def.Piece side={turn} />{ai ? t(mine ? 'yourTurn' : 'aiTurn') : t('turnOf', { c: t(def.sides[turn]) })}</strong><span>{def.facts(state, t)}</span></>}
+            {message ? <p className="alert">{t(message)}</p> : <><strong><def.Piece side={turn} />{ai ? (mine ? t('turnIs', { c: me }) : t('aiTurn')) : t('turnOf', { c: t(def.sides[turn]) })}</strong><span>{def.facts(state, t)}</span></>}
           </div>
           <p className="board-notice" role="status">{notice}</p>
           {stuck > 0 && <div className="notice" role="alert"><p>{t('aiStuck')}</p><button className="btn" onClick={() => setStuck(0)}>{t('retry')}</button></div>}

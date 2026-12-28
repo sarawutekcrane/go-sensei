@@ -96,14 +96,14 @@ export function Frame<S, M>({ def, state, names, me, clock, board, options, chan
 }
 
 /** The outcome, shown beside or under the final board. `you` is null when both players share the device. */
-export function ResultPanel<S, M>({ def, state, result, you, duration }: {
-  def: BoardDef<S, M>; state: S; result: Result; you: Side | null; duration: number | null;
+export function ResultPanel<S, M>({ def, state, result, you, names, duration }: {
+  def: BoardDef<S, M>; state: S; result: Result; you: Side | null; names: readonly [string, string]; duration: number | null;
 }) {
   const { t } = useSettings();
   const { winner, reason } = result;
   const tally = def.tally?.(state);
-  const title = winner === null ? t('draw') : you === null ? t('winsSide', { c: t(def.sides[winner]) }) : t(winner === you ? 'youWin' : 'youLose');
-  const why = winner !== null && you !== null && winner !== you && reason in LOST ? t(LOST[reason as keyof typeof LOST]) : t(`reason-${reason}` as MessageKey);
+  const title = winner === null ? t('draw') : you === null ? t('winsSide', { c: t(def.sides[winner]) }) : t(winner === you ? 'nameWins' : 'nameLoses', { c: names[you] });
+  const why = winner !== null && you !== null && winner !== you && reason in LOST ? t(LOST[reason as keyof typeof LOST], { c: names[you] }) : t(`reason-${reason}` as MessageKey);
   return (
     <div className="board-result" role="status">
       <h2 data-testid="result">{winner !== null && <def.Piece side={winner} />}{title}{tally && <span className="final-score">{tally[winner ?? 0]}–{tally[other(winner ?? 0)]}</span>}</h2>

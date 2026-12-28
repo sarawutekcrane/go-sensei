@@ -65,9 +65,9 @@ for (const game of GAMES) {
 test('the player at this device is on the left, whichever side they play', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('#/othello/ai');
-  await page.getByRole('group', { name: 'คุณเล่นเป็น' }).getByText('ขาว').click();
+  await page.getByRole('group', { name: 'เลือกฝ่าย' }).getByText('ขาว').click();
   await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
-  await expect(page.locator('.mine .player')).toContainText('คุณ');
+  await expect(page.locator('.mine .player')).toContainText('ผู้ทดสอบ');
   await expect(page.locator('.theirs .player')).toContainText('AI');
   await page.setViewportSize({ width: 390, height: 844 }); // Upright, Black stays first.
   await drawn(page);
@@ -78,7 +78,7 @@ test('the player at this device is on the left, whichever side they play', async
 test('turning the phone while the AI thinks and the clock runs disturbs neither', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('#/othello/ai');
-  await page.getByRole('group', { name: 'คุณเล่นเป็น' }).getByText('ดำ').click();
+  await page.getByRole('group', { name: 'เลือกฝ่าย' }).getByText('ดำ').click();
   await page.getByRole('group', { name: 'เวลา' }).getByText('5 นาที', { exact: true }).click();
   await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
   await page.locator('.board-scroll').evaluate((e) => { (e as HTMLElement & { same?: boolean }).same = true; });
@@ -87,7 +87,7 @@ test('turning the phone while the AI thinks and the clock runs disturbs neither'
     await page.setViewportSize({ width, height });
     await drawn(page);
   }
-  await expect(page.locator('.mine .status')).toContainText('ตาของคุณ', { timeout: 15_000 });
+  await expect(page.locator('.mine .status')).toContainText('ตาของ ผู้ทดสอบ', { timeout: 15_000 });
   await expect(page.locator('.mine .clock')).toHaveText(/4:5\d/, { timeout: 5_000 });
   await page.setViewportSize({ width: 390, height: 844 });
   const before = await page.locator('.mine .clock').textContent();
@@ -108,5 +108,22 @@ test('scoring in Go: the count on the left, the decisions on the right, all of t
     expect(Math.max(m.across, m.upDown), `${width}×${height}`).toBeLessThanOrEqual(1);
     await expect(page.locator('.mine').getByTestId('score')).toBeVisible();
     await expect(page.locator('.theirs').getByRole('button', { name: 'เล่นต่อ' })).toBeVisible();
+  }
+});
+
+test('the widest nickname stays inside its own label on every phone', async ({ page }) => {
+  await page.goto('');
+  await page.evaluate(() => localStorage.setItem('einsun-nickname', 'WWWWWWWW'));
+  await page.reload();
+  for (const game of ['go', 'othello', 'chess']) {
+    await page.goto(game === 'go' ? '#/ai' : `#/${game}/ai`);
+    await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await drawn(page);
+      const out = await page.locator('.board-match .player').evaluateAll((all) => all.filter((p) => [...p.children].some((c) => c.getBoundingClientRect().right > p.getBoundingClientRect().right + 0.5)).length);
+      expect(out, `${game} ${width}×${height}`).toBe(0);
+    }
+    await expect(page.locator('.mine .player')).toContainText('WWWWWWWW');
   }
 });

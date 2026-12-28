@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { myTurn, rivalTurn } from './helpers.ts';
 
 const SERVER = process.env.E2E_ONLINE_URL ?? 'http://localhost:8787';
 const headers = { Origin: new URL(process.env.E2E_URL ?? 'http://localhost:4174').origin };
@@ -14,8 +15,8 @@ async function startGame(browser: Browser, setup: (page: Page) => Promise<void> 
   expect(await black.locator('.link').textContent()).toContain(`#/othello/online/${code}`);
   await white.goto(`#/othello/online/${code}`);
   await white.getByRole('button', { name: 'เข้าร่วมเกม' }).click();
-  await expect(black.getByText('ตาของคุณ')).toBeVisible();
-  await expect(white.getByText('ตาของอีกฝ่าย')).toBeVisible();
+  await expect(myTurn(black)).toBeVisible();
+  await expect(rivalTurn(white)).toBeVisible();
   return { black, white, code };
 }
 
@@ -49,12 +50,12 @@ test('friends play a whole game with a reload, a taken-back move, a pause and a 
     await square(mover, m).click();
     await expect(watcher.locator('.disc')).toHaveCount(7 + i);
   }
-  await expect(black.getByTestId('result')).toHaveText('คุณชนะ13–0');
-  await expect(white.getByTestId('result')).toHaveText('คุณแพ้13–0');
+  await expect(black.getByTestId('result')).toHaveText(/^ผู้ทดสอบ( \d)? ชนะ13–0$/);
+  await expect(white.getByTestId('result')).toHaveText(/^ผู้ทดสอบ( \d)? แพ้13–0$/);
 
   await white.getByRole('button', { name: 'ชวนเล่นอีกครั้ง' }).click();
   await black.getByRole('button', { name: 'ตกลง', exact: true }).click();
-  await expect(white.getByText('ตาของคุณ')).toBeVisible(); // Sides are swapped.
+  await expect(myTurn(white)).toBeVisible(); // Sides are swapped.
 
   const stranger = await player(browser);
   await stranger.goto(`#/othello/online/${code}`);
@@ -80,7 +81,7 @@ test('a player who stays away can be claimed against after the agreed wait, and 
   await expect(b.locator('.disc')).toHaveCount(5);
   await b.close();
   await a.getByRole('button', { name: /จบเกม/ }).click();
-  await expect(a.getByTestId('result')).toContainText('คุณชนะ');
+  await expect(a.getByTestId('result')).toContainText(/ผู้ทดสอบ( \d)? ชนะ/);
 
   const quick = await made({ time: 3, grace: null });
   const c = await player(browser);
@@ -90,7 +91,7 @@ test('a player who stays away can be claimed against after the agreed wait, and 
   await expect(c.locator('.disc')).toHaveCount(5);
   await square(c, 'C3').click();
   await expect(a.getByRole('timer').first()).toHaveText(/0:0[123]/);
-  await expect(a.getByTestId('result')).toContainText('คุณแพ้');
+  await expect(a.getByTestId('result')).toContainText(/ผู้ทดสอบ( \d)? แพ้/);
   await expect(c.getByText('อีกฝ่ายหมดเวลา')).toBeVisible();
 });
 

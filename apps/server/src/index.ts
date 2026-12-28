@@ -288,7 +288,7 @@ export class GameRoom extends DurableObject<Env> {
     const here = new Set(this.ctx.getWebSockets().filter((w) => w !== leaving && w.readyState === WebSocket.OPEN).map((w) => w.deserializeAttachment()));
     return {
       ...room, ...(matched && { matched: { ranked: matched.ranked, awayFor: since === null || here.has(rival) ? null : Math.max(0, now - since), waited: matched.asked === null ? null : now - matched.asked } }),
-      ...(people && { rival: people[rival] }), ...(changes && { change: changes[you] }),
+      ...(people && { me: people[you]?.name ?? null, rival: people[rival] }), ...(changes && { change: changes[you] }),
       clock: clockView(this.stored!.room, now), code, you, seated: { B: !!seats.B, W: !!seats.W }, present: { B: here.has('B'), W: here.has('W') },
     };
   }

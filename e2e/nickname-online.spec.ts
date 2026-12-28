@@ -17,11 +17,17 @@ test('two people with the same nickname each keep their own seat, also after com
   const code = (await a.getByTestId('room-code').textContent())!;
   await b.goto(`#/othello/online/${code}`);
   await b.getByRole('button', { name: 'เข้าร่วมเกม' }).click();
-  await expect(a.getByTestId('side-1')).toContainText('แฝด');
-  await expect(a.getByTestId('side-0')).toContainText('คุณ');
-  await expect(b.getByTestId('side-0')).toContainText('แฝด');
+  // Each sees the same two names, told apart by a number, and whose turn it is.
+  for (const page of [a, b]) {
+    await expect(page.getByTestId('side-0')).toContainText('แฝด 1');
+    await expect(page.getByTestId('side-1')).toContainText('แฝด 2');
+    await expect(page.getByText('ตาของ แฝด 1')).toBeVisible();
+    await expect(page.getByText('คุณ', { exact: true })).toHaveCount(0);
+  }
+  // A nickname chosen later is for the next room.
+  await b.evaluate(() => localStorage.setItem('einsun-nickname', 'ใหม่'));
   await b.reload();
-  await expect(b.getByTestId('side-1')).toContainText('คุณ');
+  await expect(b.locator('.mine')).toContainText('แฝด 2');
   // A third one with that name has no seat, and nobody can take one by name.
   const c = await player(browser, 'แฝด');
   await c.goto(`#/othello/online/${code}`);

@@ -234,7 +234,7 @@ export function boardRoom<S, M>(name: string, game: BoardGame<S, M>) {
 
     view(player: Player, leaving?: WebSocket): RoomView<M> {
       const { room, code, seats, people, changes } = this.stored!;
-      return { ...rules.view(room, player, code, !!seats[1], this.present(rival(player), leaving), Date.now()), rival: people?.[rival(player)] ?? null, change: changes?.[player] ?? null };
+      return { ...rules.view(room, player, code, !!seats[1], this.present(rival(player), leaving), Date.now()), me: people?.[player]?.name ?? null, rival: people?.[rival(player)] ?? null, change: changes?.[player] ?? null };
     }
 
     broadcast(leaving?: WebSocket) {

@@ -10,6 +10,10 @@ export async function tap(page: Page, x: number, y: number) {
 
 export const stone = (page: Page, name: string) => page.locator(`[data-stone="${name}"]`);
 
+/** The name of the person at this device is marked while it is their turn. */
+export const myTurn = (page: Page) => page.locator('.mine .player.active');
+export const rivalTurn = (page: Page) => page.locator('.theirs .player.active');
+
 /** Waits until the page has taken in a new window size, as it does before the next picture is shown. */
 export const drawn = (page: Page) => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 

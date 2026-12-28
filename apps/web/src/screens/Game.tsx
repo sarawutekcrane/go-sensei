@@ -6,6 +6,7 @@ import { clockFaces, useLocalClock, type Faces } from '../Clock.tsx';
 import { playSound, vibrate } from '../effects.ts';
 import { EngineStatus, useEngine } from '../ai/EngineStatus.tsx';
 import { MatchLayout, ZoomButtons } from '../MatchLayout.tsx';
+import { useMyName } from '../nickname.tsx';
 import type { MessageKey } from '../messages.ts';
 import { useSettings } from '../settings.tsx';
 import { loadGame, saveGame, type GameRecord, type GameResult, type Opponent } from '../storage.ts';
@@ -98,6 +99,7 @@ function useOpponent(ai: Opponent | undefined, state: GameState, onMove: (next: 
 function Playing({ ai, state, commit, onUseLight, clocks }: { ai?: Opponent; state: GameState; commit: Commit; onUseLight: () => void; clocks: Faces | null }) {
   const { t, settings } = useSettings();
   const name = useColorName();
+  const me = useMyName();
   const [ghost, setGhost] = useState<Point | null>(null);
   const [message, setMessage] = useState<MessageKey | null>(null);
   const [resigning, setResigning] = useState(false);
@@ -155,7 +157,7 @@ function Playing({ ai, state, commit, onUseLight, clocks }: { ai?: Opponent; sta
       <div className="status" role="status">
         {message ? <p className="alert">{t(message)}</p> : (
           <>
-            <strong><StoneIcon color={state.toPlay} />{thinking ? t(waiting ? 'aiWaits' : 'thinking') : t('turnOf', { c: name(state.toPlay) })}</strong>
+            <strong><StoneIcon color={state.toPlay} />{thinking ? t(waiting ? 'aiWaits' : 'thinking') : ai ? (state.toPlay === ai.human ? t('turnIs', { c: me }) : t('aiTurn')) : t('turnOf', { c: name(state.toPlay) })}</strong>
             <span>{preview && !ghost && moves < 2 ? t('previewHint') : `${t('moveNo', { n: moves + 1 })}${last && ` · ${last}`}`}</span>
           </>
         )}

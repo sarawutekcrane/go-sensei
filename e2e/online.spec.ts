@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { stone, tap } from './helpers.ts';
+import { stone, tap, myTurn, rivalTurn } from './helpers.ts';
 
 const SERVER = process.env.E2E_ONLINE_URL ?? 'http://localhost:8787';
 const SITE = new URL(process.env.E2E_URL ?? 'http://localhost:4174').origin;
@@ -25,8 +25,8 @@ async function startGame(browser: Browser, timed = false) {
   const [black, white] = [await player(browser), await player(browser)];
   const code = await createRoom(black, timed);
   await join(white, code);
-  await expect(black.getByText('ตาของคุณ')).toBeVisible();
-  await expect(white.getByText('ตาของอีกฝ่าย')).toBeVisible();
+  await expect(myTurn(black)).toBeVisible();
+  await expect(rivalTurn(white)).toBeVisible();
   return { black, white, code };
 }
 
@@ -48,7 +48,7 @@ test('two players finish a game, with a reload in the middle and agreement on th
   await tap(black, 0, 0); // Marks White's stone dead on both screens.
   await expect(white.getByTestId('score').locator('tfoot td')).toHaveText(['81', '7.5']);
   await black.getByRole('button', { name: 'ยอมรับผล' }).click();
-  await expect(white.getByText('เพื่อนยอมรับผลนี้แล้ว')).toBeVisible();
+  await expect(white.getByText('ผู้ทดสอบ 1 ยอมรับผลนี้แล้ว รอ ผู้ทดสอบ 2 ยืนยัน')).toBeVisible();
   await white.getByRole('button', { name: 'ยอมรับผล' }).click();
   for (const page of [black, white]) await expect(page.getByTestId('result')).toHaveText('ดำชนะ 73.5 แต้ม');
 
@@ -95,9 +95,9 @@ test('a move whose reply is lost is confirmed after reconnecting and played once
     server.onMessage((m) => { if (!dead) ws.send(m); });
   });
   await join(white, await createRoom(black));
-  await expect(black.getByText('ตาของคุณ')).toBeVisible();
+  await expect(myTurn(black)).toBeVisible();
   await tap(black, 4, 4);
-  await expect(black.getByText('ตาของอีกฝ่าย')).toBeVisible();
+  await expect(rivalTurn(black)).toBeVisible();
   await expect(black.locator('[data-stone]')).toHaveCount(1);
   expect(commands).toBe(2); // Sent again with the same id.
   await tap(white, 2, 2);
@@ -121,7 +121,7 @@ test('strangers cannot take a seat, watch or play', async ({ browser }) => {
   expect(await attempt(JSON.stringify({ type: 'hello', token: 'A'.repeat(43) }))).toEqual({ code: 4001, heard: 0 });
   expect(await attempt(JSON.stringify({ type: 'command', id: 'abcdefgh', version: 0, command: { type: 'resign' } }))).toEqual({ code: 4001, heard: 0 });
   expect(await attempt('nonsense')).toEqual({ code: 4001, heard: 0 });
-  await expect(black.getByText('ตาของคุณ')).toBeVisible();
+  await expect(myTurn(black)).toBeVisible();
 });
 
 test('the server refuses other websites, unknown rooms and invalid settings', async ({ request }) => {
@@ -155,7 +155,7 @@ test('the server keeps the time and ends the game while the player to move is aw
     return route.continue({ postData: JSON.stringify({ ...body, config: { ...body.config, time: { main: 4, periods: 0, period: 0 } } }) });
   });
   await join(white, await createRoom(black));
-  await expect(black.getByText('ตาของคุณ')).toBeVisible();
+  await expect(myTurn(black)).toBeVisible();
   await expect(black.getByTestId('clock-B')).toContainText('0:04');
   await tap(black, 4, 4);
   await expect(stone(white, 'B-E5')).toBeVisible();

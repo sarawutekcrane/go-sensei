@@ -1,4 +1,5 @@
 import { expect, test, type Browser } from '@playwright/test';
+import { myTurn } from './helpers.ts';
 import { GAME, at, play } from './moves.ts';
 
 const player = async (browser: Browser) => (await browser.newContext()).newPage();
@@ -10,7 +11,7 @@ test('friends play a whole game of Thai checkers, refuse a draw, and agree to on
   const code = (await white.getByTestId('room-code').textContent())!;
   await black.goto(`#/checkers/online/${code}`);
   await black.getByRole('button', { name: 'เข้าร่วมเกม' }).click();
-  await expect(white.getByText('ตาของคุณ')).toBeVisible();
+  await expect(myTurn(white)).toBeVisible();
 
   const offerDraw = async () => {
     await white.getByRole('button', { name: 'เมนู' }).click();
@@ -27,12 +28,12 @@ test('friends play a whole game of Thai checkers, refuse a draw, and agree to on
     await play(mover, path);
     await expect(at(watcher, path.at(-1)!).locator('.man')).toBeVisible();
   }
-  await expect(white.getByTestId('result')).toHaveText('คุณแพ้8–0');
-  await expect(black.getByTestId('result')).toHaveText('คุณชนะ8–0');
+  await expect(white.getByTestId('result')).toHaveText(/^ผู้ทดสอบ( \d)? แพ้8–0$/);
+  await expect(black.getByTestId('result')).toHaveText(/^ผู้ทดสอบ( \d)? ชนะ8–0$/);
 
   await white.getByRole('button', { name: 'ชวนเล่นอีกครั้ง' }).click();
   await black.getByRole('button', { name: 'ตกลง', exact: true }).click();
-  await expect(black.getByText('ตาของคุณ')).toBeVisible(); // Sides are swapped.
+  await expect(myTurn(black)).toBeVisible(); // Sides are swapped.
   await play(black, GAME[0]);
   await expect(at(white, 44).locator('.man')).toBeVisible();
   await play(white, GAME[1]);

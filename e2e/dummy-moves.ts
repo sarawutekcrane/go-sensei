@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 export async function step(page: Page) {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const quick = { timeout: 1000 };
-  if (!(await page.getByText('ตาของคุณ').isVisible())) return;
+  if (!(await page.locator('.turn-line strong').isVisible())) return;
   try {
     const knock = button('น็อก');
     if ((await knock.isVisible()) && (await knock.isEnabled(quick))) {

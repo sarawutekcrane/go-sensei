@@ -5,6 +5,7 @@ import { playSound, vibrate } from '../effects.ts';
 import { Fullscreen } from '../Fullscreen.tsx';
 import { invite } from '../account/lounge.ts';
 import { InviteFriends } from '../members/Friends.tsx';
+import { useMyName } from '../nickname.tsx';
 import { go } from '../router.ts';
 import { InviteLink } from '../screens/Rooms.tsx';
 import { useSettings } from '../settings.tsx';
@@ -59,20 +60,29 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
 }) {
   const { t, settings, plain, still } = useSettings();
   const { options, change } = useTableOptions(def);
-  const [sheet, setSheet] = useState<'menu' | 'players' | 'invite' | null>(null);
+  const [sheet, setSheet] = useState<'menu' | 'players' | 'invite' | 'dealer' | null>(null);
   const [asking, setAsking] = useState<'back' | 'leave' | 'close' | null>(null);
   const { you, host, hand, playing, hands, seats, closed, finished, ready, version } = view;
   const mine = seats[you]!;
   const hosting = host === you;
   const turn = playing && hand ? def.turnOf(hand) : null;
+  const me = useMyName();
   const name = (seat: number) => {
     const s = seats[seat];
-    if (seat === you) return t('you');
+    if (seat === you && !s?.name) return me;
     if (s?.bot) return `AI ${seat + 1}`;
     // People may choose the same nickname; the chair's number then tells them apart.
     return s?.name ? (seats.some((o, i) => i !== seat && o?.name === s.name) ? `${s.name} ${seat + 1}` : s.name) : t('playerNo', { n: seat + 1 });
   };
   const close = () => setSheet(null);
+  const { dealer: next } = view;
+  const dealerButton = def.game.namesDealer && hosting && !closed && <button className="btn" onClick={() => setSheet('dealer')}>{t('pdChangeDealer')}</button>;
+  /** Who can be the next dealer. While a hand is played nobody knows yet what they will have left, so everyone can be named. */
+  const canDeal = (seat: number) => {
+    const able = seats.flatMap((s, i) => (s && !s.leaving ? [{ seat: i, score: finished ? def.game.start(view.options) : s.score }] : [])).filter((s) => def.game.canPlay(s.score, view.options));
+    return playing || (able.some((s) => s.seat === seat) && (def.game.canStart?.(able, view.options, null, seat) ?? true));
+  };
+  const nextDealer = next && (next.ok ? <p className="next-dealer" role="status">{t('pdDealerNext', { c: name(next.seat!) })}</p> : <p className="alert" role="alert">{t('pdDealerLost')}</p>);
   const [picked, pick] = useState<readonly Card[]>([]);
 
   const seen = useRef({ version, playing });
@@ -98,11 +108,13 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
         {broke && !finished && <p role="status">{t(refill ? 'brokeRefill' : 'broke')}</p>}
         {!hosting && <p role="status">{t(hands === 0 || finished ? 'waitingHost' : 'waitingNext')}</p>}
         {hosting && hands === 0 && code && <p className="help">{t('seatsHelp')}</p>}
-        {hands > 0 && !finished && !view.full && !broke && !ready && <p role="status">{t(def.needs ?? 'needPlayers')}</p>}
+        {hands > 0 && !finished && !view.full && !broke && !ready && !(next && !next.ok) && <p role="status">{t(def.needs ?? 'needPlayers')}</p>}
+        {nextDealer}
         <div className="tools">
           {broke && refill && refillButton}
           {hosting && <button className="btn primary next-hand" disabled={!send || (!ready && !finished)} onClick={() => ask({ type: 'start' })}>{t(finished ? 'newMatch' : hands === 0 ? 'start' : 'dealNext')}</button>}
           {hosting && <button className="btn" onClick={() => setSheet('players')}>{t('manageSeats')}</button>}
+          {dealerButton}
           {code && seats.includes(null) && <button className="btn" onClick={() => setSheet('invite')}>{t('inviteFriends')}</button>}
         </div>
       </>
@@ -125,6 +137,7 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
           {!closed && (
             <>
               <button className="btn" onClick={() => setSheet('players')}>{t('manageSeats')}</button>
+              {dealerButton}
               {code && seats.includes(null) && <button className="btn" onClick={() => setSheet('invite')}>{t('inviteFriends')}</button>}
               {!playing && !broke && refill && refillButton}
               {code && <button className="btn danger" disabled={!send} onClick={() => { close(); setAsking('leave'); }}>{t('standUp')}</button>}
@@ -134,6 +147,19 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
           <PlayToggles def={def} options={options} change={change} />
           <Fullscreen />
           <Rules def={def} />
+        </Sheet>
+      )}
+      {sheet === 'dealer' && hosting && (
+        <Sheet title={t('pdChangeDealer')} onClose={close}>
+          {hand && <p>{t('pdDealerNow', { c: name(def.dealerOf!(hand)) })}</p>}
+          {nextDealer}
+          <div className="dealer-list">
+            {seats.map((s, i) => s && !s.leaving && (
+              <button key={i} className="btn" aria-pressed={next?.seat === i} disabled={!send || !canDeal(i)} onClick={() => { close(); ask({ type: 'dealer', seat: i }); }}>{name(i)}{!canDeal(i) && <small>{t('pdDealerPoor')}</small>}</button>
+            ))}
+            <button className="btn" aria-pressed={!next} disabled={!send} onClick={() => { close(); if (next) ask({ type: 'dealer', seat: null }); }}>{t('pdDealerAuto')}</button>
+          </div>
+          <p className="help">{t('pdDealerHelp')}</p>
         </Sheet>
       )}
       {sheet === 'players' && (
@@ -163,9 +189,9 @@ export function TableScreen<H, O, A, V>({ def, view, at, send, code, trouble, on
       )}
       </>}>
         {trouble}
-        {mine.leaving ? <div className="notice" role="alert"><p>{t('leavingSoon')}</p><button className="btn" disabled={!send} onClick={() => ask({ type: 'stay' })}>{t('stay')}</button></div>
-          : mine.auto && <p className="notice" role="status">{t('playedForYou')}</p>}
-        {playing ? <><def.Controls {...props} />{broke && refill && refillButton}</> : <>{hand && <div className="result-scroll"><def.Result {...props} /></div>}<div className="between-tools">{between()}</div></>}
+        {mine.leaving ? <div className="notice" role="alert"><p>{t('leavingSoon', { c: name(you) })}</p><button className="btn" disabled={!send} onClick={() => ask({ type: 'stay' })}>{t('stay')}</button></div>
+          : mine.auto && <p className="notice" role="status">{t('playedForYou', { c: name(you) })}</p>}
+        {playing ? <><def.Controls {...props} />{nextDealer}{broke && refill && refillButton}</> : <>{hand && <div className="result-scroll"><def.Result {...props} /></div>}<div className="between-tools">{between()}</div></>}
     </MatchScreen>
   );
 }

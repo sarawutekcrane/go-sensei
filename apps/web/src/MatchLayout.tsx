@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import type { Color, GameState } from '@go-sensei/rules';
 import { go } from './router.ts';
 import { useTimeText, type Faces } from './Clock.tsx';
+import { useMyName } from './nickname.tsx';
 import { useSettings } from './settings.tsx';
 import type { Opponent } from './storage.ts';
 import { BoardScreen } from './BoardScreen.tsx';
@@ -91,6 +92,7 @@ export function MatchLayout({ state, ai, you, names, turn, clocks, board, childr
 }) {
   const { t } = useSettings();
   const name = useColorName();
+  const me = useMyName();
   const timeText = useTimeText();
   const { scroller, zoom } = useBoardZoom();
   const [open, setOpen] = useState(false);
@@ -98,7 +100,7 @@ export function MatchLayout({ state, ai, you, names, turn, clocks, board, childr
   const close = () => setOpen(false);
   const player = (c: Color) => ({
     active: turn === c,
-    content: <><StoneIcon color={c} /><strong>{names ? names[c] : !ai ? name(c) : ai.human === c ? t('you') : 'AI'}</strong><span aria-label={t('captured', { n: captures[c] })}><i>{t('capturedWord')} </i>{captures[c]}</span></>,
+    content: <><StoneIcon color={c} /><strong>{names ? names[c] : !ai ? name(c) : ai.human === c ? me : 'AI'}</strong><span aria-label={t('captured', { n: captures[c] })}><i>{t('capturedWord')} </i>{captures[c]}</span></>,
   });
 
   return (

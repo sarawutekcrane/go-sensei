@@ -47,5 +47,7 @@ export interface TableDef<H, O, A, V> {
   turnOf: (hand: V) => number | null;
   /** Whether this seat may act now, where that is not the same as having the turn. */
   mayAct?: (hand: V) => boolean;
+  /** The dealer of this hand, in games where the host may name the next one. */
+  dealerOf?: (hand: V) => number;
   won: (hand: V, seat: number) => boolean;
 }
