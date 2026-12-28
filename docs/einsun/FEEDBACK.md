@@ -23,3 +23,4 @@ The decisions are P2.1 to P2.11 and P4 in [OWNER_DECISIONS.md](OWNER_DECISIONS.m
 | 13 | Thai Pok Deng | Cards are turned up by hand, and the round waits for everyone | rule change | fixed |
 | 14 | Thai Pok Deng | The host can change the dealer while the table goes on | rule change | fixed |
 | 15 | All | The nickname instead of "คุณ" / "You" | usability | fixed |
+| 16 | All | Link previews called the whole site a Go game; invitations did not name the game | branding | fixed |

@@ -162,3 +162,40 @@ test('the server refuses a room for one, and settings that are not offered', asy
   expect(await post({ options: { ...options, cards: 5 } })).toBe(400);
   expect(await post({ options: { ...options, targets: ['blackout'] } })).toBe(400);
 });
+
+test('an invitation names the game and carries the link of the room, for tables and for board games', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.addInitScript(() => {
+    const shared: unknown[] = [];
+    Object.assign(window, { shared });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: unknown) => void shared.push(data) });
+  });
+  const shared = () => page.evaluate(() => (window as unknown as { shared: unknown[] }).shared.at(-1));
+  await page.goto('#/bingo/new-room');
+  await page.getByRole('button', { name: 'เปิดโต๊ะ' }).click();
+  await page.getByRole('button', { name: 'ชวนเพื่อน' }).click();
+  await page.getByRole('button', { name: 'ส่งลิงก์ให้เพื่อน' }).click();
+  const code = await page.getByTestId('room-code').textContent();
+  expect(await shared()).toEqual({ title: 'EinsUn Game Center', text: 'มาเล่นบิงโกด้วยกันที่ EinsUn Game Center', url: expect.stringMatching(new RegExp(`/go-sensei/#/bingo/online/${code}$`)) });
+
+  await page.goto('#/othello/new-room');
+  await page.getByRole('button', { name: 'สร้างห้อง' }).click();
+  await page.getByRole('button', { name: 'ส่งลิงก์ให้เพื่อน' }).click();
+  expect(await shared()).toMatchObject({ text: 'มาเล่นโอเทลโลด้วยกันที่ EinsUn Game Center' });
+});
+
+test('where nothing can share, the invitation is copied with its link, and the link alone as before', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.addInitScript(() => {
+    delete (Navigator.prototype as { share?: unknown }).share;
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => void Object.assign(window, { text }) } });
+  });
+  const text = () => page.evaluate(() => (window as unknown as { text: string }).text);
+  await page.goto('#/bingo/new-room');
+  await page.getByRole('button', { name: 'เปิดโต๊ะ' }).click();
+  await page.getByRole('button', { name: 'ชวนเพื่อน' }).click();
+  await page.getByRole('button', { name: 'คัดลอกคำเชิญพร้อมลิงก์' }).click();
+  expect(await text()).toMatch(/^มาเล่นบิงโกด้วยกันที่ EinsUn Game Center\nhttps?:.*\/go-sensei\/#\/bingo\/online\/\w{10}$/);
+  await page.getByRole('button', { name: 'คัดลอกลิงก์', exact: true }).click();
+  expect(await text()).toMatch(/^https?:\S+$/);
+});

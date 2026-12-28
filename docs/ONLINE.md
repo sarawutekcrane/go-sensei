@@ -27,6 +27,9 @@ Two friends play on separate devices through a room link. No account is needed. 
 - At a bingo table the server draws the balls and keeps the time. Marks go back only to their owner and are stored at most every five seconds; a restart of the server can lose marks of the last seconds, which the player's device sends again.
 - A table without people closes, and is deleted a day after its last change.
 
+## Link previews
+The preview data is in `apps/web/index.html`, the picture is `apps/web/public/share-1.png`, drawn by `scripts/share-image.ts`. LINE, Facebook, WhatsApp, X and others keep a preview they have made for days or longer; only they can renew it, Facebook through its Sharing Debugger. A changed picture gets a new file name.
+
 ## Privacy and limits
 - A player is known only by a random secret kept on their device. The server stores its SHA-256, never the secret. No name, email or address is stored. Clearing the browser's data loses access to unfinished rooms.
 - A room has two seats. Others cannot watch, and a room code is one of about 10^15.
